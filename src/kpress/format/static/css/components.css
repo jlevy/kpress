@@ -29,6 +29,12 @@
   scroll-behavior: smooth;
 }
 
+/* A drawer lock hides the scrollbar. Keep its space so the lock cannot change
+   the container width and switch the drawer into a rail. */
+.kpress-viewport:has(.kpress-toc.kpress-mobile-visible) {
+  scrollbar-gutter: stable;
+}
+
 /* The document frame: a non-scrolling wrapper of the viewport that pins the
    floating UI. `transform` is the universally-honored trigger that makes it the
    containing block for `position: fixed` descendants; because the frame does not
