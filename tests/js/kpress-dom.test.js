@@ -365,6 +365,15 @@ A--&gt;B</code></pre>
 
     expect(backdrop?.classList.contains("kpress-visible")).toBe(false);
     expect(viewport?.style.overflow).toBe("");
+
+    button?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(viewport?.style.overflow).toBe("hidden");
+    button?.setAttribute("style", "display: none");
+    window.dispatchEvent(new Event("resize"));
+
+    expect(button?.getAttribute("aria-expanded")).toBe("false");
+    expect(backdrop?.classList.contains("kpress-visible")).toBe(false);
+    expect(viewport?.style.overflow).toBe("");
   });
 
   it("leaves TOC link activation to native hash navigation and closes the drawer", async () => {

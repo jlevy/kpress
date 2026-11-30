@@ -213,14 +213,26 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     button.classList.toggle("show-toggle", visiblePolicy(ctx));
   };
 
-  /**
-   * @param {boolean} expanded
-   */
+  /** @type {(() => void) | null} */
+  let releaseDrawer = null;
+
+  /** @param {boolean} expanded */
   const setExpanded = (expanded) => {
     if (expanded) {
       ctx.lock();
+      const stopWatching = addViewportResizeListener(ctx.el, () => {
+        // The style that hides the drawer toggle also makes this the docked rail.
+        if (getComputedStyle(button).display === "none") {
+          setExpanded(false);
+        }
+      });
+      releaseDrawer = () => {
+        stopWatching();
+        ctx.unlock();
+      };
     } else {
-      ctx.unlock();
+      releaseDrawer?.();
+      releaseDrawer = null;
     }
     button.setAttribute("aria-expanded", String(expanded));
     // Drawer visibility is driven entirely by the `kpress-mobile-visible` class
@@ -617,7 +629,7 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     for (const cleanup of cleanups) {
       cleanup();
     }
-    ctx.unlock();
+    releaseDrawer?.();
     toc.removeAttribute("data-kpress-toc-bound");
     delete bound.__kpressTocDispose;
   };
