@@ -37,7 +37,7 @@ _DIVIDER = "| " + " | ".join("---" for _ in range(6)) + " |"
 _ROW = "| " + " | ".join(f"verbose cell text {i}" for i in range(6)) + " |"
 TABLE_MARKDOWN = "\n".join([_HEADER, _DIVIDER, _ROW, _ROW])
 
-# The pane is 1300px (>= the 75rem wide band, so no narrower band's reset
+# The pane is 1300px (in the wide band, so no narrower band's reset
 # hides the base rule) while the window is 2000px: a viewport-keyed bleed
 # would exceed the pane by ~700px.
 PANE_WIDTH_PX = 1300

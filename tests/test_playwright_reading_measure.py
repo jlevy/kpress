@@ -27,7 +27,7 @@ import pytest
 from kpress.format import DocumentInput, RenderOptions, read_package_text, render_fragment
 
 WINDOW_WIDTH_PX = 2000
-# One pane either side of the 75rem sidebar floor. Both are wide enough to show
+# One pane either side of the 70 rem sidebar floor. Both are wide enough to show
 # the whole measure, so the comparison is about the bands agreeing and not about
 # a pane running out: the measure is a max-width, and a single-column pane below
 # measure + 2x inset + 2x gutter (912px at the defaults) legitimately clamps.

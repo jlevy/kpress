@@ -104,7 +104,7 @@
    that each added a different subset of the padding: `.kpress-long-text` used a
    literal `48rem` that duplicated the measure and omitted the inset, so the
    same token meant "the text" in the wide band and "the text plus 8rem" in the
-   single-column one — a 10rem step in reading width across the 75rem boundary —
+   single-column one — a 10rem step in reading width across the wide-band boundary —
    and a host that set the token moved almost nothing, because two of the three
    caps and the grid track never read it.
 
@@ -119,12 +119,12 @@
    standalone and embedded in a host pane narrower than the window. Three
    mutually exclusive bands, each defined once below:
 
-     >= 75rem   WIDE     TOC is a sticky left sidebar. Uncaps the outer two
+     >= 70rem   WIDE     TOC is a sticky left sidebar. Uncaps the outer two
                          caps; grid is `15rem <column box>`, left-aligned
                          (justify-content: start) so the reading text is a
                          constant measure and all extra width is one right-hand
                          margin. Column inset 2.5rem.
-     48-75rem   TABLET   Single column; TOC is a fixed drawer + toggle.
+     48-70rem   TABLET   Single column; TOC is a fixed drawer + toggle.
                          Column inset 4rem.
      < 48rem    MOBILE   Single column; drawer; tighter type. Column inset
                          1.5rem.
@@ -2179,7 +2179,7 @@
 
 /* Heading step-up band: from 64rem the H2-H4 section headings take their
    larger sizes; narrow and medium panes keep the tighter defaults from
-   style-tokens.css. Deliberately one notch below the 75rem TOC band so the
+   style-tokens.css. Deliberately one notch below the 70rem TOC band so the
    heading step is not swallowed by that layout reflow, and deliberately
    headings ONLY: body text stays 1rem at every width (kash parity — kash
    bumps prose above 1rem only for print). */
@@ -2193,7 +2193,7 @@
 
 /* Wide document: TOC is a sticky sidebar. Widths track the document viewport
    via `cqw` (not the window), so this is correct standalone and embedded. */
-@container kpress-doc (min-width: 75rem) {
+@container kpress-doc (width >= 70rem) {
   body.kpress-video-open .kpress-toc,
   .kpress-viewport.kpress-video-open .kpress-toc {
     display: none;
@@ -2247,12 +2247,8 @@
 
      The content track is the column box, measure + 2x inset, so the TEXT lands
      at exactly the measure. The `min()` against the pane is a guard, not a
-     resize: this band's floor is the literal 75rem below (a container query
-     cannot read var()), so a host that raises the measure past what the floor
-     assumed would otherwise overflow the pane rather than fit in it. At the
-     default the guard never binds -- at the 75rem floor it evaluates to 55rem
-     against a 50rem track -- so the column stays the promised constant and only
-     an over-large measure degrades, gracefully, instead of spilling.
+     resize. At the 70rem floor it allows the default track exactly: 45rem
+     of text plus two 2.5rem insets. A larger host measure shrinks to fit.
      100cqw - 20rem is the pane less the 15rem rail, the 3rem gap and the two
      1rem page gutters. */
   .kpress-content-with-toc.has-toc,
@@ -2377,7 +2373,7 @@
    it slides a fixed drawer (with backdrop) over the prose. Fixed positioning
    resolves against the non-scrolling `.kpress-frame`, so the drawer covers the
    document pane, not the browser window. */
-@container kpress-doc (max-width: 74.99rem) {
+@container kpress-doc (width < 70rem) {
   .kpress-toc-toggle {
     left: 0.75rem;
     opacity: 0;
@@ -2496,7 +2492,7 @@
     width: auto;
   }
 
-  /* Tablet band (48–75rem): the wide (>=75rem) and mobile (<48rem) blocks
+  /* Tablet band (48–70rem): the wide (>=70rem) and mobile (<48rem) blocks
      both neutralize the base wide-table full-bleed (left:50% +
      translateX(-50%) centred on the viewport), but this band did not — so
      the centred bleed leaked through. Embedded in a host pane narrower than
@@ -2680,7 +2676,7 @@
    container width .kpress-long-text pads 4rem inline (kash's md:px-16), so the
    slot content must pad the same or header/footer chrome sits 2.5rem off the
    text's inline edge. Below 48rem both sides land at 1.5rem (long-text 1rem +
-   .kpress-doc 0.5rem); at >=75rem the docked-TOC rule re-anchors
+   .kpress-doc 0.5rem); at >=70rem the docked-TOC rule re-anchors
    padding-inline-start at the reading column, overriding this by specificity. */
 @container kpress-doc (min-width: 48rem) {
   .kpress-site-header,

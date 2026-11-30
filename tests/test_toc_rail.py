@@ -175,7 +175,7 @@ def test_every_wide_band_rule_lists_all_three_rail_conditions() -> None:
     """
 
     css = read_package_text("css/components.css")
-    band = css.partition("@container kpress-doc (min-width: 75rem) {")[2]
+    band = css.partition("@container kpress-doc (width >= 70rem) {")[2]
     band = band.partition("\n}\n")[0]
     assert band, "the wide document band moved or was renamed"
 

@@ -2534,15 +2534,12 @@ stay in the markup and the page model — collapse is visibility only.
 
 ### Reserved TOC Rail
 
-In the wide band (≥ 75rem of *pane* width) the TOC is a sticky left sidebar and the
-reading column is grid track 2, left-aligned: a constant 48rem of text at a constant
-distance from the pane’s left edge.
-A document that misses either TOC threshold gets no TOC, so by default it also gets no
-grid and reverts to the centred, measure-capped single column.
-That fallback moves the prose sideways **and** narrows it — the 2.5rem inset on
-`.kpress-content-with-toc .kpress-long-text` is sized for the 53rem grid track, so
-against the 48rem cap it costs 5rem of measure.
-Across a set of documents with varying heading counts the column visibly jumps.
+At 70 rem of pane width, the TOC docks to the left of the reading column.
+The default 45 rem text measure, 5 rem of card insets, 15 rem rail, 3 rem gap, and 2 rem
+of pane gutters fit at that boundary.
+The reading track can shrink when a host sets a larger measure.
+A document that misses either TOC threshold uses a centred single column by default, so
+its prose starts at a different position from prose beside the rail.
 
 `format.toc_rail` (`RenderOptions.toc_rail`, also on `KPressRenderRequest`) chooses
 which behavior a surface wants:
