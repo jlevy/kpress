@@ -255,7 +255,7 @@ class RenderOptions:
     # toc_min_words=0 and toc_min_headings=4.
     toc_min_headings: int = 7
     toc_min_words: int = 800
-    # Wide band (>= 75rem of pane width) only: whether the TOC sidebar track is
+    # Wide band (>= 70rem of pane width) only: whether the TOC sidebar track is
     # part of the layout or a consequence of the TOC.
     #
     # "auto" (the default, and the historical behavior) grids the reading column

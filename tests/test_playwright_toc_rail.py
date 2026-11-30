@@ -6,9 +6,8 @@ browserless DOM emulation does not evaluate, so the claim this option exists to
 make — *the reading column lands in the same place with and without a TOC* — can
 only be asserted in a real engine.
 
-The pane is 1300px inside a 1800px window: wide band, and narrower than the
-window so a viewport-keyed rule would show up as a mismatch rather than passing
-by coincidence.
+The panes straddle the 70 rem boundary inside a wider window so a
+viewport-keyed rule cannot pass by coincidence.
 """
 
 from __future__ import annotations
@@ -23,7 +22,7 @@ import pytest
 
 from kpress.format import DocumentInput, RenderOptions, read_package_text, render_fragment
 
-PANE_WIDTH_PX = 1300
+PANE_WIDTH_PX = 1120
 WINDOW_WIDTH_PX = 1800
 
 # An "auto" TOC takes both a heading count and a length (see
@@ -42,7 +41,13 @@ class _QuietHandler(SimpleHTTPRequestHandler):
         _ = (format, args)
 
 
-def _page_html(markdown: str, metadata: dict[str, str] | None = None, **options: object) -> str:
+def _page_html(
+    markdown: str,
+    metadata: dict[str, str] | None = None,
+    *,
+    pane_width: float = PANE_WIDTH_PX,
+    **options: object,
+) -> str:
     rendered = render_fragment(
         DocumentInput(
             title="Doc",
@@ -62,7 +67,7 @@ def _page_html(markdown: str, metadata: dict[str, str] | None = None, **options:
         "<!DOCTYPE html><html><head><meta charset='utf-8'>"
         f"<style>{css}</style></head><body style='margin:0'>"
         '<div class="kpress-frame">'
-        f'<div class="kpress-viewport" style="inline-size: {PANE_WIDTH_PX}px">'
+        f'<div class="kpress-viewport" style="inline-size: {pane_width}px; overflow-y: hidden">'
         f"{rendered.html}</div></div></body></html>"
     )
 
@@ -74,12 +79,14 @@ _PROBE = """(() => {
     const rect = el.getBoundingClientRect();
     return {left: Math.round(rect.left), right: Math.round(rect.right)};
   };
+  const toc = document.querySelector('.kpress-toc');
   const prose = document.querySelector('.kpress-long-text');
   const rect = prose.getBoundingClientRect();
   const styles = getComputedStyle(prose);
   return {
     pane: box('.kpress-viewport'),
     thumbnail: box('.thumbnail'),
+    tocPosition: toc && getComputedStyle(toc).position,
     // Where the reader's text actually starts and ends, padding excluded:
     // the column box alone would hide a measure change.
     textLeft: Math.round(rect.left + parseFloat(styles.paddingLeft)),
@@ -129,14 +136,19 @@ def test_reserved_rail_holds_the_reading_column_in_one_place(tmp_path: Path) -> 
         tmp_path,
         {
             "with_toc": _page_html(LONG, toc_rail="reserved"),
+            "below": _page_html(LONG, pane_width=PANE_WIDTH_PX - 0.1, toc_rail="reserved"),
             "without_toc": _page_html(SHORT, toc_rail="reserved"),
         },
     )
+
+    assert measured["with_toc"]["tocPosition"] == "sticky"
+    assert measured["below"]["tocPosition"] == "fixed"
 
     # Position AND measure: the un-reserved fallback got both wrong, shifting
     # the column left and narrowing the text by the 2.5rem grid-track inset.
     assert measured["without_toc"]["textLeft"] == measured["with_toc"]["textLeft"]
     assert measured["without_toc"]["textRight"] == measured["with_toc"]["textRight"]
+    assert measured["with_toc"]["textRight"] - measured["with_toc"]["textLeft"] == 45 * 16
 
     # ...and it is the sidebar layout that both match, not some third position:
     # the column starts past the 15rem rail plus its 3rem gap.

@@ -383,8 +383,7 @@ Without it, documents that miss either TOC threshold fall back to a centred colu
 is both offset and 5rem narrower than their TOC-bearing neighbours.
 The default (`auto`) keeps that fallback and renders byte-identical markup, so enabling
 this is a pure opt-in.
-It has no effect below the 75rem wide band (no rail exists to reserve) or when
-`format.toc` is `off`.
+It has no effect below the 70 rem wide band or when `format.toc` is `off`.
 
 ### Client Runtime (`window.kpress`)
 

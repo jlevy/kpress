@@ -666,7 +666,7 @@ def test_visual_parity_css_contract_pins_kash_reconciliation() -> None:
         # §3.7/§3.8 tooltip stacking above TOC + the fade-in visible class
         "z-index: 300",
         "kpress-tooltip-visible",
-        # §3.6 TOC sidebar breakpoint (75rem ≈ kash 1200px). The content track is
+        # TOC sidebar breakpoint (70rem, where the default tracks fit). The content track is
         # the column box — the reading measure plus its two insets — so the TEXT
         # lands at exactly the measure; the pair is left-aligned with
         # justify-content so extra pane width becomes a single trailing margin (no
@@ -676,7 +676,7 @@ def test_visual_parity_css_contract_pins_kash_reconciliation() -> None:
         # The min() against 100cqw is a floor guard, not a resize — it does not
         # bind at the default measure — so an over-large host measure degrades
         # instead of overflowing the pane.
-        "@container kpress-doc (min-width: 75rem)",
+        "@container kpress-doc (width >= 70rem)",
         # Pinned as the derivation, not as a literal width: a literal here is what
         # let the track drift out of step with --kpress-measure, so that setting
         # the public token moved the article and left the text where it was. The
@@ -690,7 +690,7 @@ def test_visual_parity_css_contract_pins_kash_reconciliation() -> None:
         # 48rem cap and its fixed tracks spill past it to the right.
         ".kpress-doc-layout:has(.kpress-toc)",
         # narrow drawer breakpoint + mobile scroll containment + scroll-gated toggle
-        "@container kpress-doc (max-width: 74.99rem)",
+        "@container kpress-doc (width < 70rem)",
         "overscroll-behavior",
         "show-toggle",
         # §5.1 the warm (kash/textpress) palette is selectable and warms the cream
