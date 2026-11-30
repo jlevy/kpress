@@ -1,0 +1,18 @@
+---
+type: is
+id: is-01m8q7wdtffjnxeqhaq3756wb1
+title: Dock the table of contents when the default reading layout fits
+kind: feature
+status: in_progress
+priority: 2
+version: 2
+delegate: codex@spud10
+labels: []
+dependencies: []
+hold: null
+hold_until: null
+created_at: 2026-11-30T22:05:53.357Z
+updated_at: 2026-11-30T22:12:55.015Z
+started_at: 2026-11-30T22:12:55.013Z
+---
+Move the docked rail from 75 rem of pane width to 70 rem. The 45 rem measure, 5 rem of card insets, 15 rem rail, 3 rem gap and 2 rem pane gutters fit at 70 rem. Keep wide tables bounded by the pane. Metabrowser tracks the matching integration in its Markdown rendering work.
