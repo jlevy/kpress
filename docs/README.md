@@ -62,6 +62,7 @@ Use this index for implementation, maintenance, and release work.
 - [End-to-End Testing](kpress-e2e-testing.runbook.md): real-browser reader checks that
   automated tests cannot fully establish
 - [Release Publishing](publishing.md): trusted PyPI release procedure
+- [KPress 0.3.12](releases/0.3.12.md): Contents docks at 70 rem of document width
 - [KPress 0.3.11](releases/0.3.11.md): `sanitize_raw_html(diagnose=False)`, the same
   HTML without the diagnostics that cost most of the call
 - [KPress 0.3.10](releases/0.3.10.md): task-list boxes drawn from a KPress token, and an
