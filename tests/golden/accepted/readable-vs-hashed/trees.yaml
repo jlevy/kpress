@@ -124,8 +124,8 @@ readable:
       bytes: 4668
       sha256_16: eef4b6281e1a2cdd
     _kpress/assets/js/tooltips.js:
-      bytes: 37722
-      sha256_16: f339466e30f029e3
+      bytes: 37891
+      sha256_16: 12ac10fe63d39eee
     _kpress/assets/js/viewport.js:
       bytes: 5446
       sha256_16: acab9e9c3e7e92ce
@@ -338,10 +338,10 @@ readable:
           path: _kpress/assets/js/theme.js
           size: 4668
         - applied_pipeline: []
-          content_hash: f339466e30f029e3
+          content_hash: 12ac10fe63d39eee
           kind: js
           path: _kpress/assets/js/tooltips.js
-          size: 37722
+          size: 37891
         - applied_pipeline: []
           content_hash: acab9e9c3e7e92ce
           kind: js
@@ -609,7 +609,7 @@ readable:
           output_path: _kpress/assets/js/theme.js
           path: js/theme.js
           source: package
-        - content_hash: f339466e30f029e3
+        - content_hash: 12ac10fe63d39eee
           kind: package
           media_type: text/javascript
           output_path: _kpress/assets/js/tooltips.js
@@ -1178,12 +1178,12 @@ hashed:
     _kpress/assets/js/theme.eef4b6281e1a2cdd.js.gz:
       bytes: 1722
       sha256_16: bd656a7dea5aa960
-    _kpress/assets/js/tooltips.f339466e30f029e3.js:
-      bytes: 37722
-      sha256_16: f339466e30f029e3
-    _kpress/assets/js/tooltips.f339466e30f029e3.js.gz:
-      bytes: 10795
-      sha256_16: c9f5e2981677fc67
+    _kpress/assets/js/tooltips.12ac10fe63d39eee.js:
+      bytes: 37891
+      sha256_16: 12ac10fe63d39eee
+    _kpress/assets/js/tooltips.12ac10fe63d39eee.js.gz:
+      bytes: 10861
+      sha256_16: 5c1b864d84a591e3
     _kpress/assets/js/viewport.acab9e9c3e7e92ce.js:
       bytes: 5446
       sha256_16: acab9e9c3e7e92ce
@@ -1525,17 +1525,17 @@ hashed:
           size: 1722
           source_path: _kpress/assets/js/theme.eef4b6281e1a2cdd.js
         - applied_pipeline: []
-          content_hash: f339466e30f029e3
+          content_hash: 12ac10fe63d39eee
           kind: js
-          path: _kpress/assets/js/tooltips.f339466e30f029e3.js
-          size: 37722
+          path: _kpress/assets/js/tooltips.12ac10fe63d39eee.js
+          size: 37891
         - applied_pipeline: []
           compression: gzip
-          content_hash: c9f5e2981677fc67
+          content_hash: 5c1b864d84a591e3
           kind: gz
-          path: _kpress/assets/js/tooltips.f339466e30f029e3.js.gz
-          size: 10795
-          source_path: _kpress/assets/js/tooltips.f339466e30f029e3.js
+          path: _kpress/assets/js/tooltips.12ac10fe63d39eee.js.gz
+          size: 10861
+          source_path: _kpress/assets/js/tooltips.12ac10fe63d39eee.js
         - applied_pipeline: []
           content_hash: acab9e9c3e7e92ce
           kind: js
@@ -1561,16 +1561,16 @@ hashed:
           size: 3713
           source_path: about.html
         - applied_pipeline: []
-          content_hash: 535e40919591db40
+          content_hash: d208992c55f7e2f1
           kind: html
           path: index.html
           size: 12332
         - applied_pipeline: []
           compression: gzip
-          content_hash: bb478b25dea88989
+          content_hash: e75c4c7e87a6e012
           kind: gz
           path: index.html.gz
-          size: 3929
+          size: 3930
           source_path: index.html
         - applied_pipeline: []
           content_hash: 16ceb5ee3e0dc13a
@@ -1824,10 +1824,10 @@ hashed:
           output_path: _kpress/assets/js/theme.eef4b6281e1a2cdd.js
           path: js/theme.js
           source: package
-        - content_hash: f339466e30f029e3
+        - content_hash: 12ac10fe63d39eee
           kind: package
           media_type: text/javascript
-          output_path: _kpress/assets/js/tooltips.f339466e30f029e3.js
+          output_path: _kpress/assets/js/tooltips.12ac10fe63d39eee.js
           path: js/tooltips.js
           source: package
         - content_hash: acab9e9c3e7e92ce
@@ -2109,7 +2109,7 @@ hashed:
           }
         })();
         </script>
-          <script type="importmap">{"imports": {"/_kpress/assets/js/history.js": "/_kpress/assets/js/history.58f961c5427473a0.js", "/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/overlay.js": "/_kpress/assets/js/overlay.319f55d3699ca5f1.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js", "/_kpress/assets/js/tooltips.js": "/_kpress/assets/js/tooltips.f339466e30f029e3.js", "/_kpress/assets/js/viewport.js": "/_kpress/assets/js/viewport.acab9e9c3e7e92ce.js"}}</script>
+          <script type="importmap">{"imports": {"/_kpress/assets/js/history.js": "/_kpress/assets/js/history.58f961c5427473a0.js", "/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/overlay.js": "/_kpress/assets/js/overlay.319f55d3699ca5f1.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js", "/_kpress/assets/js/tooltips.js": "/_kpress/assets/js/tooltips.12ac10fe63d39eee.js", "/_kpress/assets/js/viewport.js": "/_kpress/assets/js/viewport.acab9e9c3e7e92ce.js"}}</script>
         <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.8efb2fa07a0a0370.css">
         <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
         <link rel="stylesheet" href="/_kpress/assets/css/document.bc14c4d38a7a4d65.css">
@@ -2122,7 +2122,7 @@ hashed:
         <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-700-italic.8fe04148a6caac2d.css">
         <script type="module" src="/_kpress/assets/js/theme.eef4b6281e1a2cdd.js"></script>
         <script type="module" src="/_kpress/assets/js/settings-widget.c90a7454d24aae69.js"></script>
-        <script type="module" src="/_kpress/assets/js/tooltips.f339466e30f029e3.js"></script>
+        <script type="module" src="/_kpress/assets/js/tooltips.12ac10fe63d39eee.js"></script>
         <script type="module" src="/_kpress/assets/js/history.58f961c5427473a0.js"></script>
         </head>
         <body class="kpress-frame" data-kpress-frame>
@@ -2218,8 +2218,8 @@ hashed:
         </body>
         </html>
     index.html.gz:
-      bytes: 3929
-      sha256_16: bb478b25dea88989
+      bytes: 3930
+      sha256_16: e75c4c7e87a6e012
     robots.txt:
       text: |
         User-agent: *
@@ -2244,7 +2244,7 @@ categories:
   - _kpress/assets/js/settings-widget.c90a7454d24aae69.js
   - _kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js
   - _kpress/assets/js/theme.eef4b6281e1a2cdd.js
-  - _kpress/assets/js/tooltips.f339466e30f029e3.js
+  - _kpress/assets/js/tooltips.12ac10fe63d39eee.js
   - _kpress/assets/js/viewport.acab9e9c3e7e92ce.js
   compressed:
   - _kpress/assets/css/components.db16f868a121740b.css.gz
@@ -2265,7 +2265,7 @@ categories:
   - _kpress/assets/js/settings-widget.c90a7454d24aae69.js.gz
   - _kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js.gz
   - _kpress/assets/js/theme.eef4b6281e1a2cdd.js.gz
-  - _kpress/assets/js/tooltips.f339466e30f029e3.js.gz
+  - _kpress/assets/js/tooltips.12ac10fe63d39eee.js.gz
   - _kpress/assets/js/viewport.acab9e9c3e7e92ce.js.gz
   - about.html.gz
   - index.html.gz
@@ -2288,7 +2288,7 @@ categories:
   - _kpress/assets/js/settings-widget.c90a7454d24aae69.js.gz
   - _kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js.gz
   - _kpress/assets/js/theme.eef4b6281e1a2cdd.js.gz
-  - _kpress/assets/js/tooltips.f339466e30f029e3.js.gz
+  - _kpress/assets/js/tooltips.12ac10fe63d39eee.js.gz
   - _kpress/assets/js/viewport.acab9e9c3e7e92ce.js.gz
   - about.html.gz
   - index.html.gz

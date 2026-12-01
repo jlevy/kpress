@@ -164,7 +164,7 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
     (tmp_path / "content" / "index.md").write_text(
         "# Footnote touch smoke\n\nA claim with a source.[^1] Another claim.[^2]\n\n"
         + "A paragraph between the references and the full notes.\n\n" * 45
-        + "[^1]: Brief note.\n"
+        + '[^1]: <span id="legacy-note-id">Brief note.</span>\n'
         + "[^2]: A longer footnote body with enough text to wrap onto several lines. "
         "It expands the tooltip vertically while preserving its width.\n",
         encoding="utf-8",
@@ -200,9 +200,12 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
                 page.goto(f"http://127.0.0.1:{server.server_address[1]}/")
                 ref = page.locator('a[href^="#fn-"]').first
                 tooltip = page.locator(".kpress-tooltip")
+                legacy_target = page.locator("#legacy-note-id")
+                assert legacy_target.count() == 1
 
                 ref.tap()
                 tooltip.wait_for(state="visible", timeout=3_000)
+                assert legacy_target.count() == 1
                 close = tooltip.locator(".kpress-tooltip-close")
                 assert close.get_attribute("aria-label") == "Close tooltip"
                 assert close.text_content() == "×"

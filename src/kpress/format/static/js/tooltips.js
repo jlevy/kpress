@@ -190,6 +190,10 @@ function cloneTooltipContent(element) {
   )) {
     backLink.remove();
   }
+  // Keep fragment and accessibility targets unique in the live document.
+  for (const target of clone.querySelectorAll("[id]")) {
+    target.removeAttribute("id");
+  }
   return clone;
 }
 
