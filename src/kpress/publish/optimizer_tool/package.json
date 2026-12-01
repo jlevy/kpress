@@ -3,6 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "dependencies": {
-    "html-minifier-next": "6.2.3"
+    "html-minifier-next": "9.1.2"
   }
 }
