@@ -58,7 +58,7 @@ class NoneOptimizer:
 FULL_OPTIMIZER_PACKAGE = "html-minifier-next"
 """The npm package used by the ``full`` optimizer backend."""
 
-FULL_OPTIMIZER_VERSION = "6.2.3"
+FULL_OPTIMIZER_VERSION = "9.1.2"
 """The pinned version of the ``full`` optimizer npm package."""
 
 _FULL_OPTIMIZER_SPEC = f"{FULL_OPTIMIZER_PACKAGE}@{FULL_OPTIMIZER_VERSION}"
@@ -68,7 +68,7 @@ _NPM_MIN_RELEASE_AGE_DAYS = "14"
 """npm 11.10+ minimum-release-age value, expressed in days."""
 
 MISSING_FULL_OPTIMIZER_MESSAGE = (
-    f"The KPress full optimizer requires Node.js with npm on PATH and "
+    f"The KPress full optimizer requires Node.js 22.13 or newer with npm on PATH and "
     f"{FULL_OPTIMIZER_PACKAGE}. Install Node.js (the package is installed into a "
     f"managed cache via npm ci, no project setup needed), or select optimizer 'none'."
 )
