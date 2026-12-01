@@ -141,6 +141,14 @@ def test_footnote_keyboard_activation_navigates_in_real_browser(tmp_path: Path) 
                 page.keyboard.press("Tab")
                 focused_href = page.evaluate("document.activeElement?.getAttribute('href')")
                 assert focused_href == "https://example.com"
+                page.keyboard.press("Tab")
+                backref = page.locator(".kpress-footnote-backref")
+                assert backref.evaluate("anchor => document.activeElement === anchor")
+                assert not tooltip.is_visible()
+                page.keyboard.press("Enter")
+                assert page.url.endswith("#fnref-1")
+                assert ref.evaluate("anchor => document.activeElement === anchor")
+                assert not tooltip.is_visible()
             finally:
                 browser.close()
     finally:
@@ -154,8 +162,11 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
     sync_api = pytest.importorskip("playwright.sync_api")
     (tmp_path / "content").mkdir()
     (tmp_path / "content" / "index.md").write_text(
-        "# Footnote touch smoke\n\nA claim with a source.[^1]\n\n"
-        "[^1]: Footnote body text without a link.\n",
+        "# Footnote touch smoke\n\nA claim with a source.[^1] Another claim.[^2]\n\n"
+        + "A paragraph between the references and the full notes.\n\n" * 45
+        + "[^1]: Brief note.\n"
+        + "[^2]: A longer footnote body with enough text to wrap onto several lines. "
+        "It expands the tooltip vertically while preserving its width.\n",
         encoding="utf-8",
     )
     config = tmp_path / "kpress.yml"
@@ -222,6 +233,31 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
                 tooltip.wait_for(state="visible", timeout=3_000)
                 page.get_by_role("heading", name="Footnote touch smoke").tap()
                 tooltip.wait_for(state="hidden", timeout=1_000)
+
+                footprints = []
+                for trigger in (ref, page.locator("#fnref-2")):
+                    trigger.tap()
+                    tooltip.wait_for(state="visible", timeout=3_000)
+                    box = tooltip.bounding_box()
+                    assert box is not None
+                    footprints.append((box["x"], box["width"], box["y"] + box["height"]))
+                    tooltip.locator(".kpress-tooltip-close").tap()
+                assert footprints[0] == pytest.approx(footprints[1])
+                assert footprints[0] == pytest.approx((10, 370, 690))
+
+                ref.tap()
+                tooltip.wait_for(state="visible", timeout=3_000)
+                tooltip.get_by_role("link", name="↓").tap()
+                sync_api.expect(page).to_have_url(
+                    f"http://127.0.0.1:{server.server_address[1]}/#fn-1"
+                )
+                backref = page.locator("#fn-1 .kpress-footnote-backref")
+                backref.tap()
+                sync_api.expect(page).to_have_url(
+                    f"http://127.0.0.1:{server.server_address[1]}/#fnref-1"
+                )
+                sync_api.expect(ref).to_be_in_viewport()
+                assert not tooltip.is_visible()
             finally:
                 browser.close()
     finally:

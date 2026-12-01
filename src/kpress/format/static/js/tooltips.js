@@ -520,7 +520,7 @@ export function positionTooltip(anchor, tooltip) {
     tooltip.style.maxWidth = `${Math.max(0, bounds.width - margin * 2)}px`;
     tooltip.style.insetInlineStart = `${bounds.left + margin}px`;
     tooltip.style.insetInlineEnd = `${Math.max(0, window.innerWidth - bounds.right + margin)}px`;
-    tooltip.style.bottom = `${Math.max(0, window.innerHeight - bounds.bottom + margin)}px`;
+    tooltip.style.bottom = `${Math.max(0, window.innerHeight - bounds.bottom) + margin}px`;
     return;
   }
 
@@ -785,12 +785,11 @@ function showKpressTooltip(anchor) {
 // site chrome (the document header and any host header/footer), inside an open
 // tooltip itself (a link tapped in a footnote popover must NAVIGATE — stacking
 // a second preview over the first traps the reader, most visibly on touch,
-// where the wiring's preventDefault would swallow the tap), and on anything
-// an author opts out with `data-kpress-no-tooltip` (on the link or any
-// ancestor). Everything else in the document keeps tooltips — those point at
-// content the reader can't already see.
+// where the wiring's preventDefault would swallow the tap), on footnote return
+// links, and on anything marked `data-kpress-no-tooltip` (on the link or an
+// ancestor).
 const TOOLTIP_SUPPRESS_SELECTOR =
-  ".kpress-toc, .kpress-doc-header, .kpress-site-header, .kpress-site-footer, .kpress-tooltip, [data-kpress-no-tooltip]";
+  ".kpress-toc, .kpress-doc-header, .kpress-site-header, .kpress-site-footer, .kpress-tooltip, .kpress-footnote-backref, [data-kpress-no-tooltip]";
 
 // Restoring focus after keyboard dismissal must not immediately reopen the
 // tooltip through the trigger's focus listener.
@@ -800,6 +799,33 @@ const tooltipFocusSuppression = new WeakSet();
 function focusTooltipAnchorWithoutPreview(anchor) {
   tooltipFocusSuppression.add(anchor);
   anchor.focus({ preventScroll: true });
+}
+
+/** @param {MouseEvent} event */
+function suppressReturnPreview(event) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    !(event.target instanceof Element)
+  ) {
+    return;
+  }
+  const backlink = event.target.closest("a.kpress-footnote-backref");
+  const href = backlink?.getAttribute("href");
+  if (!href?.startsWith("#")) {
+    return;
+  }
+  const reference = document.getElementById(href.slice(1));
+  if (reference instanceof HTMLAnchorElement && isFootnoteAnchor(reference)) {
+    // Fragment navigation can focus the reference before scrolling to it.
+    // Suppress that focus preview without intercepting navigation.
+    tooltipFocusSuppression.add(reference);
+    window.setTimeout(() => tooltipFocusSuppression.delete(reference), 0);
+  }
 }
 
 /**
@@ -1017,6 +1043,7 @@ export function initKpressTooltips(
     tooltipGlobalsBound = true;
     dismissOnEscape(dismissKpressTooltipFromKeyboard);
     dismissOnResize(removeKpressTooltips);
+    document.addEventListener("click", suppressReturnPreview, { capture: true });
     document.addEventListener("pointerdown", (event) => {
       if (!activeTooltip || !(event.target instanceof Node)) {
         return;
