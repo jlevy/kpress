@@ -19,7 +19,6 @@ from __future__ import annotations
 import html as html_module
 import json
 import re
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
@@ -503,14 +502,7 @@ def build_hashed_tree(
     toc: TocMode = "auto",
     toc_min_headings: int = 4,
 ) -> Path:
-    """Build a site in production mode (hashed package assets, gzip precompression).
-
-    Historical name retained for the readable-vs-hashed golden suite; the
-    actual asset-sealing pass is deferred to v2 (see
-    ``docs/kpress-design.md`` § "Asset sealing: deferred for
-    v1"). Today this exercises the readable→production package-asset
-    shape: hashed paths plus gzip sidecars.
-    """
+    """Build a site with hashed package assets and gzip sidecars."""
 
     site = tmp_path / "hashed-site"
     docs = site / "docs"
@@ -538,46 +530,3 @@ def build_hashed_tree(
 
     build_site(config, BuildOptions(asset_mode="hashed", precompress=["gzip"]))
     return site / "public"
-
-
-def readable_vs_hashed_file_categories(
-    readable_files: Sequence[str],
-    hashed_files: Sequence[str],
-) -> dict[str, list[str]]:
-    """Categorize file differences between readable and hashed output trees.
-
-    Returns a dict with keys:
-    - shared: files present in both (ignoring hashes)
-    - readable_only: files only in readable
-    - hashed_only: files only in hashed (hashes, compression, etc.)
-    - hashed: hashed files that are hash-renamed versions of readable files
-    - compressed: hashed .gz/.br sidecar files
-    """
-
-    def normalize_name(name: str) -> str:
-        return re.sub(r"\.[0-9a-f]{16}(\.\w+)", r"\1", name)
-
-    readable_set = set(readable_files)
-    hashed_set = set(hashed_files)
-
-    readable_normalized = {normalize_name(f): f for f in readable_files}
-    hashed_normalized = {normalize_name(f): f for f in hashed_files}
-
-    shared_keys = set(readable_normalized) & set(hashed_normalized)
-    shared = sorted(shared_keys)
-
-    readable_only = sorted(f for f in readable_set if normalize_name(f) not in hashed_normalized)
-    hashed_only = sorted(f for f in hashed_set if normalize_name(f) not in readable_normalized)
-
-    hashed = sorted(
-        f for f in hashed_set if f not in readable_set and normalize_name(f) in readable_normalized
-    )
-    compressed = sorted(f for f in hashed_set if f.endswith((".gz", ".br")))
-
-    return {
-        "shared": shared,
-        "readable_only": readable_only,
-        "hashed_only": hashed_only,
-        "hashed": hashed,
-        "compressed": compressed,
-    }

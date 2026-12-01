@@ -14,8 +14,8 @@ Output-tree goldens use YAML written by `frontmatter-format`:
   Their source is already visible under `src/kpress/format/static/` and covered by
   focused contract tests, so duplicating it inside every publishing scenario would hide
   useful changes in noise.
-- A mode-comparison scenario keeps both output trees and their file categories in one
-  artifact, making the intended differences visible together.
+- The readable-vs-hashed comparison checks emitted paths, gzip sidecars, asset
+  references, and equivalent pages directly.
 
 Update flow:
 
@@ -23,7 +23,6 @@ Update flow:
 
    ```bash
    KPRESS_UPDATE_GOLDENS=1 uv --config-file uv.toml run --frozen pytest tests/test_golden_publish.py -q
-   KPRESS_UPDATE_GOLDENS=1 uv --config-file uv.toml run --frozen pytest tests/test_golden_readable_vs_hashed.py -q
    ```
 
 2. Review the full artifact diff, including rendered HTML, output trees, manifests, and
