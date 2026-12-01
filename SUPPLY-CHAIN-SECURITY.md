@@ -106,6 +106,7 @@ per-install sign-off.
 | --- | --- | --- | --- | --- |
 | `nanoid@3.3.18` | [GHSA-2v37-7h3g-55p8](https://github.com/advisories/GHSA-2v37-7h3g-55p8) | 2026-08-07 | 2026-08-15 (8 days old) | Joshua Levy <joshua@cal.berkeley.edu> |
 | `brotli==1.2.1` | [PYSEC-2026-4322](https://osv.dev/vulnerability/PYSEC-2026-4322) (CVE-2026-111497) | 2026-10-22 | 2026-10-23 (1 day old) | <samanthadrakova@gmail.com> |
+| `terser@5.51.4` | [GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) (CVE-2026-140012) | 2026-11-20 | 2026-12-01 (11 days old) | Joshua Levy <joshua@cal.berkeley.edu> |
 
 `nanoid@3.3.18` is the only version that fixes GHSA-2v37-7h3g-55p8, which covers every
 release below it, so `npm audit` failed the `lint` job on every pull request until it
