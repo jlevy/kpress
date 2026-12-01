@@ -192,7 +192,11 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
                 )
                 page = context.new_page()
                 errors: list[object] = []
-                page.on("pageerror", lambda error: errors.append(error))
+
+                def record_error(error: object) -> None:
+                    errors.append(error)
+
+                page.on("pageerror", record_error)
                 page.goto(f"http://127.0.0.1:{server.server_address[1]}/")
                 ref = page.locator('a[href^="#fn-"]').first
                 tooltip = page.locator(".kpress-tooltip")
@@ -237,7 +241,7 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
                 page.get_by_role("heading", name="Footnote touch smoke").tap()
                 tooltip.wait_for(state="hidden", timeout=1_000)
 
-                footprints = []
+                footprints: list[tuple[float, float, float]] = []
                 for trigger in (ref, page.locator("#fnref-2")):
                     trigger.tap()
                     tooltip.wait_for(state="visible", timeout=3_000)

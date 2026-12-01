@@ -1,10 +1,10 @@
 files:
-  _kpress/assets/css/components.dd7a6187fed676c7.css:
-    bytes: 89917
-    sha256_16: dd7a6187fed676c7
-  _kpress/assets/css/components.dd7a6187fed676c7.css.gz:
-    bytes: 24428
-    sha256_16: 2d997db70d45435c
+  _kpress/assets/css/components.db16f868a121740b.css:
+    bytes: 89948
+    sha256_16: db16f868a121740b
+  _kpress/assets/css/components.db16f868a121740b.css.gz:
+    bytes: 24439
+    sha256_16: 07bb9b09fb1aa33e
   _kpress/assets/css/document.bc14c4d38a7a4d65.css:
     bytes: 16119
     sha256_16: bc14c4d38a7a4d65
@@ -168,17 +168,17 @@ files:
     json:
       files:
       - applied_pipeline: []
-        content_hash: dd7a6187fed676c7
+        content_hash: db16f868a121740b
         kind: css
-        path: _kpress/assets/css/components.dd7a6187fed676c7.css
-        size: 89917
+        path: _kpress/assets/css/components.db16f868a121740b.css
+        size: 89948
       - applied_pipeline: []
         compression: gzip
-        content_hash: 2d997db70d45435c
+        content_hash: 07bb9b09fb1aa33e
         kind: gz
-        path: _kpress/assets/css/components.dd7a6187fed676c7.css.gz
-        size: 24428
-        source_path: _kpress/assets/css/components.dd7a6187fed676c7.css
+        path: _kpress/assets/css/components.db16f868a121740b.css.gz
+        size: 24439
+        source_path: _kpress/assets/css/components.db16f868a121740b.css
       - applied_pipeline: []
         content_hash: bc14c4d38a7a4d65
         kind: css
@@ -475,16 +475,16 @@ files:
         size: 1722
         source_path: _kpress/assets/js/theme.eef4b6281e1a2cdd.js
       - applied_pipeline: []
-        content_hash: 1f8d1cd7cfd337d1
+        content_hash: a21af2f506c407b1
         kind: html
         path: about.html
         size: 11563
       - applied_pipeline: []
         compression: gzip
-        content_hash: 82627506677422d4
+        content_hash: 2d08658483d05954
         kind: gz
         path: about.html.gz
-        size: 3711
+        size: 3713
         source_path: about.html
       - applied_pipeline: []
         content_hash: 5945811896b61c26
@@ -492,13 +492,13 @@ files:
         path: assets/logo.svg
         size: 133
       - applied_pipeline: []
-        content_hash: ad9de8f4a3525e0a
+        content_hash: 72188874ecec71ee
         kind: html
         path: index.html
         size: 11821
       - applied_pipeline: []
         compression: gzip
-        content_hash: f6aadc31fe1e532e
+        content_hash: 57685893b3922536
         kind: gz
         path: index.html.gz
         size: 3810
@@ -509,10 +509,10 @@ files:
         path: robots.txt
         size: 23
       assets:
-      - content_hash: dd7a6187fed676c7
+      - content_hash: db16f868a121740b
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/components.dd7a6187fed676c7.css
+        output_path: _kpress/assets/css/components.db16f868a121740b.css
         path: css/components.css
         source: package
       - content_hash: bc14c4d38a7a4d65
@@ -836,7 +836,7 @@ files:
       <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.8efb2fa07a0a0370.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
       <link rel="stylesheet" href="/_kpress/assets/css/document.bc14c4d38a7a4d65.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/components.dd7a6187fed676c7.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/components.db16f868a121740b.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
@@ -934,8 +934,8 @@ files:
       </body>
       </html>
   about.html.gz:
-    bytes: 3711
-    sha256_16: 82627506677422d4
+    bytes: 3713
+    sha256_16: 2d08658483d05954
   assets/logo.svg:
     text: |
       <svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" role="img" aria-label="KPress"><text x="0" y="15">KPress</text></svg>
@@ -1023,7 +1023,7 @@ files:
       <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.8efb2fa07a0a0370.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
       <link rel="stylesheet" href="/_kpress/assets/css/document.bc14c4d38a7a4d65.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/components.dd7a6187fed676c7.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/components.db16f868a121740b.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
@@ -1125,7 +1125,7 @@ files:
       </html>
   index.html.gz:
     bytes: 3810
-    sha256_16: f6aadc31fe1e532e
+    sha256_16: 57685893b3922536
   robots.txt:
     text: |
       User-agent: *
