@@ -121,10 +121,10 @@ function fadeOutAndRemove(tooltip) {
 function removeKpressTooltips() {
   clearTooltipHideTimer();
   clearTooltipShowTimer();
+  activeTooltip = null;
   for (const tooltip of document.querySelectorAll(".kpress-tooltip")) {
     fadeOutAndRemove(tooltip);
   }
-  activeTooltip = null;
 }
 
 function dismissKpressTooltipFromKeyboard() {
@@ -708,7 +708,11 @@ function showKpressTooltip(anchor) {
   });
   tooltip.addEventListener("focusin", clearTooltipHideTimer);
   tooltip.addEventListener("focusout", (event) => {
-    if (event.relatedTarget instanceof Node && tooltip.contains(event.relatedTarget)) {
+    // Removing a focused tooltip can fire focusout synchronously.
+    if (
+      activeTooltip?.tooltip !== tooltip ||
+      (event.relatedTarget instanceof Node && tooltip.contains(event.relatedTarget))
+    ) {
       return;
     }
     removeKpressTooltips();
@@ -775,7 +779,9 @@ function showKpressTooltip(anchor) {
   // which point adding the visible class triggers the CSS transition.
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      tooltip.classList.add("kpress-tooltip-visible");
+      if (activeTooltip?.tooltip === tooltip) {
+        tooltip.classList.add("kpress-tooltip-visible");
+      }
     });
   });
 }

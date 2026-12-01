@@ -188,8 +188,11 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
                     viewport={"width": 390, "height": 700},
                     has_touch=True,
                     is_mobile=True,
+                    reduced_motion="reduce",
                 )
                 page = context.new_page()
+                errors: list[object] = []
+                page.on("pageerror", lambda error: errors.append(error))
                 page.goto(f"http://127.0.0.1:{server.server_address[1]}/")
                 ref = page.locator('a[href^="#fn-"]').first
                 tooltip = page.locator(".kpress-tooltip")
@@ -245,6 +248,16 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
                 assert footprints[0] == pytest.approx(footprints[1])
                 assert footprints[0] == pytest.approx((10, 370, 690))
 
+                # An immediate tap on another note can overlap the close transition.
+                ref.tap()
+                tooltip.wait_for(state="visible", timeout=3_000)
+                tooltip.locator(".kpress-tooltip-close").tap()
+                page.locator("#fnref-2").tap()
+                tooltip.wait_for(state="visible", timeout=3_000)
+                assert "A longer footnote body" in tooltip.inner_text()
+                tooltip.locator(".kpress-tooltip-close").tap()
+                tooltip.wait_for(state="hidden", timeout=1_000)
+
                 ref.tap()
                 tooltip.wait_for(state="visible", timeout=3_000)
                 tooltip.get_by_role("link", name="↓").tap()
@@ -258,6 +271,7 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
                 )
                 sync_api.expect(ref).to_be_in_viewport()
                 assert not tooltip.is_visible()
+                assert not errors
             finally:
                 browser.close()
     finally:
