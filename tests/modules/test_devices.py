@@ -354,3 +354,67 @@ def test_authored_heading_ids_are_kept_and_reserved() -> None:
         inline.children = [child]
         tokens.extend([opener, inline, Token("heading_close", "h2", -1)])
     assert [heading.id for heading in _add_heading_ids(tokens)] == ["vertex-1", "vertex", "edge"]
+
+
+def test_sanitized_host_data_attributes_survive_when_also_declared_extra() -> None:
+    """A host may declare its data-* names as extra attributes for its own custom tags;
+    that must not strip the same names from device elements in sanitized mode."""
+
+    markdown = '{data-st-fold="-"}\n::: device question\nBody.\n:::\n\n<k-block data-st-fold="+">x</k-block>\n'
+    rendered = render_fragment(
+        _doc(markdown, trust_mode="sanitized"),
+        RenderOptions(modules=DEVICES, extra_tags=("k-block",), extra_attributes=("data-st-fold",)),
+    )
+    body = _body(rendered.html)
+    assert '<aside class="kpress-device" data-kpress-device="question"' in body
+    assert 'data-st-fold="-"' in body
+    assert '<k-block data-st-fold="+">' in body
+
+
+def test_device_markdown_builds_a_safe_attribute_line() -> None:
+    from kpress.devices import device_attribute_line
+
+    text = device_markdown(
+        "question",
+        "Body.",
+        anchor="faq",
+        classes=("wide",),
+        attrs={"data-st-fold": "-", "data-st-metadata": "red | big & bold <b>"},
+    )
+    assert text.startswith(
+        '{#faq .wide data-st-fold="-" data-st-metadata="red | big & bold <b>"}\n'
+    )
+    rendered = render_fragment(_doc(text, trust_mode="sanitized"), RenderOptions(modules=DEVICES))
+    assert 'id="faq"' in rendered.html
+    assert 'data-st-metadata="red | big &amp; bold &lt;b&gt;"' in rendered.html
+    assert rendered.diagnostics == []
+    assert device_attribute_line() == ""
+    for bad in ('say "hi"', "a{b}", "back\\slash", "two\nlines"):
+        with pytest.raises(ValueError, match="cannot be carried"):
+            device_attribute_line(attrs={"data-x": bad})
+    with pytest.raises(ValueError, match="outside data-kpress"):
+        device_attribute_line(attrs={"data-kpress-device": "x"})
+    with pytest.raises(ValueError, match="Invalid device anchor"):
+        device_attribute_line(anchor="has space")
+
+
+def test_unparsed_attribute_line_before_a_device_is_reported() -> None:
+    markdown = '{data-x="a"b"}\n::: device note\nBody.\n:::\n'
+    rendered = render_fragment(_doc(markdown), RenderOptions(modules=DEVICES))
+    assert [(d["type"], d.get("location")) for d in rendered.diagnostics] == [
+        ("invalid_device_attributes", "line 1")
+    ]
+
+
+def test_device_blocks_lists_rendered_devices_only() -> None:
+    from kpress.devices import DeviceBlock, device_blocks
+
+    markdown = (
+        "```markdown\n::: device tip\nIn code.\n:::\n```\n\n"
+        "::::: device warning Outer title\n::: device note\nInner.\n:::\n:::::\n\n"
+        "::: tabs\n::: tab One\nx\n:::\n:::\n"
+    )
+    assert device_blocks(markdown) == [
+        DeviceBlock(kind="warning", title="Outer title", start_line=6, end_line=11, depth=0),
+        DeviceBlock(kind="note", title="", start_line=7, end_line=10, depth=1),
+    ]

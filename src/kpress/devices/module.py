@@ -48,6 +48,9 @@ if TYPE_CHECKING:
 _KIND_RE = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 _STACK_ENV_KEY = "kpress_devices_open"
 _DATA_ATTR_RE = re.compile(r"data-[a-z][a-z0-9-]*")
+_ATTR_TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9_:-]*")
+# A paragraph that is only `{...}`: an attribute line the attrs plugin could not parse.
+_LITERAL_ATTR_LINE_RE = re.compile(r"\{[^\n]*\}")
 _FENCE_RE = re.compile(r"^[ \t]{0,3}(:{3,})", re.MULTILINE)
 
 
@@ -95,6 +98,7 @@ class DevicesModule:
             token = tokens[idx]
             stack = cast("list[str]", env.setdefault(_STACK_ENV_KEY, []))
             if token.nesting == 1:
+                _check_attribute_line(tokens, idx, env)
                 element, html = self._open_block(md, token, env)
                 stack.append(element)
                 return html
@@ -176,6 +180,35 @@ class DevicesModule:
         return module_package_manifest(files, mode=mode, prefix=prefix)
 
 
+def _check_attribute_line(tokens: list[Token], idx: int, env: MutableMapping[str, Any]) -> None:
+    """Report a `{...}` line before a device fence that stayed text instead of attributes."""
+
+    if idx < 3:
+        return
+    opener, inline, closer = tokens[idx - 3 : idx]
+    fence_map = tokens[idx].map
+    if (
+        opener.type == "paragraph_open"
+        and inline.type == "inline"
+        and closer.type == "paragraph_close"
+        and _LITERAL_ATTR_LINE_RE.fullmatch(inline.content.strip())
+        and opener.map is not None
+        and fence_map is not None
+        and opener.map[1] == fence_map[0]
+    ):
+        record_module_diagnostic(
+            env,
+            Diagnostic(
+                type="invalid_device_attributes",
+                message=(
+                    "The attribute line before this device could not be parsed and renders "
+                    "as text; values cannot contain quotes, braces, or backslashes."
+                ),
+                location=f"line {opener.map[0] + 1}",
+            ),
+        )
+
+
 def _render_title(md: MarkdownIt, title: str, env: MutableMapping[str, Any]) -> str:
     """Render a one-line title as inline Markdown.
 
@@ -219,12 +252,17 @@ def device_markdown(
     *,
     title: str | None = None,
     anchor: str | None = None,
+    classes: tuple[str, ...] = (),
+    attrs: Mapping[str, str] | None = None,
 ) -> str:
     """Return ``::: device`` Markdown for a host adapter that translates another dialect.
 
     The fence is one colon longer than any container fence inside ``body``, so nested
     devices, tabs, and other containers keep their structure. ``title`` is inline
-    Markdown on the opening line and must be a single line.
+    Markdown on the opening line and must be a single line. ``anchor``, ``classes``, and
+    host ``data-*`` ``attrs`` go on the attribute line before the fence; a value the
+    attribute syntax cannot carry (a quote, brace, backslash, or line break) raises
+    ``ValueError`` rather than producing a line that would render as text.
     """
 
     if not _KIND_RE.fullmatch(kind):
@@ -236,8 +274,41 @@ def device_markdown(
     inner = max((len(match.group(1)) for match in _FENCE_RE.finditer(body)), default=2)
     fence = ":" * max(3, inner + 1)
     head = f"{fence} device {kind}" + (f" {title.strip()}" if title and title.strip() else "")
-    anchor_line = f"{{#{anchor}}}\n" if anchor else ""
-    return f"{anchor_line}{head}\n{body.rstrip()}\n{fence}\n"
+    attribute_line = device_attribute_line(anchor=anchor, classes=classes, attrs=attrs)
+    return f"{attribute_line}{head}\n{body.rstrip()}\n{fence}\n"
+
+
+def device_attribute_line(
+    *,
+    anchor: str | None = None,
+    classes: tuple[str, ...] = (),
+    attrs: Mapping[str, str] | None = None,
+) -> str:
+    """The ``{#anchor .class data-x="y"}`` line for a device, or ``""`` when empty."""
+
+    parts: list[str] = []
+    if anchor:
+        if not _ATTR_TOKEN_RE.fullmatch(anchor):
+            msg = f"Invalid device anchor {anchor!r}; use letters, digits, '-', '_' or ':'"
+            raise ValueError(msg)
+        parts.append(f"#{anchor}")
+    for name in classes:
+        if not _ATTR_TOKEN_RE.fullmatch(name):
+            msg = f"Invalid device class {name!r}"
+            raise ValueError(msg)
+        parts.append(f".{name}")
+    for name, value in (attrs or {}).items():
+        if not _DATA_ATTR_RE.fullmatch(name) or name.startswith("data-kpress"):
+            msg = f"Invalid host attribute {name!r}; expected data-* outside data-kpress-*"
+            raise ValueError(msg)
+        if any(char in value for char in '"{}\\\n\r'):
+            msg = (
+                f"The value of {name} cannot be carried on a Markdown attribute line: "
+                f"{value!r} contains a quote, brace, backslash, or line break"
+            )
+            raise ValueError(msg)
+        parts.append(f'{name}="{value}"')
+    return "{" + " ".join(parts) + "}\n" if parts else ""
 
 
 def devices_module_from_config(
@@ -288,3 +359,54 @@ def devices_module_from_config(
         except ValueError as exc:
             raise KPressPublishError(str(exc)) from exc
     return DevicesModule(kinds=tuple(kinds), include_default_kinds=include_defaults, icons=icons)
+
+
+@dataclass(frozen=True)
+class DeviceBlock:
+    """Where one ``::: device`` block sits in a Markdown source.
+
+    Lines are zero-based; ``end_line`` is exclusive and includes the closing fence.
+    ``depth`` is 0 for a top-level device and grows with nesting.
+    """
+
+    kind: str
+    title: str
+    start_line: int
+    end_line: int
+    depth: int
+
+
+def device_blocks(markdown: str) -> list[DeviceBlock]:
+    """List the device blocks KPress would render in ``markdown``, in source order.
+
+    The parse uses KPress's own Markdown configuration, so fences inside code blocks,
+    tabs, and other containers are classified exactly as rendering classifies them. A
+    host adapter uses this to leave existing devices alone when it rewrites a dialect.
+    """
+
+    from kpress.format.markdown import (
+        _markdown_it,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    md = _markdown_it(trust_mode="trusted", diagrams="off", math="auto")
+    DevicesModule().configure_markdown(md, ModuleRenderContext(trust_mode="trusted", math="auto"))
+    blocks: list[DeviceBlock] = []
+    depth = 0
+    for token in md.parse(markdown, {}):
+        if token.type == "container_device_open":
+            parts = token.info.strip().split(None, 2)
+            # The container map ends at the closing fence's line; include that fence.
+            start, end = (token.map[0], token.map[1] + 1) if token.map else (0, 0)
+            blocks.append(
+                DeviceBlock(
+                    kind=parts[1] if len(parts) > 1 else "",
+                    title=parts[2].strip() if len(parts) > 2 else "",
+                    start_line=start,
+                    end_line=end,
+                    depth=depth,
+                )
+            )
+            depth += 1
+        elif token.type == "container_device_close":
+            depth -= 1
+    return blocks
