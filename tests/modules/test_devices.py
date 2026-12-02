@@ -440,3 +440,67 @@ def test_device_blocks_lists_rendered_devices_only() -> None:
         DeviceBlock(kind="warning", title="Outer title", start_line=6, end_line=11, depth=0),
         DeviceBlock(kind="note", title="", start_line=7, end_line=10, depth=1),
     ]
+
+
+def test_fold_markers_mark_the_device_and_select_the_fold_script() -> None:
+    markdown = (
+        "::: device note- Closed details\n\nHidden until opened.\n\n:::\n\n"
+        "::: device tip+\n\nOpen at first.\n\n:::\n"
+    )
+    rendered = render_fragment(_doc(markdown), RenderOptions(modules=DEVICES))
+    body = _body(rendered.html)
+    assert 'data-kpress-device="note" data-kpress-device-tone="blue"' in body
+    assert 'data-kpress-device-fold="closed"' in body
+    assert 'data-kpress-device-fold="open"' in body
+    # The server renders every body expanded; the script folds it.
+    assert "hidden" not in body
+    assert "Hidden until opened." in body
+    assert "modules/devices/fold.js" in _module_assets(rendered)
+    fold = next(a for a in rendered.assets.assets if a.path == "modules/devices/fold.js")
+    assert fold.entry_point
+    assert any(a.path == "js/runtime.js" for a in rendered.assets.assets)
+    assert rendered.diagnostics == []
+
+
+def test_unfolded_devices_select_no_script() -> None:
+    rendered = render_fragment(
+        _doc("::: device note\n\nBody.\n\n:::\n"), RenderOptions(modules=DEVICES)
+    )
+    assert all(not a.path.endswith(".js") for a in rendered.assets.assets)
+
+
+def test_inline_devices_carry_kind_tone_icon_and_a_hidden_label() -> None:
+    markdown = "- [**A faster path** with a [link](https://example.org)]{device=tip} and more\n- plain item\n"
+    rendered = render_fragment(
+        _doc(markdown, trust_mode="sanitized"), RenderOptions(modules=DEVICES)
+    )
+    body = _body(rendered.html)
+    assert (
+        '<span class="kpress-device-inline" data-kpress-device="tip" '
+        'data-kpress-device-tone="green" data-kpress-device-icon="lightbulb">'
+        '<span class="kpress-device-inline-kind">Tip: </span><strong>A faster path</strong>'
+    ) in body
+    assert 'href="https://example.org"' in body
+    assert "<li>plain item</li>" in body
+    assert _module_assets(rendered) == [
+        "modules/devices/devices.css",
+        "modules/devices/device-icons.css",
+    ]
+
+
+def test_inline_device_with_unknown_kind_keeps_plain_text() -> None:
+    rendered = render_fragment(
+        _doc("A [note]{device=nope} here.\n"), RenderOptions(modules=DEVICES)
+    )
+    body = _body(rendered.html)
+    assert "<span>note</span>" in body
+    assert [d["type"] for d in rendered.diagnostics] == ["unknown_device_kind"]
+    assert _module_assets(rendered) == []
+
+
+def test_plain_attribute_spans_are_not_devices() -> None:
+    document = _doc("A [span]{.wide} here.\n")
+    baseline = render_fragment(document, RenderOptions())
+    enabled = render_fragment(document, RenderOptions(modules=DEVICES))
+    assert enabled.html == baseline.html
+    assert enabled.assets == baseline.assets

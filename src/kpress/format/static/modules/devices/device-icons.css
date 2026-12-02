@@ -17,121 +17,137 @@
   margin-block-start: calc((1lh - var(--kpress-device-icon-size)) / 2);
 }
 
+/* An inline device draws its icon before the text, sized to the line, never growing it. */
+.kpress .kpress-device-inline[data-kpress-device-icon]::before {
+  background-color: var(--kpress-device-accent);
+  block-size: var(--kpress-device-icon-size);
+  content: "";
+  display: inline-block;
+  inline-size: var(--kpress-device-icon-size);
+  margin-block: calc((var(--kpress-device-icon-size) - 1em) / -2);
+  margin-inline-end: 0.3em;
+  mask: var(--kpress-device-icon) no-repeat center / contain;
+  vertical-align: middle;
+}
+
 @media (forced-colors: active) {
-  .kpress .kpress-device[data-kpress-device-icon] > .kpress-device-label::before {
+  .kpress :is(
+    .kpress-device[data-kpress-device-icon] > .kpress-device-label,
+    .kpress-device-inline[data-kpress-device-icon]
+  )::before {
     background-color: CanvasText;
     forced-color-adjust: none;
   }
 }
 
-.kpress .kpress-device[data-kpress-device-icon="badge-alert"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="badge-alert"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M3.85%208.62a4%204%200%200%201%204.78-4.77%204%204%200%200%201%206.74%200%204%204%200%200%201%204.78%204.78%204%204%200%200%201%200%206.74%204%204%200%200%201-4.77%204.78%204%204%200%200%201-6.75%200%204%204%200%200%201-4.78-4.77%204%204%200%200%201%200-6.76Z%22%20%2F%3E%3Cline%20x1%3D%2212%22%20x2%3D%2212%22%20y1%3D%228%22%20y2%3D%2212%22%20%2F%3E%3Cline%20x1%3D%2212%22%20x2%3D%2212.01%22%20y1%3D%2216%22%20y2%3D%2216%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="badge-question-mark"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="badge-question-mark"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M3.85%208.62a4%204%200%200%201%204.78-4.77%204%204%200%200%201%206.74%200%204%204%200%200%201%204.78%204.78%204%204%200%200%201%200%206.74%204%204%200%200%201-4.77%204.78%204%204%200%200%201-6.75%200%204%204%200%200%201-4.78-4.77%204%204%200%200%201%200-6.76Z%22%20%2F%3E%3Cpath%20d%3D%22M9.09%209a3%203%200%200%201%205.83%201c0%202-3%203-3%203%22%20%2F%3E%3Cline%20x1%3D%2212%22%20x2%3D%2212.01%22%20y1%3D%2217%22%20y2%3D%2217%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="book-open"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="book-open"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M12%207v14%22%20%2F%3E%3Cpath%20d%3D%22M3%2018a1%201%200%200%201-1-1V4a1%201%200%200%201%201-1h5a4%204%200%200%201%204%204%204%204%200%200%201%204-4h5a1%201%200%200%201%201%201v13a1%201%200%200%201-1%201h-6a3%203%200%200%200-3%203%203%203%200%200%200-3-3z%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="bug"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="bug"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M12%2020v-9%22%20%2F%3E%3Cpath%20d%3D%22M14%207a4%204%200%200%201%204%204v3a6%206%200%200%201-12%200v-3a4%204%200%200%201%204-4z%22%20%2F%3E%3Cpath%20d%3D%22M14.12%203.88%2016%202%22%20%2F%3E%3Cpath%20d%3D%22M21%2021a4%204%200%200%200-3.81-4%22%20%2F%3E%3Cpath%20d%3D%22M21%205a4%204%200%200%201-3.55%203.97%22%20%2F%3E%3Cpath%20d%3D%22M22%2013h-4%22%20%2F%3E%3Cpath%20d%3D%22M3%2021a4%204%200%200%201%203.81-4%22%20%2F%3E%3Cpath%20d%3D%22M3%205a4%204%200%200%200%203.55%203.97%22%20%2F%3E%3Cpath%20d%3D%22M6%2013H2%22%20%2F%3E%3Cpath%20d%3D%22m8%202%201.88%201.88%22%20%2F%3E%3Cpath%20d%3D%22M9%207.13V6a3%203%200%201%201%206%200v1.13%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="circle-check"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="circle-check"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22%20%2F%3E%3Cpath%20d%3D%22m9%2012%202%202%204-4%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="circle-question-mark"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="circle-question-mark"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22%20%2F%3E%3Cpath%20d%3D%22M9.09%209a3%203%200%200%201%205.83%201c0%202-3%203-3%203%22%20%2F%3E%3Cpath%20d%3D%22M12%2017h.01%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="circle-x"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="circle-x"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22%20%2F%3E%3Cpath%20d%3D%22m15%209-6%206%22%20%2F%3E%3Cpath%20d%3D%22m9%209%206%206%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="clipboard-list"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="clipboard-list"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Crect%20width%3D%228%22%20height%3D%224%22%20x%3D%228%22%20y%3D%222%22%20rx%3D%221%22%20ry%3D%221%22%20%2F%3E%3Cpath%20d%3D%22M16%204h2a2%202%200%200%201%202%202v14a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h2%22%20%2F%3E%3Cpath%20d%3D%22M12%2011h4%22%20%2F%3E%3Cpath%20d%3D%22M12%2016h4%22%20%2F%3E%3Cpath%20d%3D%22M8%2011h.01%22%20%2F%3E%3Cpath%20d%3D%22M8%2016h.01%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="construction"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="construction"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%2220%22%20height%3D%228%22%20rx%3D%221%22%20%2F%3E%3Cpath%20d%3D%22M17%2014v7%22%20%2F%3E%3Cpath%20d%3D%22M7%2014v7%22%20%2F%3E%3Cpath%20d%3D%22M17%203v3%22%20%2F%3E%3Cpath%20d%3D%22M7%203v3%22%20%2F%3E%3Cpath%20d%3D%22M10%2014%202.3%206.3%22%20%2F%3E%3Cpath%20d%3D%22m14%206%207.7%207.7%22%20%2F%3E%3Cpath%20d%3D%22m8%206%208%208%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="flask-conical"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="flask-conical"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M14%202v6a2%202%200%200%200%20.245.96l5.51%2010.08A2%202%200%200%201%2018%2022H6a2%202%200%200%201-1.755-2.96l5.51-10.08A2%202%200%200%200%2010%208V2%22%20%2F%3E%3Cpath%20d%3D%22M6.453%2015h11.094%22%20%2F%3E%3Cpath%20d%3D%22M8.5%202h7%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="info"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="info"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22%20%2F%3E%3Cpath%20d%3D%22M12%2016v-4%22%20%2F%3E%3Cpath%20d%3D%22M12%208h.01%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="key-round"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="key-round"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M2.586%2017.414A2%202%200%200%200%202%2018.828V21a1%201%200%200%200%201%201h3a1%201%200%200%200%201-1v-1a1%201%200%200%201%201-1h1a1%201%200%200%200%201-1v-1a1%201%200%200%201%201-1h.172a2%202%200%200%200%201.414-.586l.814-.814a6.5%206.5%200%201%200-4-4z%22%20%2F%3E%3Ccircle%20cx%3D%2216.5%22%20cy%3D%227.5%22%20r%3D%22.5%22%20fill%3D%22currentColor%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="lightbulb"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="lightbulb"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M15%2014c.2-1%20.7-1.7%201.5-2.5%201-.9%201.5-2.2%201.5-3.5A6%206%200%200%200%206%208c0%201%20.2%202.2%201.5%203.5.7.7%201.3%201.5%201.5%202.5%22%20%2F%3E%3Cpath%20d%3D%22M9%2018h6%22%20%2F%3E%3Cpath%20d%3D%22M10%2022h4%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="link"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="link"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M10%2013a5%205%200%200%200%207.54.54l3-3a5%205%200%200%200-7.07-7.07l-1.72%201.71%22%20%2F%3E%3Cpath%20d%3D%22M14%2011a5%205%200%200%200-7.54-.54l-3%203a5%205%200%200%200%207.07%207.07l1.71-1.71%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="list-checks"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="list-checks"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M13%205h8%22%20%2F%3E%3Cpath%20d%3D%22M13%2012h8%22%20%2F%3E%3Cpath%20d%3D%22M13%2019h8%22%20%2F%3E%3Cpath%20d%3D%22m3%2017%202%202%204-4%22%20%2F%3E%3Cpath%20d%3D%22m3%207%202%202%204-4%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="message-circle"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="message-circle"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M2.992%2016.342a2%202%200%200%201%20.094%201.167l-1.065%203.29a1%201%200%200%200%201.236%201.168l3.413-.998a2%202%200%200%201%201.099.092%2010%2010%200%201%200-4.777-4.719%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="microscope"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="microscope"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M6%2018h8%22%20%2F%3E%3Cpath%20d%3D%22M3%2022h18%22%20%2F%3E%3Cpath%20d%3D%22M14%2022a7%207%200%201%200%200-14h-1%22%20%2F%3E%3Cpath%20d%3D%22M9%2014h2%22%20%2F%3E%3Cpath%20d%3D%22M9%2012a2%202%200%200%201-2-2V6h6v4a2%202%200%200%201-2%202Z%22%20%2F%3E%3Cpath%20d%3D%22M12%206V3a1%201%200%200%200-1-1H9a1%201%200%200%200-1%201v3%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="newspaper"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="newspaper"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M15%2018h-5%22%20%2F%3E%3Cpath%20d%3D%22M18%2014h-8%22%20%2F%3E%3Cpath%20d%3D%22M4%2022h16a2%202%200%200%200%202-2V4a2%202%200%200%200-2-2H8a2%202%200%200%200-2%202v16a2%202%200%200%201-4%200v-9a2%202%200%200%201%202-2h2%22%20%2F%3E%3Crect%20width%3D%228%22%20height%3D%224%22%20x%3D%2210%22%20y%3D%226%22%20rx%3D%221%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="notebook-pen"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="notebook-pen"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M13.4%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2v-7.4%22%20%2F%3E%3Cpath%20d%3D%22M2%206h4%22%20%2F%3E%3Cpath%20d%3D%22M2%2010h4%22%20%2F%3E%3Cpath%20d%3D%22M2%2014h4%22%20%2F%3E%3Cpath%20d%3D%22M2%2018h4%22%20%2F%3E%3Cpath%20d%3D%22M21.378%205.626a1%201%200%201%200-3.004-3.004l-5.01%205.012a2%202%200%200%200-.506.854l-.837%202.87a.5.5%200%200%200%20.62.62l2.87-.837a2%202%200%200%200%20.854-.506z%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="octagon-alert"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="octagon-alert"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M12%2016h.01%22%20%2F%3E%3Cpath%20d%3D%22M12%208v4%22%20%2F%3E%3Cpath%20d%3D%22M15.312%202a2%202%200%200%201%201.414.586l4.688%204.688A2%202%200%200%201%2022%208.688v6.624a2%202%200%200%201-.586%201.414l-4.688%204.688a2%202%200%200%201-1.414.586H8.688a2%202%200%200%201-1.414-.586l-4.688-4.688A2%202%200%200%201%202%2015.312V8.688a2%202%200%200%201%20.586-1.414l4.688-4.688A2%202%200%200%201%208.688%202z%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="pencil-ruler"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="pencil-ruler"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M13%207%208.7%202.7a2.41%202.41%200%200%200-3.4%200L2.7%205.3a2.41%202.41%200%200%200%200%203.4L7%2013%22%20%2F%3E%3Cpath%20d%3D%22m8%206%202-2%22%20%2F%3E%3Cpath%20d%3D%22m18%2016%202-2%22%20%2F%3E%3Cpath%20d%3D%22m17%2011%204.3%204.3c.94.94.94%202.46%200%203.4l-2.6%202.6c-.94.94-2.46.94-3.4%200L11%2017%22%20%2F%3E%3Cpath%20d%3D%22M21.174%206.812a1%201%200%200%200-3.986-3.987L3.842%2016.174a2%202%200%200%200-.5.83l-1.321%204.352a.5.5%200%200%200%20.623.622l4.353-1.32a2%202%200%200%200%20.83-.497z%22%20%2F%3E%3Cpath%20d%3D%22m15%205%204%204%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="quote"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="quote"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M16%203a2%202%200%200%200-2%202v6a2%202%200%200%200%202%202%201%201%200%200%201%201%201v1a2%202%200%200%201-2%202%201%201%200%200%200-1%201v2a1%201%200%200%200%201%201%206%206%200%200%200%206-6V5a2%202%200%200%200-2-2z%22%20%2F%3E%3Cpath%20d%3D%22M5%203a2%202%200%200%200-2%202v6a2%202%200%200%200%202%202%201%201%200%200%201%201%201v1a2%202%200%200%201-2%202%201%201%200%200%200-1%201v2a1%201%200%200%200%201%201%206%206%200%200%200%206-6V5a2%202%200%200%200-2-2z%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="shield-alert"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="shield-alert"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M20%2013c0%205-3.5%207.5-7.66%208.95a1%201%200%200%201-.67-.01C7.5%2020.5%204%2018%204%2013V6a1%201%200%200%201%201-1c2%200%204.5-1.2%206.24-2.72a1.17%201.17%200%200%201%201.52%200C14.51%203.81%2017%205%2019%205a1%201%200%200%201%201%201z%22%20%2F%3E%3Cpath%20d%3D%22M12%208v4%22%20%2F%3E%3Cpath%20d%3D%22M12%2016h.01%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="sigma"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="sigma"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M18%207V5a1%201%200%200%200-1-1H6.5a.5.5%200%200%200-.4.8l4.5%206a2%202%200%200%201%200%202.4l-4.5%206a.5.5%200%200%200%20.4.8H17a1%201%200%200%200%201-1v-2%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="skull"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="skull"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22m12.5%2017-.5-1-.5%201h1z%22%20%2F%3E%3Cpath%20d%3D%22M15%2022a1%201%200%200%200%201-1v-1a2%202%200%200%200%201.56-3.25%208%208%200%201%200-11.12%200A2%202%200%200%200%208%2020v1a1%201%200%200%200%201%201z%22%20%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2212%22%20r%3D%221%22%20%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2212%22%20r%3D%221%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="tornado"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="tornado"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M21%204H3%22%20%2F%3E%3Cpath%20d%3D%22M18%208H6%22%20%2F%3E%3Cpath%20d%3D%22M19%2012H9%22%20%2F%3E%3Cpath%20d%3D%22M16%2016h-6%22%20%2F%3E%3Cpath%20d%3D%22M11%2020H9%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="triangle-alert"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="triangle-alert"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22m21.73%2018-8-14a2%202%200%200%200-3.48%200l-8%2014A2%202%200%200%200%204%2021h16a2%202%200%200%200%201.73-3%22%20%2F%3E%3Cpath%20d%3D%22M12%209v4%22%20%2F%3E%3Cpath%20d%3D%22M12%2017h.01%22%20%2F%3E%3C%2Fsvg%3E");
 }
 
-.kpress .kpress-device[data-kpress-device-icon="variable"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="variable"] {
   --kpress-device-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%3Cpath%20d%3D%22M8%2021s-4-3-4-9%204-9%204-9%22%20%2F%3E%3Cpath%20d%3D%22M16%203s4%203%204%209-4%209-4%209%22%20%2F%3E%3Cline%20x1%3D%2215%22%20x2%3D%229%22%20y1%3D%229%22%20y2%3D%2215%22%20%2F%3E%3Cline%20x1%3D%229%22%20x2%3D%2215%22%20y1%3D%229%22%20y2%3D%2215%22%20%2F%3E%3C%2Fsvg%3E");
 }

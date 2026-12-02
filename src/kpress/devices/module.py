@@ -20,10 +20,12 @@ from html import escape
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from markdown_it.token import Token
 from mdit_py_plugins.container import container_plugin
 
 from kpress.devices.catalog import DeviceElement, DeviceKind, resolve_kinds
 from kpress.devices.contract import (
+    DEVICE_FOLD_SCRIPT,
     DEVICE_ICONS_STYLESHEET,
     DEVICE_STYLESHEET,
     MODULE_ID,
@@ -40,7 +42,7 @@ from kpress.format.modules import (
 if TYPE_CHECKING:
     from markdown_it import MarkdownIt
     from markdown_it.renderer import RendererHTML
-    from markdown_it.token import Token
+    from markdown_it.rules_core import StateCore
 
     from kpress.format.assets import AssetLoading, AssetManifest
     from kpress.format.model import AssetMode
@@ -106,6 +108,64 @@ class DevicesModule:
             return f"</div>\n</{element}>\n"
 
         md.use(container_plugin, name="device", render=render)
+        md.core.ruler.after("inline", "kpress_inline_devices", self._inline_devices)
+
+    def _inline_devices(self, state: StateCore) -> None:
+        """Turn `[text]{device=kind}` spans into inline devices.
+
+        The span keeps its inline Markdown. A visually hidden kind label leads it, so the
+        role is announced and copied even though the inline icon is decorative.
+        """
+
+        for block in state.tokens:
+            if block.type != "inline" or not block.children:
+                continue
+            children = block.children
+            index = 0
+            while index < len(children):
+                token = children[index]
+                if token.type == "span_open" and token.attrGet("device") is not None:
+                    added = self._open_inline(token, state.env, block)
+                    if added is not None:
+                        children.insert(index + 1, added)
+                        index += 1
+                index += 1
+
+    def _open_inline(
+        self, token: Token, env: MutableMapping[str, Any], block: Token
+    ) -> Token | None:
+        kind_id = str(token.attrGet("device") or "")
+        attrs = dict(token.attrs or {})
+        attrs.pop("device", None)
+        kind = self._resolved.get(kind_id)
+        line = block.map[0] + 1 if block.map else None
+        if kind is None:
+            record_module_diagnostic(
+                env,
+                Diagnostic(
+                    type="unknown_device_kind",
+                    message=f"Unknown inline device kind {kind_id!r}; the text renders plainly.",
+                    location=f"line {line}" if line is not None else None,
+                ),
+            )
+            token.attrs = attrs
+            return None
+        usage = module_usage(env, MODULE_ID)
+        usage.add("kinds", kind.id)
+        classes = [name for name in str(attrs.pop("class", "")).split() if name]
+        new_attrs: dict[str, str | int | float] = {
+            "class": " ".join(("kpress-device-inline", *classes)),
+            "data-kpress-device": kind.id,
+            "data-kpress-device-tone": kind.tone,
+        }
+        if self.icons and kind.icon is not None:
+            new_attrs["data-kpress-device-icon"] = kind.icon
+            usage.add("icons", kind.icon)
+        new_attrs.update(attrs)
+        token.attrs = new_attrs
+        label = Token("html_inline", "", 0)
+        label.content = f'<span class="kpress-device-inline-kind">{escape(kind.label)}: </span>'
+        return label
 
     def _open_block(
         self, md: MarkdownIt, token: Token, env: MutableMapping[str, Any]
@@ -113,6 +173,10 @@ class DevicesModule:
         parts = token.info.strip().split(None, 2)
         kind_id = parts[1] if len(parts) > 1 else ""
         title = parts[2].strip() if len(parts) > 2 else ""
+        fold = None
+        if kind_id.endswith(("+", "-")):
+            fold = "open" if kind_id.endswith("+") else "closed"
+            kind_id = kind_id[:-1]
         line = token.map[0] + 1 if token.map else None
         location = f"line {line}" if line is not None else None
         usage = module_usage(env, MODULE_ID)
@@ -159,6 +223,9 @@ class DevicesModule:
         if self.icons and kind.icon is not None and kind_id in self._resolved:
             attrs.append(("data-kpress-device-icon", kind.icon))
             usage.add("icons", kind.icon)
+        if fold is not None:
+            attrs.append(("data-kpress-device-fold", fold))
+            usage.add("folds", fold)
         attrs.extend(author_data)
         # The kind's label always shows, so the passage's role survives print, PDF, and
         # assistive technology (the icon is decorative). A title follows it.
@@ -184,7 +251,11 @@ class DevicesModule:
         files: list[tuple[str, AssetLoading, bool]] = [(DEVICE_STYLESHEET, "stylesheet", True)]
         if self.icons and cast("ModuleUsage", usage).values("icons"):
             files.append((DEVICE_ICONS_STYLESHEET, "stylesheet", True))
-        return module_package_manifest(files, mode=mode, prefix=prefix)
+        core: tuple[str, ...] = ()
+        if cast("ModuleUsage", usage).values("folds"):
+            files.append((DEVICE_FOLD_SCRIPT, "module", True))
+            core = ("js/runtime.js",)
+        return module_package_manifest(files, mode=mode, prefix=prefix, core_modules=core)
 
 
 def _check_attribute_line(tokens: list[Token], idx: int, env: MutableMapping[str, Any]) -> None:

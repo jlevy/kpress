@@ -43,8 +43,24 @@ _HEADER = """\
   margin-block-start: calc((1lh - var(--kpress-device-icon-size)) / 2);
 }
 
+/* An inline device draws its icon before the text, sized to the line, never growing it. */
+.kpress .kpress-device-inline[data-kpress-device-icon]::before {
+  background-color: var(--kpress-device-accent);
+  block-size: var(--kpress-device-icon-size);
+  content: "";
+  display: inline-block;
+  inline-size: var(--kpress-device-icon-size);
+  margin-block: calc((var(--kpress-device-icon-size) - 1em) / -2);
+  margin-inline-end: 0.3em;
+  mask: var(--kpress-device-icon) no-repeat center / contain;
+  vertical-align: middle;
+}
+
 @media (forced-colors: active) {
-  .kpress .kpress-device[data-kpress-device-icon] > .kpress-device-label::before {
+  .kpress :is(
+    .kpress-device[data-kpress-device-icon] > .kpress-device-label,
+    .kpress-device-inline[data-kpress-device-icon]
+  )::before {
     background-color: CanvasText;
     forced-color-adjust: none;
   }
@@ -68,7 +84,7 @@ def render_stylesheet(icon_dir: Path = ICON_DIR) -> str:
     rules = [_HEADER]
     for icon in DEVICE_ICONS:
         rules.append(
-            f'\n.kpress .kpress-device[data-kpress-device-icon="{icon}"] {{\n'
+            f'\n.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-icon="{icon}"] {{\n'
             f'  --kpress-device-icon: url("{svg_mask(icon_dir / f"{icon}.svg")}");\n'
             "}\n"
         )

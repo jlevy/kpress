@@ -12,7 +12,7 @@
    Square corners, a thin accent rule, and the sans label match KPress's other
    structural components (`.claim`, `.boxed-text`). */
 
-.kpress .kpress-device {
+.kpress :is(.kpress-device, .kpress-device-inline) {
   /* One hue per tone at a shared lightness and chroma, so the set reads as one family
      (the same OKLCH discipline as --kpress-doc-accent). Dark flips the pair below. */
   --kpress-device-lightness: 55%;
@@ -22,7 +22,9 @@
     var(--kpress-device-lightness) var(--kpress-device-chroma) var(--kpress-device-hue)
   );
   --kpress-device-icon-size: 1.25em;
+}
 
+.kpress .kpress-device {
   border-inline-start: 2px solid var(--kpress-device-accent);
   border-radius: 0;
   margin-block: 1.1rem;
@@ -31,57 +33,57 @@
   padding-inline: 1rem 0.5rem;
 }
 
-:where([data-kpress-resolved-theme="dark"]) .kpress .kpress-device,
-.kpress[data-kpress-resolved-theme="dark"] .kpress-device {
+:where([data-kpress-resolved-theme="dark"]) .kpress :is(.kpress-device, .kpress-device-inline),
+.kpress[data-kpress-resolved-theme="dark"] :is(.kpress-device, .kpress-device-inline) {
   --kpress-device-lightness: 74%;
   --kpress-device-chroma: 0.125;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="neutral"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="neutral"] {
   --kpress-device-accent: var(--kpress-doc-border);
 }
 
-.kpress .kpress-device[data-kpress-device-tone="red"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="red"] {
   --kpress-device-hue: 25;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="orange"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="orange"] {
   --kpress-device-hue: 45;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="amber"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="amber"] {
   --kpress-device-hue: 78;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="green"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="green"] {
   --kpress-device-hue: 148;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="teal"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="teal"] {
   --kpress-device-hue: 176;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="cyan"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="cyan"] {
   --kpress-device-hue: 208;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="blue"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="blue"] {
   --kpress-device-hue: 245;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="indigo"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="indigo"] {
   --kpress-device-hue: 272;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="purple"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="purple"] {
   --kpress-device-hue: 298;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="magenta"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="magenta"] {
   --kpress-device-hue: 325;
 }
 
-.kpress .kpress-device[data-kpress-device-tone="rose"] {
+.kpress :is(.kpress-device, .kpress-device-inline)[data-kpress-device-tone="rose"] {
   --kpress-device-hue: 353;
 }
 
@@ -150,7 +152,69 @@
   padding-inline-start: 0;
 }
 
+/* --- Collapsible devices (fold.js) -------------------------------------------------------
+   The server renders folded devices expanded; fold.js moves the label into this button
+   and hides a closed body. Print always shows the body. */
+
+.kpress .kpress-device-toggle {
+  align-items: baseline;
+  appearance: none;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  font: inherit;
+  gap: 0.45em;
+  inline-size: 100%;
+  letter-spacing: inherit;
+  padding: 0;
+  text-align: start;
+  text-transform: inherit;
+}
+
+.kpress .kpress-device-chevron {
+  align-self: center;
+  block-size: 0.45em;
+  border-block-end: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
+  inline-size: 0.45em;
+  margin-inline-start: auto;
+  rotate: 45deg;
+  transition: rotate var(--kpress-transition-fast, 120ms) ease;
+}
+
+.kpress .kpress-device-toggle[aria-expanded="true"] .kpress-device-chevron {
+  rotate: 225deg;
+}
+
+.kpress .kpress-device-body[hidden] {
+  display: none;
+}
+
+/* --- Inline devices: `[text]{device=tip}`, such as a callout in a list item ----------------
+   An icon before the text in the tone's accent; the kind label is visually hidden but
+   read and copied. */
+
+.kpress .kpress-device-inline-kind {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
 @media print {
+  .kpress .kpress-device-body[hidden] {
+    display: block;
+  }
+
+  .kpress .kpress-device-chevron {
+    display: none;
+  }
+
   .kpress .kpress-device {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
