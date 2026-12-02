@@ -42,7 +42,7 @@ Use this index for implementation, maintenance, and release work.
 - [Backlog and Status](../TODO.md): current capability evidence, release gates, and
   tracked follow-up work
 
-## Proposed Structural Formatting and Definitions
+## Structural Devices and Definitions (Alpha Modules)
 
 - [Structural Blocks](project/architecture/arch-2026-12-01-structural-blocks.md)
   describes labeled content, host adapters, and page-scoped optional assets.

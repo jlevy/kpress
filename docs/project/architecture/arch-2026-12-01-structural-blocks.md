@@ -1,6 +1,6 @@
 ---
 title: Structural Blocks
-description: Proposed KPress contract for labeled blocks, optional decoration, and per-document assets
+description: Alpha KPress contract for labeled blocks (structural devices), icons, and per-document assets
 author: KPress contributors (with Codex)
 ---
 # Architecture: Structural Blocks
@@ -18,7 +18,7 @@ KPress can supply the shared rendering and asset handling.
 The host still decides what its authoring syntax means, where to put a block, and which
 statements are ready to publish.
 
-This is a proposed contract.
+This is the alpha contract of the `kpress.devices` module.
 The baseline is
 [KPress at 8b1ec3e](https://github.com/jlevy/kpress/tree/8b1ec3ee036598c75cfb1d61cd11ba9bf8ad2e89).
 The
@@ -29,7 +29,7 @@ rendering labeled entries and selecting preview assets.
 
 ## What KPress Already Provides
 
-| Existing surface | What the proposal uses |
+| Existing surface | What the module uses |
 | --- | --- |
 | [Named Markdown containers and tabs](../../../src/kpress/format/markdown.py) | Existing authors keep containers such as `claim` and `summary`. Tabs, details, footnotes, and fenced code keep their own markup and behavior. |
 | [Content authoring extension](../../kpress-design.md#conventions-not-a-closed-dialect) | A host may already preprocess glyphs and named callouts or admit inert custom tags. Keep dialect translation there. |
@@ -178,7 +178,7 @@ than one host. The device vocabulary stays host-owned.
 Squares supplies a publication design reference for typography, navigation and print.
 Paper 1 also demonstrates labels such as **Worked example**, **Notation**, and **What
 this shows**, with ordinary Markdown and print fallback.
-Neither example by itself establishes reuse for a proposed interactive behavior.
+Neither example by itself establishes reuse for an interactive behavior.
 [Squares Part I](https://squaremath.org/papers/n11-lower-bounds-explainer.html) ·
 [Ultimate Explainer plan](https://github.com/jlevy/thinking/pull/9)
 

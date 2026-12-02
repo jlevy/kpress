@@ -1,6 +1,6 @@
 ---
 title: Definitions and Previews
-description: Proposed KPress definition records, validation, native links, and optional previews
+description: Alpha KPress definition records, validation, native links, and optional previews
 author: KPress contributors (with Codex)
 ---
 # Architecture: Definitions and Previews
@@ -15,13 +15,13 @@ real-browser gates below decide graduation to the stable contract.
 
 Explain a technical term once, cite its source, and reuse the same short definition
 wherever the reader needs it.
-The proposed `kpress.definitions` package validates normalized records supplied by a
-host. A separate rendering step gives each entry a stable native link.
+The alpha `kpress.definitions` package validates normalized records supplied by a host.
+A separate rendering step gives each entry a stable native link.
 An optional browser behavior displays the short definition beside selected links.
 
 A static glossary is useful on its own.
 The browser enhancement has its own adoption gate.
-This document describes proposed APIs.
+This document describes the module’s alpha APIs.
 [Structural blocks and assets](arch-2026-12-01-structural-blocks.md) ·
 [Delivery plan](../specs/active/plan-2026-12-01-structural-blocks-and-definitions.md)
 
@@ -41,7 +41,7 @@ It does no site discovery or network lookup and has no dependency on Soft Schema
 publisher, the CLI, or browser tooling.
 
 Start with an ordered, versioned JSON interchange for the CLI and the matching
-in-process records. The interchange is proposed for the validation boundary only.
+in-process records. The interchange is the validation boundary only.
 Publication sources can stay in their original formats.
 Validate the same records through the Python API and the CLI.
 
@@ -76,15 +76,15 @@ Example of a small interchange fixture:
 }
 ```
 
-The proposed `check_definitions(records)` returns deterministic diagnostics with a
-stable code, entry ID when available, field path, and source location when supplied.
+`check_definitions(records)` returns deterministic diagnostics with a stable code, entry
+ID when available, field path, and source location when supplied.
 Reject malformed input, an unsupported version, duplicate keys in JSON, invalid or
 duplicate IDs, undeclared related IDs, missing required fields, and unsafe or malformed
 reference URLs. Resolve output routes and fragments after the publisher or host has
 assembled the document set.
 A build can check local targets without fetching remote sources.
 
-The proposed `kpress definitions check FILE` accepts the normalized file.
+`kpress definitions check FILE` accepts the normalized file.
 It should run from the installed KPress wheel.
 Return a nonzero content failure and follow the existing parser convention for
 invocation errors. Add a machine-readable diagnostic mode only when the same result
