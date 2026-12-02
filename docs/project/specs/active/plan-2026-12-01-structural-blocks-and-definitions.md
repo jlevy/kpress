@@ -4,9 +4,10 @@ description: Delivery plan, predecessor capability mapping, interoperability dec
 ---
 # Structural Devices and Definitions Delivery
 
-**Status:** Approved direction.
-Replace the alpha modules’ colon containers with a shared paired-tag grammar and verify
-the migration on both adopters.
+The paired-tag alpha is implemented and verified on KPress and both adopter PRs.
+The stack is open for review.
+This plan records the verified baseline and the work remaining before stabilizing
+individual module surfaces.
 
 ## Outcome
 
@@ -27,8 +28,8 @@ The [research inventory](../../research/README.md) pins the predecessor decision
 
 ## Scope and Ownership
 
-- Replace `::: device`, `::: glossary`, `::: term`, and the inline `[text]{device=kind}`
-  form in the alpha modules.
+- Paired `<k-block>` tags replace `::: device`, `::: glossary`, `::: term`, and the
+  inline `[text]{device=kind}` form in the alpha modules.
   Existing core containers such as tabs remain part of the core Markdown contract.
   Any migration of those names belongs to a separate core design.
 - Hosts keep their glyphs, strict GitHub and portable callout profiles, Obsidian
@@ -65,43 +66,66 @@ variation for each.
 | Point-of-reading preview and the Thinking touch panel | Keep hover/focus enhancement and native click, Enter and touch navigation in the alpha. Compare a separate named control and the earlier bottom panel before stabilizing touch behavior. | Exercise focus, Escape, tabs, two bound article roots, nearby footnotes, repeated terms, Back and native mobile destinations. |
 | Standalone, print, offline, and stable routes | Keep complete static device and entry content and native links. Load browser assets from actual use. | Compare original IDs, site links, import maps, print and script-free output, PDF destinations and cold-cache transfer. |
 
-## Delivery and Fixtures
+## Verified Alpha
 
-1. **Specify and implement the shared grammar.** Update the higher-level KPress design,
-   the module design and the two package-local references.
-   Recognize paired markers within a single Markdown container.
-   Parse code, comments, and other raw HTML through their usual rules.
-   Keep ownership and token machinery internal and migrate the public adapter examples
-   and release notes together.
-2. **Exercise the advertised entry points.** The
-   [example project](../../../../examples/modules/README.md) has a plain document with
-   headings, links and footnotes, a devices page, an icon gallery, a definitions page,
-   and a combined page.
-   The combined page puts definition links inside a device, uses both modules in nested
-   content, and retains ordinary Markdown footnotes.
-   Cover single-module settings and both orders of Python composition.
-3. **Validate real adopters and publish the evidence.** Update Ojoshe’s adapter and
-   Thinking’s reading-edition generator and templates.
-   Run their integration checks against the exact KPress pin.
-   Compare rendered IDs and destinations, regenerate the reading editions and
-   standalone/PDF artifacts, and preserve source compatibility where the host keeps a
-   GitHub-readable edition.
-   Record any difference in the owning design and in the guided review.
+The shared parser recognizes paired markers within their Markdown container.
+A module claims its own kinds.
+Unpaired source goes through normal Markdown and HTML handling.
+The 32-level bound protects definitions expansion.
+Ordinary HTML processing can normalize line endings in metadata.
+
+The [example project](../../../../examples/modules/README.md) has a plain document with
+footnotes, a devices page, an icon gallery, a glossary, and a combined page.
+The combined page nests a term block and a folded device inside a worked example.
+The tests cover either module alone, both module orders, and asset selection on the
+plain and combined pages.
+
+| Surface | Verified revision and evidence |
+| --- | --- |
+| KPress | Six CI jobs passed on runtime `1e7de36`. The browser suite ran the published demo in Chromium, Firefox and WebKit and reported 86 passes and one expected failure. [CI run](https://github.com/jlevy/kpress/actions/runs/46827099031) |
+| Ojoshe | PR #14 at `97f6a4d` ran all four jobs on that pin. The site verified 1,099 same-origin links and assets, 20 glossary destinations, and zero module diagnostics. It uses KPress for block and inline callouts and deliberately retains its host fold controller and admitted control kinds. [Ojoshe PR](https://github.com/jlevy/ojoshe/pull/14) · [CI run](https://github.com/jlevy/ojoshe/actions/runs/46828487807) |
+| Thinking | PR #15 at `c2846d0` rebuilt both web editions, PDFs and standalone copies on the same pin. The checks preserved every existing HTML ID and verified 53 and 14 unique glossary destinations for the two papers. The tracked Markdown still uses ordinary glossary links. [Thinking PR](https://github.com/jlevy/thinking/pull/15) · [Rebuild run](https://github.com/jlevy/thinking/actions/runs/46827252620) |
 
 The formal review order is [#96 design](https://github.com/jlevy/kpress/pull/96),
 [#97 devices](https://github.com/jlevy/kpress/pull/97) and
 [#98 definitions and integration](https://github.com/jlevy/kpress/pull/98). The
-whole-stack guide lives on #98. Tracking epic `kpr-dutr` covers the delivery.
+whole-stack guide lives on #98. Epic `kpr-dutr` tracks the delivery.
+Bead `kpr-0yuf` records the implemented migration and `kpr-83lv` records the settled
+alpha decisions.
+
+## Implementation Queue and Review Decisions
+
+Working directions below let implementation proceed.
+The named review points describe the evidence needed before committing to a stable
+public behavior.
+
+| Work | Working direction and review point | Bead |
+| --- | --- | --- |
+| Formal definition grammar | Follow K Guide punctuation for multiple aliases. Test linked bold forms against visible-text matching and link validation. Compare existing version-1 records before choosing the migration policy. Keep addressable IDs explicit for jointly defined terms. | `kpr-ygl0` |
+| Source-first definitions | Prototype host extraction from marked passages into the same checked records. Require authored IDs, editor-facing locations and duplicate detection. Review conflicting records and jointly defined forms before naming a stable adapter API. Keep occurrence links explicit. | `kpr-h9uq` |
+| Portable Markdown | Derive a GitHub-readable glossary from the same records, with ordinary links and stable destinations. Test duplicate headings and explicit anchors against the existing Thinking export before choosing the public API. | `kpr-d3os` |
+| Touch previews | Preserve a single-tap native destination by default. Prototype a separate named preview control and compare it with the Thinking bottom panel and direct navigation. Review real touch, focus order, zoom, dismissal, repeated terms and Back. | `kpr-4v0c` |
+| Native folds in Ojoshe | Compare native `fold=` against the existing host controller on the same gallery corpus. Retire the host code after verifying initial state, authored anchors, narrow layout, keyboard interaction, nested and linked titles, print and script-free behavior. | `kpr-nv7v` |
+| Labels and qualifiers | Preserve safe text and renderer-owned formatting. Collect a second real example before exposing templates or a new versioned record field. | `kpr-pueo` |
+| Build diagnostics | Keep the existing page diagnostics and aggregate them by route, source and severity in build reports and manifests. Review sanitizer-warning treatment and verify unchanged build success and exit behavior. | `kpr-69ba` |
+| Accessibility, forced colors and print | Check labels and icon distinguishability, real assistive technology, adjacent footnotes, narrow widths, print pagination, and actual PDF link destinations. A generated PDF establishes that export ran. | `kpr-o38k` |
+| Cold-cache transfers | Compare disabled, enabled-but-unused and consuming pages with identical optimization settings. Record exact bytes, requests, manifests, preloads and import maps. Recheck after removing the last use and beside core tooltips. | `kpr-43zp` |
+
+Start the editor fixtures, source extraction prototype, portable export, diagnostics,
+and the runtime experiments in parallel where they have independent inputs.
+Apply the new editorial rules to adopter content after reviewing the fixture diff.
+Keep the native-fold work tied to the verified paired-tag baseline and add its gallery
+results before retiring the Ojoshe controller.
 
 ## Graduation to the Core Contract
 
-The alpha needs static fallbacks, document trust policy, equal output on unused pages,
-and verified adopter upgrades.
-A specific capability graduates after independent adopters exercise it, its source and
-output behavior are pinned, and outstanding editorial or interaction choices are
-explicit. Use real browser, print and cold-cache verification for the surfaces they
-affect. Record exact revisions, fixtures, observed results and the owner of any deferred
-behavior.
+Track promotion in `kpr-pnnb`. Evaluate the source grammar, device rendering, record
+checker, native navigation and previews by surface.
+Require independent adopter evidence for that surface, exact tested revisions, stable
+names, and a documented migration path.
+Use the browser, print and transfer evidence where it bears on the contract.
+Optional authoring workflows and interaction experiments can advance at their own pace
+while the verified alpha remains opt-in.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.
