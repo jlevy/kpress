@@ -29,7 +29,10 @@ PUBLIC_ASSETS = (DEVICE_STYLESHEET, DEVICE_ICONS_STYLESHEET)
 PUBLIC_CSS_CLASSES = (
     "kpress-device",
     "kpress-device-body",
+    "kpress-device-kind",
     "kpress-device-label",
+    "kpress-device-separator",
+    "kpress-device-title",
 )
 
 PUBLIC_CSS_VARIABLES = (

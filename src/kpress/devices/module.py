@@ -160,7 +160,14 @@ class DevicesModule:
             attrs.append(("data-kpress-device-icon", kind.icon))
             usage.add("icons", kind.icon)
         attrs.extend(author_data)
-        label_html = _render_title(md, title, env) if title else escape(kind.label)
+        # The kind's label always shows, so the passage's role survives print, PDF, and
+        # assistive technology (the icon is decorative). A title follows it.
+        label_html = f'<span class="kpress-device-kind">{escape(kind.label)}</span>'
+        if title:
+            label_html += (
+                '<span class="kpress-device-separator">: </span>'
+                f'<span class="kpress-device-title">{_render_title(md, title, env)}</span>'
+            )
         open_tag = "".join(f' {name}="{escape(value, quote=True)}"' for name, value in attrs)
         html = (
             f"<{kind.element}{open_tag}>\n"

@@ -88,12 +88,22 @@ def test_device_renders_labeled_block_in_reading_order() -> None:
     assert (
         '<div class="kpress-device" data-kpress-device="warning" '
         'data-kpress-device-tone="amber" data-kpress-device-icon="triangle-alert">\n'
-        '<p class="kpress-device-label">Warning</p>\n'
+        '<p class="kpress-device-label"><span class="kpress-device-kind">Warning</span></p>\n'
         '<div class="kpress-device-body">\n'
         "<p>Mind the <em>gap</em>.</p>\n"
         "</div>\n</div>"
     ) in body
     assert body.index("Before.") < body.index("Mind the") < body.index("After.")
+
+
+def test_a_title_follows_the_kind_label_instead_of_replacing_it() -> None:
+    markdown = "::: device worked-example One ciphertext, two messages\nBody.\n:::\n"
+    body = _body(render_fragment(_doc(markdown), RenderOptions(modules=DEVICES)).html)
+    assert (
+        '<p class="kpress-device-label"><span class="kpress-device-kind">Worked example</span>'
+        '<span class="kpress-device-separator">: </span>'
+        '<span class="kpress-device-title">One ciphertext, two messages</span></p>'
+    ) in body
 
 
 def test_supplementary_kinds_render_as_aside_and_titles_are_inline_markdown() -> None:
@@ -157,7 +167,11 @@ def test_unknown_and_invalid_kinds_keep_content_and_report_lines() -> None:
     body = _body(rendered.html)
     assert "Kept." in body
     assert "Also kept." in body
-    assert '<p class="kpress-device-label">A label</p>' in body
+    assert (
+        '<p class="kpress-device-label"><span class="kpress-device-kind">Mystery</span>'
+        '<span class="kpress-device-separator">: </span>'
+        '<span class="kpress-device-title">A label</span></p>'
+    ) in body
     assert "data-kpress-device-icon" not in body
     found = {(d["type"], d.get("location")) for d in rendered.diagnostics}
     assert ("unknown_device_kind", "line 1") in found
@@ -195,7 +209,7 @@ def test_host_kinds_replace_and_extend_the_catalog() -> None:
     )
     markdown = "::: device worked-example\nA.\n:::\n\n::: device note\nB.\n:::\n"
     body = _body(render_fragment(_doc(markdown), RenderOptions(modules=(module,))).html)
-    assert '<p class="kpress-device-label">Worked example</p>' in body
+    assert '<span class="kpress-device-kind">Worked example</span>' in body
     assert (
         '<div class="kpress-device" data-kpress-device="note" data-kpress-device-tone="neutral"'
         in body
