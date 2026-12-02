@@ -13,6 +13,23 @@ KPress owns the versioned record format, checks, rendering, and browser enhancem
 The module is alpha.
 [Module Stability](README.md#alpha-stability)
 
+## Authoring and Publication
+
+Keep one authoritative definition for each published term.
+A glossary-first host can store it in a checked sidecar, as the reading-edition
+integration does. A source-first host can use a marked defining passage and extract
+records with stable IDs and source locations before rendering.
+This second path follows the earlier K Guide design and still needs a conformance
+fixture. The alpha accepts normalized records from an adapter and treats an anonymous
+definition device as a presentation choice.
+
+Use an ordinary Markdown link to the full glossary when readers will see the source on
+GitHub. An edition adapter can map selected links to `term:` during the KPress build.
+GitHub renders the label of a `term:` link as text, and an empty label provides no
+fallback. Generate any Markdown glossary twin from the same records and verify its
+destinations before publishing.
+[Definition format comparison](../project/research/research-2026-12-01-definition-formats-and-previews.md)
+
 ## Write the Records
 
 Records are a versioned JSON file.
@@ -79,6 +96,11 @@ Use the “or” prefix for an alias-only parenthetical.
 The checker compares plain bold spans case-insensitively using the inline Markdown
 parser. Code spans, escapes, and math stay literal.
 Raw HTML bold and bold in `detail` or `notation` produce diagnostics.
+The earlier editorial guide allows one to three sentences and permits linked bold terms
+in some joint definitions.
+The alpha recommends a single sentence and checks plain bold forms.
+Decide the stable adapter’s treatment of multi-sentence definitions, linked forms and
+multi-alias punctuation against real examples.
 
 ## Check the Records
 
@@ -225,6 +247,13 @@ Click, Enter, and touch can follow the native link.
 Screen readers hear the short definition as the link’s description.
 Preview-eligible links skip the generic same-page tooltip.
 Print keeps the term link and excludes the panel.
+
+The original reading edition offered a first-tap mobile preview.
+Native touch navigation is the alpha baseline.
+Before settling the stable preview controls, compare the earlier bottom panel with a
+separate, named preview control.
+Exercise touch, Back, focus restoration, nearby footnotes, repeated terms and
+magnification on real adopter pages.
 
 Preview-only math selects the page’s math assets and typesets on first open.
 Each rendered document or embedded KPress article supplies its own pool, so fragments

@@ -49,6 +49,8 @@ Use this index for implementation, maintenance, and release work.
 
 - [Delivery Plan](project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md):
   PR order, acceptance criteria, and adopter checks
+- [KPress Research](project/research/README.md): predecessor studies, source captures,
+  and comparisons of device and definition formats
 
 ## Setup and Maintenance
 

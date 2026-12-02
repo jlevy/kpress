@@ -1,0 +1,533 @@
+---
+title: "Research: Obsidian callouts and structural-device compatibility"
+description: "Document Obsidian's callout grammar, maintained documentation, public Publish implementation, type and alias behavior, titles, folding, nesting, metadata, customization hooks, and the changes needed for clean kpress structural-device compatibility."
+author: Joshua Levy (github.com/jlevy) with OpenAI Codex
+---
+# Research: Obsidian Callouts and Structural-Device Compatibility
+
+**Date:** 2026-07-12 (last updated 2026-07-12)
+
+**Author:** Joshua Levy (with OpenAI Codex)
+
+**Status:** Complete
+
+## Overview
+
+Obsidian callouts use the same blockquote marker shape as GitHub alerts, but the shared
+punctuation hides significant differences.
+Obsidian supports a broader and open-ended type vocabulary, inline-Markdown titles,
+title-only callouts, fold state, nesting, metadata, custom types, aliases, and a
+note-style fallback for unknown types.
+Some identical markers also have different semantics: GitHub treats `CAUTION` as a
+distinct, stronger alert, while Obsidian styles `caution` as an alias of `warning`.
+
+This research defines the Obsidian behavior that matters to ojoshe’s host-owned
+structural-device plugin and recommends changes to the cross-format catalog plan.
+The central conclusion is that compatibility cannot be implemented correctly with one
+global `[!TYPE] → kind` map.
+The parser needs a shared blockquote-callout grammar plus explicit source-dialect
+profiles and a lossless intermediate match model.
+
+## Questions Answered
+
+1. What source forms does Obsidian document for callouts?
+2. What does Obsidian Publish’s public client implementation actually parse and emit?
+3. Which built-in types and aliases exist, and where do current official sources
+   disagree?
+4. How do titles, body Markdown, folding, nesting, metadata, unknown types, and custom
+   styling behave?
+5. Which behavior should kpress structural devices support, preserve, defer, or reject?
+6. What changes are required in the cross-format structural-device plan?
+
+## Scope
+
+Included:
+
+- Obsidian’s maintained Help source and public Help site
+- the historical Sandbox callout reference where it clarifies title behavior
+- the official developer CSS-variable reference
+- the current public Obsidian Publish JavaScript and CSS bundles used by Help
+- callout grammar, normalization, titles, bodies, types, aliases, unknown/custom types,
+  metadata, folding, nesting, output hooks, and Publish behavior
+- semantic and source-level compatibility with ojoshe structural devices
+
+Excluded:
+
+- pixel-copying Obsidian’s interface or DOM
+- importing arbitrary Obsidian themes or CSS snippets
+- general Obsidian-flavored Markdown such as wikilinks, embeds, block references,
+  comments, properties, or tags except where they occur inside a callout
+- reverse-engineering the closed-source desktop application
+- promising byte-for-byte parity with undocumented editor interactions
+
+## Executive Findings
+
+1. **The grammar is broader than the current plan.** The public Publish parser matches a
+   bracket payload containing any non-`]` characters, an optional fold sign, and then
+   whitespace or end of line.
+   It splits the payload at the first `|` into type and metadata.
+2. **Titles are Markdown content.** Text after the marker is tokenized as the callout
+   title, not limited to plain text or one bold phrase.
+   With no explicit title, Obsidian derives one from the normalized source identifier.
+   A body is optional.
+3. **Folding and nesting are core syntax.** `+` means expanded initially, `-` means
+   collapsed initially, and nested blockquotes may contain nested callouts to multiple
+   levels.
+4. **The vocabulary is open-ended.** Known types receive built-in styling; unknown
+   identifiers still render as note-style callouts and can be styled through
+   `data-callout`.
+5. **Aliases are presentation aliases, not safe global semantic aliases.** In
+   particular, Obsidian `caution` belongs to the warning family while GitHub `CAUTION`
+   is its own stronger type.
+6. **Official Obsidian sources currently disagree about `important`.** Help lists it as
+   a `tip` alias. The developer reference and live Publish CSS select `important`
+   separately, although the live CSS currently gives `important` and `tip` the same
+   cyan/flame presentation.
+   ojoshe should preserve the source identity and map it to canonical `important` rather
+   than encoding either presentation accident.
+7. **Obsidian’s application source is not public.** The Help and developer repositories
+   are public, and the deployed Publish bundles provide useful executable implementation
+   evidence, but the minified bundle is not a stable public API.
+
+## Findings
+
+### Official authoring contract
+
+Obsidian defines a callout as a blockquote whose first content line starts with a type
+identifier:
+
+```markdown
+> [!info] Here's a callout title
+> Here's a callout block.
+> It supports **Markdown**, [[wikilinks]], and ![[embeds]].
+```
+
+The maintained Help page documents these behaviors:
+
+- type identifiers are case-insensitive;
+- marker-only callouts get a default title derived from the type identifier;
+- text after the marker replaces the default title;
+- the body may be omitted, producing a title-only callout;
+- `+` immediately after `]` makes a foldable callout expanded initially;
+- `-` immediately after `]` makes it collapsed initially;
+- callouts can nest through additional blockquote levels;
+- body content can contain Markdown, wikilinks, embeds, lists, code blocks, and other
+  block content;
+- unknown types fall back visually to `note` unless custom CSS or a plugin supplies a
+  style;
+- CSS snippets and plugins can define new identifiers or override built-ins;
+- Obsidian Publish supports callouts natively.
+
+The current Help source no longer explicitly says that the title accepts Markdown, but
+the historical official Sandbox reference does, and the current Publish parser tokenizes
+title content as Markdown.
+Standard inline Markdown in titles is therefore a real compatibility requirement.
+Obsidian-specific title content such as wikilinks still depends on separate support for
+that inline syntax.
+
+### Public Publish parser
+
+Obsidian states that its application is not open source.
+The best public implementation evidence is therefore the deployed Obsidian Publish
+bundle used by the official Help site.
+On 2026-07-12, the page referenced bundle key `5e3dc6f6d7b275ed59ee`; the JavaScript had
+SHA-256 `9aa35b87c39b54e44e669379a235882ba2392c71a0e2eb0432276f303de334ca`.
+
+The bundled blockquote tokenizer uses this recognition expression:
+
+```text
+/^\[!([^\]]+)\]([+\-]?)(?:\s|$)/
+```
+
+The surrounding implementation establishes the following behavior:
+
+- recognition occurs only at the start of the first normalized content line of a
+  blockquote;
+- a closing `]` is required;
+- the payload must be non-empty;
+- the closing bracket must be followed by `+`, `-`, whitespace, or end of line;
+- the first `|` separates the type from optional metadata;
+- the type is trimmed, lowercased, and internal whitespace becomes hyphens;
+- the fold sign is retained independently as `""`, `"+"`, or `"-"`;
+- metadata after the first pipe is retained separately;
+- source remaining on the first line is tokenized as Markdown and becomes the title;
+- remaining blockquote blocks become the callout body;
+- without an explicit title, hyphens in the normalized source type become spaces and the
+  first character is capitalized;
+- nested blockquotes are recursively tokenized, enabling nested callouts.
+
+This grammar is intentionally open-ended.
+For example, all of these are structurally valid Obsidian forms:
+
+```markdown
+> [!NOTE]
+> Body.
+
+> [!custom-question-type] **Markdown** title
+> Body.
+
+> [!status report|red]- Quarterly status
+> Initially collapsed body.
+```
+
+The last example normalizes the source type to `status-report`, preserves `red` as
+metadata, and records the closed fold state.
+Whether a custom type has unique chrome is a CSS/plugin concern, not a
+parser-recognition concern.
+
+### Rendered structure and folding behavior
+
+The public Publish transformer emits a callout container with separate title and body
+regions. Its relevant attributes are conceptually:
+
+```html
+<div class="callout"
+     data-callout="normalized-type"
+     data-callout-fold="-"
+     data-callout-metadata="metadata">
+  <div class="callout-title">…</div>
+  <div class="callout-content">…</div>
+</div>
+```
+
+The actual title contains icon and title-inner elements.
+Foldable callouts gain collapsible/collapsed classes and an interactive fold indicator;
+the script toggles the body’s visibility.
+
+This DOM is useful evidence, not an interoperability target.
+ojoshe should keep its sanitized host-owned output and design system.
+If folding is implemented, native `details`/`summary` or a button with explicit
+expanded-state accessibility is preferable to copying the bundle’s event-handler
+structure.
+
+### Type and alias vocabulary
+
+The official Help page, developer reference, and current live Publish CSS together show
+the following built-in presentation families.
+A primary family should become a distinct catalog kind when ojoshe supports it; only
+listed aliases should collapse.
+
+| Presentation family | Source identifiers and aliases | Live Publish icon | Live color family | Notes |
+| --- | --- | --- | --- | --- |
+| `note` | `note`, `default`, unknown/custom fallback | pencil | blue | Generic fallback; no special selector needed |
+| `abstract` | `abstract`, `summary`, `tldr` | clipboard-list | cyan | One alias family |
+| `info` | `info` | info | blue | Distinct from note despite similar color |
+| `todo` | `todo` | check-circle | blue | Distinct task meaning |
+| `important` | `important` | flame | cyan | Separately selected in current CSS |
+| `tip` | `tip`, `hint` | flame | cyan | Help still also lists `important` here |
+| `success` | `success`, `check`, `done` | check | green | One alias family |
+| `question` | `question`, `help`, `faq` | help-circle | orange | One alias family |
+| `warning` | `warning`, `caution`, `attention` | alert-triangle | orange | Conflicts with GitHub’s distinct caution meaning |
+| `failure` | `failure`, `fail`, `missing` | x | red | Distinct from danger/error |
+| `danger` | `danger`, `error` | zap | red | Strong negative state |
+| `bug` | `bug` | bug | red | Distinct defect meaning |
+| `example` | `example` | list | purple | Distinct example meaning |
+| `quote` | `quote`, `cite` | quote glyph | gray | One alias family |
+
+The live Publish CSS and developer reference are stronger evidence for current
+presentation selection than the prose alias list.
+Even so, source identity should not depend on today’s colors or icon reuse.
+In particular, `important` and `tip` should remain different canonical kinds in ojoshe
+because GitHub gives them distinct meanings and icons, even though Obsidian currently
+presents both with a cyan flame.
+
+### Custom types and metadata
+
+Obsidian custom callouts rely on stable source identity and styling hooks:
+
+```css
+.callout[data-callout="custom-question-type"] {
+  --callout-color: 0, 0, 0;
+  --callout-icon: lucide-alert-circle;
+}
+```
+
+The documented icon value may be a Lucide identifier or an SVG string.
+Obsidian’s developer reference also exposes generic shell variables for borders,
+padding, radius, blend mode, title typography, and content background.
+
+The `|metadata` syntax is less prominently documented.
+Obsidian’s 0.14.3 changelog says callout metadata is exposed as `data-callout-metadata`,
+and the current Publish parser and renderer still preserve it.
+Metadata is an author-defined customization channel; it does not change the canonical
+semantic type by itself.
+
+ojoshe should not execute arbitrary SVG or import Obsidian CSS. It should preserve a
+sanitized normalized source identifier and optional metadata so host-owned catalog and
+CSS rules can provide equivalent customization safely.
+
+### Content portability boundary
+
+Callout compatibility and full Obsidian-flavored Markdown compatibility are different
+projects. Once the marker and wrapper are recognized, ordinary Markdown body content
+should render through kpress normally.
+Obsidian-only constructs inside the title or body remain governed by their own adapters:
+
+- `[[wikilinks]]`
+- `![[embeds]]`
+- block identifiers and block-reference links
+- Obsidian comments and other vault-specific syntax
+
+The callout adapter must preserve unsupported inline/body source rather than deleting
+it, but it should not claim to make those constructs functional.
+
+## Compatibility Analysis
+
+### Why one global marker table is incorrect
+
+The same surface spelling can mean different things:
+
+| Source | GitHub profile | Obsidian profile | Portable/name-preserving profile |
+| --- | --- | --- | --- |
+| `[!NOTE]` | `note` | `note` | `note` |
+| `[!TIP]` | `tip` | `tip` | `tip` |
+| `[!IMPORTANT]` | `important` | `important` | `important` |
+| `[!WARNING]` | `warning` | `warning` | `warning` |
+| `[!CAUTION]` | `caution` | `warning` alias | `caution` |
+| `[!UNKNOWN]` | literal blockquote | note-style custom callout | literal/configurable |
+| `[!NOTE] Title` | literal blockquote | titled note | titled callout extension |
+| `[!NOTE]- Title` | literal blockquote | collapsed note | diagnostic/configurable |
+| nested callout | unsupported | supported | configurable |
+
+Case-insensitive matching is shared, but the grammar, fallback, title rules, and alias
+semantics are not. The catalog therefore needs per-dialect bindings and policies rather
+than a single `alert` namespace.
+
+### Compatibility tiers
+
+Use explicit tiers so documentation can make accurate claims:
+
+1. **Shared structural tier:** marker-only `note`, `tip`, `important`, and `warning`
+   retain the same broad meaning across GitHub and Obsidian.
+2. **GitHub profile:** exact five-name vocabulary, marker-only title policy, top-level
+   restriction, and literal fallback for unsupported forms.
+3. **Obsidian profile:** open type identifiers, Markdown titles, title-only callouts,
+   aliases, note fallback, metadata, folds, and nesting.
+4. **Portable ojoshe profile:** name-preserving canonical mapping plus documented local
+   extensions; it must not claim exact GitHub or Obsidian semantics for ambiguous forms.
+5. **Obsidian content tier:** wikilinks, embeds, and other vault syntax, planned and
+   tested separately from callout recognition.
+
+### Current implementation gap
+
+The implemented rewrite and the first cross-format plan cover only part of the Obsidian
+surface:
+
+| Capability | Current implementation | Existing plan | Needed for Obsidian profile |
+| --- | --- | --- | --- |
+| Case-insensitive marker | Yes | Yes | Keep |
+| Broad/hyphenated type | No; letters only | Not specified | Expand grammar |
+| Plain same-line title | No | Planned | Implement |
+| Inline-Markdown title | Bold-only extension | Not planned | Generalize title model |
+| Title-only callout | Partial | Planned | Test exact behavior |
+| Source-derived alias title | No | Catalog label | Preserve source title policy |
+| Built-in families/aliases | Five global aliases | Mostly deferred | Add profile bindings |
+| Unknown/custom type fallback | Literal | Intentionally literal | Profile-specific note fallback |
+| Custom source type preservation | No | Open catalog only | Add source-kind metadata |
+| ` | metadata` | No | Reserved vaguely |
+| Fold `+`/`-` | No | Diagnostic/non-goal | Implement for full profile |
+| Nested callouts | No | Diagnostic/non-goal | Implement for full profile |
+| Ordinary Markdown body blocks | Mostly inherited | Test planned | Expand fixtures |
+| Wikilinks/Obsidian embeds | No | Out of scope | Keep separate |
+
+## Recommendations
+
+### 1. Add explicit dialect profiles
+
+Replace the global alert binding map with named profiles such as `github`, `obsidian`,
+and `portable`. Profile selection should be an explicit rewrite/build option and may
+later be set per document through trusted frontmatter.
+Do not infer a profile from one ambiguous marker.
+
+Each profile owns:
+
+- accepted identifier grammar;
+- bindings and aliases;
+- unknown-type fallback;
+- default-title policy;
+- custom-title policy;
+- fold and nesting support;
+- diagnostics for recognized but unsupported forms.
+
+### 2. Make the parsed match lossless
+
+Expand `ResolvedDevice` or introduce a syntax-level `CalloutMatch` with at least:
+
+```python
+@dataclass(frozen=True)
+class CalloutMatch:
+    source_dialect: str
+    raw_type: str
+    normalized_type: str
+    canonical_kind: str
+    source_title_markdown: str | None
+    fold: Literal["none", "open", "closed"]
+    metadata: str | None
+    nesting_depth: int
+```
+
+Presentation resolution may add the catalog rule and fallback kind later.
+Raw type and metadata must never be interpolated into HTML without normalization and
+escaping.
+
+### 3. Separate source title from canonical label
+
+The current plan’s `default_title` is insufficient.
+Use an explicit title policy:
+
+- GitHub marker-only: canonical label (`Caution`);
+- Obsidian marker-only: normalized source identifier (`Faq`, `Custom question type`);
+- explicit same-line title: preserved inline Markdown;
+- local glyph: existing title convention, generalized where safe.
+
+This prevents an alias such as `[!faq]` from incorrectly displaying the canonical label
+`Question`.
+
+### 4. Expand the Obsidian catalog without collapsing visual families
+
+Add first-class kinds for Obsidian’s built-in presentation families when implementing
+the profile: `abstract`, `info`, `todo`, `success`, `question`, `failure`, `bug`,
+`example`, and `quote`, alongside the existing `note`, `tip`, `important`, `warning`,
+`caution`, and `danger`. Bind true aliases to those kinds within the Obsidian profile.
+
+Keep `important` distinct from `tip`. Resolve `caution` through the selected profile:
+`caution` in GitHub/name-preserving mode, `warning` in strict Obsidian mode.
+
+### 5. Preserve custom identifiers and metadata safely
+
+For an unknown type in the Obsidian profile:
+
+- render with note fallback presentation;
+- preserve a sanitized `data-st-source-kind` value;
+- derive the default title from the source identifier;
+- retain optional metadata in a bounded, escaped `data-st-metadata` field;
+- allow host catalog/CSS rules to promote that identifier to a first-class style.
+
+Unknown markers remain literal in the GitHub profile.
+This is deliberate profile behavior, not a global parser exception.
+
+### 6. Treat folding and nesting as required Obsidian-profile work
+
+The existing plan should no longer call folding and nesting unconditional non-goals.
+They may be a separate implementation phase, but the Obsidian profile is not complete
+until both work end to end.
+
+For folding, prefer semantic HTML with keyboard and screen-reader behavior and test
+initial open/closed state without JavaScript when possible.
+For nesting, parse or rewrite deepest callouts first and verify valid sanitized HTML,
+bounded recursion, and idempotency.
+
+### 7. Keep Obsidian DOM and CSS compatibility out of scope
+
+Do not emit Obsidian’s `.callout` DOM solely to run copied snippets.
+Preserve equivalent source identity and metadata through `data-st-*` hooks, then
+generate ojoshe’s CSS from the catalog.
+This keeps the kpress sanitization boundary and avoids depending on Obsidian’s private
+implementation.
+
+### 8. Add a source-backed conformance fixture
+
+Create one executable fixture covering:
+
+- every built-in presentation family and alias;
+- mixed-case identifiers;
+- marker-only, plain, emphasized, linked, and title-only forms;
+- custom hyphenated and whitespace-normalized identifiers;
+- metadata containing an additional pipe;
+- `+` and `-` fold states;
+- two or more nesting levels;
+- lists, fenced code, tables, and multiple paragraphs in bodies;
+- unknown type behavior under every profile;
+- the `caution` and `important` cross-profile conflicts;
+- malformed markers and unsafe identifier/metadata content;
+- idempotency and sanitized output.
+
+## Suggested Changes to the Cross-Format Plan
+
+Revise `plan-2026-07-12-cross-format-structural-device-catalog.md` as follows:
+
+1. Replace the single alert binding namespace with shared grammar plus named dialect
+   profiles.
+2. Add source type, dialect, title Markdown, fold state, metadata, and nesting depth to
+   the match/resolution boundary now rather than reserving unspecified future metadata.
+3. Generalize custom titles from plain/bold modes to inline Markdown while preserving
+   the existing bold source form.
+4. Make default-title selection profile-specific and source-derived for Obsidian.
+5. Expand the identifier grammar beyond `[A-Za-z]+`; normalize and validate separately
+   from recognition.
+6. Add the fourteen current Obsidian presentation families and their true aliases to the
+   catalog/profile design, without requiring them all to share the first visual delivery
+   milestone.
+7. Change unknown-type handling from one global literal policy to profile-specific
+   fallback with preserved custom identity.
+8. Move Obsidian metadata, folding, and nesting into an explicit implementation phase
+   with acceptance tests; keep only general Obsidian inline dialect features out of
+   scope.
+9. Add an accessibility decision and acceptance criteria for fold controls.
+10. Add pinned Help source, developer CSS source, and Publish-bundle probes to the
+    documentation and regression methodology.
+
+## Implementation Findings and Final Decisions
+
+The implementation spike validated the plan’s fallback disclosure design.
+In the real sanitized kpress pipeline, a native `<details>` body continues to parse as
+Markdown, but Markdown inside `<summary>` remains literal source.
+Native details therefore cannot faithfully preserve Obsidian’s inline-Markdown title
+contract.
+
+Folded callouts now emit the stable source contract `data-st-fold="open|closed"`. A
+small host-owned script runs after Markdown rendering, moves the already-rendered title
+into a native button, and exposes initial and live state with `aria-expanded` and
+`aria-controls`. The body remains fully visible when JavaScript is unavailable, prints
+expanded, and uses native button keyboard behavior.
+This avoids copying Obsidian’s private DOM or event code while preserving semantic
+equivalence.
+
+Nested Obsidian callouts are rewritten recursively from the deepest recognized quote
+level, bounded at 16 callouts.
+Deeper source remains literal and produces a stable diagnostic.
+The resulting wrappers and safe metadata attributes survive kpress’s sanitized mode and
+remain idempotent.
+
+The Lucide checkout pinned for local callout assets no longer includes the earlier
+`circle-help` alias.
+The catalog uses the distinct canonical asset `circle-question-mark` for the question
+family instead. All assets are checked in from Lucide commit
+`b442632ee6fe6250bf24fef026e44244a33812c9` with the ISC license, so builds and tests
+remain offline and reproducible.
+
+## Methodology
+
+- Reviewed the existing GitHub alert research, structural-device implementation, unit
+  and golden tests, and cross-format plan.
+- Read Obsidian’s current maintained Help source at commit `f9b17275e` and compared it
+  with the official Sandbox callout reference.
+- Read the official developer callout CSS-variable source at commit `2d0e942f0`.
+- Inspected Obsidian’s official changelog for the 0.14.0 callout launch and 0.14.3
+  metadata hook.
+- Inspected the public JavaScript and CSS bundles served by Obsidian Publish for the
+  official Help site on 2026-07-12, including recognition, normalization, AST
+  transformation, output attributes, folding code, built-in selectors, colors, and
+  icons.
+- Compared the three official surfaces and recorded their `important` discrepancy rather
+  than silently choosing one prose table.
+- Treated the maintained documentation as the author contract and the deployed bundle as
+  implementation evidence, not a stable external API.
+
+## References
+
+- [Obsidian Help: Callouts](https://help.obsidian.md/callouts)
+- [Maintained Callouts source at `f9b17275e`](https://github.com/obsidianmd/obsidian-help/blob/f9b17275eade57af64d545bb057a791548dc91e9/en/Editing%20and%20formatting/Callouts.md)
+- [Official Sandbox callout reference at `f9b17275e`](https://github.com/obsidianmd/obsidian-help/blob/f9b17275eade57af64d545bb057a791548dc91e9/Sandbox/Formatting/Callout.md)
+- [Developer callout CSS-variable source at `2d0e942f0`](https://github.com/obsidianmd/obsidian-developer-docs/blob/2d0e942f03b23ed94ebda3c610ed074662ed63db/en/Reference/CSS%20variables/Editor/Callout.md)
+- [Obsidian 0.14.0 callout launch](https://obsidian.md/changelog/2022-03-14-desktop-v0.14.0/)
+- [Obsidian 0.14.3 metadata hook](https://obsidian.md/changelog/2022-03-28-desktop-v0.14.3/)
+- [Official statement that the Obsidian app is not open source](https://github.com/obsidianmd/obsidian-releases/blob/master/README.md)
+- [Obsidian Publish JavaScript bundle inspected on 2026-07-12](https://publish.obsidian.md/app.js?5e3dc6f6d7b275ed59ee)
+- [Obsidian Publish CSS bundle inspected on 2026-07-12](https://publish.obsidian.md/app.css?5e3dc6f6d7b275ed59ee)
+- [GitHub alert research](research-2026-07-12-github-markdown-alerts.md)
+- [Cross-format structural-device catalog plan](../specs/active/plan-2026-07-12-cross-format-structural-device-catalog.md)
+
+<!-- This document follows common-doc-guidelines.md.
+See github.com/jlevy/practical-prose and review guidelines before editing.
+-->

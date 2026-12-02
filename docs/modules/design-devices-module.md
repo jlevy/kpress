@@ -14,6 +14,24 @@ The host chooses its vocabulary, translates source dialects, and decides what to
 publish. KPress owns the rendered form and its accessibility and asset behavior.
 [Module Stability](README.md#alpha-stability)
 
+## Authoring and Portability
+
+Choose the source profile according to where readers see the source.
+For GitHub-facing Markdown, use marker-only native alerts for the five documented kinds
+and a written label for a portable fallback.
+For direct KPress authoring, the alpha supports the device fence below.
+Obsidian and glyph-driven sources can retain their own spelling and use a publishing
+adapter.
+
+Ojoshe’s earlier `<k-block kind="…">` wrapper is a design precedent.
+A paired tag carries a typed-looking kind, metadata and explicit boundaries in both
+inline and block contexts.
+GitHub’s Markdown renderer removes that wrapper and its attributes.
+With blank lines, ordinary Markdown inside it can still render cleanly.
+The KPress fence provides a normal Markdown token body and explicit module usage.
+Its delimiters remain visible on GitHub.
+[Format comparison and production probes](../project/research/research-2026-12-01-device-formats-and-portability.md)
+
 ## Enable It
 
 ```yaml
@@ -287,6 +305,26 @@ Use `device_attribute_line` when writing the container yourself.
 Host metadata can travel on `data-*` attributes, including names admitted by the
 document’s extra attributes.
 KPress owns the `data-kpress-*` namespace.
+
+### Preserve Meaning Across the Adapter
+
+A source adapter should retain the source identifier, normalized kind, explicit title or
+derived-title policy, Markdown body, disclosure state, host metadata, and source
+location. Preserve unsupported syntax as source and report where a recognized device
+cannot be represented.
+Pass the profile explicitly.
+GitHub `CAUTION` and Obsidian `caution` demonstrate why one alias map loses meaning.
+
+The current string helpers cover the alpha syntax.
+The escaped `<k-block>` wrapper in the earlier Ojoshe pipeline could carry metadata that
+the alpha’s attribute line rejects.
+The helper also lacks a separate disclosure-state parameter, so an adopter with existing
+folds can keep its fold adapter.
+Before calling a migration lossless, compare a paired-tag adapter and a typed input
+against the same corpus.
+Both candidates should use the catalog and renderer below the syntax decision.
+Require round-trip metadata, no changes to literal source and published IDs, and the
+same static output and asset behavior.
 
 ## What the Callout Gallery Exercised
 

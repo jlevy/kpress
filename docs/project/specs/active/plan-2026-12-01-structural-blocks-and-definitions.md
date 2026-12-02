@@ -14,29 +14,18 @@ The maintained designs own the syntax, rendering, and integration contracts.
 See [Structural Devices Design](../../../modules/design-devices-module.md) and
 [Definitions Design](../../../modules/design-definitions-module.md).
 
-## Design History
+## Design Research
 
-Holloway used leading symbols to identify editorial roles, such as a caution or a
-technical passage. It also designated one defining passage for a term and surfaced
-definitions at the point of reading.
-[Holloway Editorial Style](https://www.holloway.com/g/editorial-style) and
-[Holloway Reader](https://www.holloway.com/g/equity-compensation/sections/the-holloway-reader)
-
-Ojoshe translated those roles through a catalog for glyphs, GitHub alerts, portable
-callouts, and Obsidian callouts.
-The gallery tested labeled blocks, inline icons, tone and theme behavior, and nested
-source. The reading-edition pilot exercised stable term anchors, reusable definition
-records, and previews in long technical works.
-[Device gallery](https://ojoshe.com/devices/) and
-[reading-edition pilot plan](https://github.com/jlevy/thinking/blob/dbb9522/explorations/homotopical-encryption/glossary-annotations.plan.md)
-
-KPress already supported `:::` containers for tabs and other blocks through the Markdown
-parser’s container plugin.
-The modules reuse that syntax for explicit block boundaries and ordinary Markdown
-bodies. Source dialects stay with their publishing adapters.
-[Initial KPress parser](https://github.com/jlevy/kpress/blob/5f2d466/src/kpress/format/markdown.py)
+The [research inventory](../../research/README.md) preserves the predecessor evidence
+and traces each current decision.
+Holloway and K Guide established the editorial conventions.
+Ojoshe chose the paired `<k-block kind="…">` form and tested real source profiles before
+KPress’s alpha reused its original colon-fence parser.
+The reading edition developed a separate, glossary-first path with explicit links and
+touch preview. See
+[device format research](../../research/research-2026-12-01-device-formats-and-portability.md)
 and
-[container plugin](https://mdit-py-plugins.readthedocs.io/en/stable/index.html#containers)
+[definition format research](../../research/research-2026-12-01-definition-formats-and-previews.md).
 
 ## Delivery Order
 
@@ -100,6 +89,18 @@ An anonymous definition block offers no test of a registry or linked preview.
   For previews, include the native destination and keyboard interaction in each host.
 - Complete the browser, print, and cold-cache checks above.
   Keep the exact revision, fixture, and observed result for each check.
+- Compare the old paired-tag device representation with a typed adapter input on the
+  same cross-format corpus.
+  Require stable IDs, literal fallback, metadata fidelity and rendering parity before
+  promising lossless migration.
+  Include raw GitHub Markdown as a distinct artifact when claiming portability.
+- Verify a source-first defining passage and a glossary-first record set against the
+  same checker, stable anchors, and native Markdown links.
+  Resolve the editorial differences in alias punctuation and linked bold terms before
+  pinning their grammar.
+- Compare the pilot touch panel and a separate preview control against native touch
+  navigation on adopter pages.
+  Test first tap, dismissal, Back, and focus order.
 - Pin the stable names and behavior in `kpress.contract` when the design graduates.
   Update the public tests, documentation, and affected consumers together.
 

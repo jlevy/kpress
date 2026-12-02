@@ -1,0 +1,121 @@
+---
+title: "Validation plan: cross-format structural devices"
+description: "Completed automated, browser, build, and deployment validation plus the remaining human checks for the GitHub, portable, and Obsidian structural-device catalog."
+author: Joshua Levy (github.com/jlevy) with OpenAI Codex
+---
+# Validation Plan: Cross-Format Structural Devices
+
+## Overview
+
+This plan validates the version-2 structural-device catalog delivered by PR #5. The
+scope includes legacy flat maps; the GitHub, portable, and Obsidian profiles; glyph and
+blockquote parsing; titles, aliases, metadata, folds, and nesting; generated Lucide
+presentation; sanitized kpress output; the gallery; and the deployed site.
+
+The implementation contract is defined in
+[the cross-format catalog spec](plan-2026-07-12-cross-format-structural-device-catalog.md).
+Source evidence and compatibility boundaries are recorded in the
+[GitHub research](../../research/research-2026-07-12-github-markdown-alerts.md) and
+[Obsidian research](../../research/research-2026-07-12-obsidian-callouts-compatibility.md).
+
+## 1. Automated Test Coverage
+
+- [x] `tests/test_catalog.py`: schema-v2 loading, default profiles, legacy compilation,
+  exact core glyph and GitHub bindings, unique icons, and fail-loud validation.
+- [x] `tests/test_rewrite.py`: legacy span-splice behavior across paragraphs, lists, and
+  blockquotes; explicit wrappers; byte preservation; idempotency; diagnostics; and
+  Unicode variation-selector handling.
+- [x] `tests/test_callout_profiles.py`: one-to-one GitHub semantics, portable
+  extensions, Obsidian aliases and custom fallback, Markdown titles, opaque escaped
+  metadata, fold state, deepest-first nesting, bounds, profile conflicts, and literal
+  degradation.
+- [x] `tests/test_obsidian_conformance.py` and `tests/fixtures/obsidian_callouts.yml`:
+  pinned offline Obsidian families, aliases, parser provenance, metadata, folds,
+  nesting, and source-derived titles.
+- [x] `tests/golden/test_golden_rewrite.py`: reviewed source-to-output fixtures for
+  legacy, GitHub, portable, and Obsidian profiles plus second-run fixed points.
+- [x] `tests/test_device_style.py`: one generated hue/icon rule per catalog callout,
+  checked-in asset requirements, shared family selectors, hidden-body behavior, and
+  print-expansion rule generation.
+- [x] `tests/test_build_integration.py`: real sanitized kpress rendering, sanitizer
+  attributes, gallery completeness, generated CSS/JavaScript, nested wrappers, rendered
+  Markdown titles, metadata, folds, and hidden devices.
+- [x] `uv run pytest -q`: 81 tests pass on the merged implementation.
+- [x] Ruff formatting/lint and basedpyright strict checks pass.
+- [x] `git diff --check` passes.
+
+## 2. Manual Testing Completed by the Agent
+
+- [x] Ran `uv run python build.py`; the complete 162-file site built with `/devices/`.
+- [x] Ran `uv run python build.py --open` and reviewed the real gallery at desktop width
+  and a 390-pixel viewport.
+- [x] Confirmed all 23 catalog callout kinds have a non-empty, distinct Lucide mask and
+  a catalog-derived accent.
+- [x] Confirmed open and closed folds expose matching `aria-expanded` and
+  `aria-controls` state; mouse disclosure changes state and body visibility.
+- [x] Confirmed nested callouts render as nested wrappers and retain rendered Markdown
+  title content.
+- [x] Confirmed dark-mode callout lightness changes from 55% to 74% and the narrow
+  layout has no horizontal overflow.
+- [x] Confirmed hidden and incomplete devices compute to `display: none`.
+- [x] Confirmed the browser console has no warnings or errors.
+- [x] Confirmed GitHub Pages deployment runs `29219106192` and `29219236656` completed
+  successfully.
+- [x] Confirmed `/`, `/pprose/`, `/planetaire/`, and `/devices/` return HTTP 200 and the
+  live revision `ac5d274dc` matches `origin/main`.
+
+## 3. Manual Testing Remaining
+
+- [ ] Disable JavaScript and confirm both open and closed Obsidian fold bodies remain
+  visible and readable.
+- [ ] Open print preview and confirm folded bodies print expanded without disclosure
+  chrome obscuring titles.
+- [ ] Exercise both fold controls using Enter and Space in a standard desktop browser,
+  confirming visible focus and independent nested state.
+- [ ] Use VoiceOver or another screen reader to confirm each disclosure announces its
+  title, button role, and expanded/collapsed state.
+- [ ] Spot-check the gallery in Safari and Firefox to cover CSS mask, OKLCH, logical
+  property, and nested custom-element behavior outside Chromium.
+- [ ] Paste the marker-only five-type fixture into GitHub and the Obsidian fixture into
+  a current Obsidian vault to detect vendor behavior drift from the pinned research.
+
+## 4. User Validation Required
+
+- [ ] Review the [live gallery](https://ojoshe.com/devices/) and approve the semantic
+  fit of each icon, especially note, important, caution, danger, question, and example.
+- [ ] Approve the relative hue ordering and distinguishability of note, tip, important,
+  warning, caution, and danger in light and dark modes.
+- [ ] Confirm the title hierarchy, spacing, and icon size feel appropriate for prose,
+  long titles, nested callouts, and list items.
+- [ ] Confirm that `portable` should remain the default catalog profile and that strict
+  Obsidian behavior should continue to require explicit profile selection.
+
+## 5. Open Questions and Risks
+
+- Obsidian’s desktop application is closed source and may change independently of the
+  pinned Help and Publish evidence.
+  Refresh the conformance fixture when vendor behavior changes.
+- The exact visual judgment of icon meaning and accent separation is not reducible to an
+  automated assertion; reviewer approval remains the release-quality gate.
+- Native button semantics provide the intended keyboard behavior, but a real assistive
+  technology pass remains necessary because automated DOM checks do not reproduce a
+  screen reader’s announcement model.
+- The fold enhancement intentionally shows all content without JavaScript.
+  This is the accessible degradation path, but it differs from Obsidian’s initially
+  collapsed no-script appearance.
+
+## 6. Migration and Rollback
+
+- **Migration:** No data migration is required.
+  Existing glyph documents and flat rulesets continue to load.
+  Catalog callers select a profile explicitly or use the validated `portable` default.
+- **Rollback:** Revert structural-device commits `a26fa73`, `7894ece`, and `fe58de0` in
+  reverse chronological order through a pull request, leaving the older unrelated work
+  bundled into PR #5 intact.
+  Rebuild and verify the Pages workflow plus live `version.json`. Content authored only
+  with Obsidian extensions will degrade to literal blockquotes under the previous
+  implementation rather than becoming invalid Markdown.
+
+<!-- This document follows common-doc-guidelines.md.
+See github.com/jlevy/practical-prose and review guidelines before editing.
+-->

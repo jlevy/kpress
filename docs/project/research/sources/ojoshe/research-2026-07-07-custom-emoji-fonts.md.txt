@@ -1,0 +1,475 @@
+---
+title: "Custom emoji support: clean, modern, and idiosyncratic monochrome emoji fonts"
+description: "What it takes to replace platform color emoji with beautiful monochrome (or deliberately styled) emoji across a whole site: the full landscape of emoji-corresponding fonts and asset sets (Noto Emoji, OpenMoji Black, Fluent High Contrast, Symbola, Unifont, SerenityOS, Twemoji, EmojiOne Monotone), the six implementation approaches from font-stack fallback to SVG replacement, and empirical verification of every candidate — HarfBuzz shaping of all 3,944 RGI emoji (Unicode 17.0) through each font, format inspection, license audit, and rendered proofs. Central findings: only two monochrome fonts are serious site-wide candidates (Noto Emoji variable and OpenMoji Black, with opposite trade-offs); OpenMoji Black covers 100% of RGI in a 0.54 MB woff2; the popular unofficial Fluent High Contrast webfont is secretly a 30 MB bitmap font; coverage numbers hide distinguishability failures (flags, skin tones); and Safari's missing COLRv1 and font-variant-emoji support makes a monochrome font in the stack the most portable mechanism. Companion specimen bench in explorations/emoji-fonts/."
+author: Joshua Levy (github.com/jlevy) with LLM assistance
+---
+# Research: Custom emoji support and monochrome emoji fonts
+
+**Date:** 2026-07-07 (last updated 2026-07-09)
+
+**Author:** Joshua Levy
+
+**Status:** Complete (pending visual review of the specimen bench)
+
+## Overview
+
+Platform color emoji (Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji) are loud,
+inconsistent across platforms, and fight the typographic design of a text-centric site.
+The question: what would it take to render **all** emoji in content as clean, modern, or
+idiosyncratic-but-beautiful **monochrome** glyphs that behave like text (inherit color,
+scale with font size, respond to weight) — and what are the honest trade-offs on
+coverage, browser support, licensing, and performance?
+
+Motivating context: ojoshe.com already replaced emoji *chrome* (device callout icons)
+with Lucide SVG icons (`feat/device-icons`). That solves UI iconography but not
+*content* emoji — emoji that appear inline in prose.
+This research covers the general mechanism, so a decision can be made about whether and
+how to adopt monochrome emoji site-wide (via the kpress design-system seams).
+
+Two deliverables:
+
+1. This document.
+2. A working specimen bench in
+   [`explorations/emoji-fonts/`](../../../explorations/emoji-fonts/README.md): every
+   candidate font downloaded, verified, and rendered side by side on a static page
+   (`./serve.sh`), with per-font coverage measured by HarfBuzz and download links.
+
+This doc integrates an extensive set of prior research notes (ChatGPT deep-research,
+2026-07) with independent verification: every load-bearing claim below was either
+checked against primary sources or measured directly on the downloaded fonts.
+
+## Questions to Answer
+
+1. Which fonts/asset sets provide monochrome (or otherwise custom) versions of *standard
+   Unicode emoji* — as opposed to generic icon libraries?
+2. What is each candidate’s **actual** coverage of current emoji (Unicode/Emoji 17.0,
+   3,944 RGI sequences), including ZWJ sequences, skin tones, and flags?
+3. What font formats are involved, and what renders where in mid-2026 (especially
+   Safari)?
+4. What are the license terms, and which are safe for a personal site?
+5. What are the implementation approaches (font stack, wrapping, SVG replacement,
+   subsetting), and which fits the kpress/ojoshe architecture?
+6. What does it cost in bytes?
+
+## Scope
+
+- **In scope:** emoji-corresponding sets keyed to Unicode emoji characters/RGI sequences
+  ([UTS #51][uts #51]); web rendering; both font and SVG delivery; monochrome focus with
+  a color lane for comparison.
+- **Out of scope:** generic icon libraries (Lucide et al.
+  — already adopted for UI chrome); building a house emoji set from scratch (noted as a
+  future option); chat/reaction-picker UX.
+
+## Findings
+
+### The six implementation approaches
+
+The prior notes identified six approaches; all confirmed, with refinements:
+
+1. **Emoji text + emoji font in the stack** (the main lane).
+   Content stays plain Unicode; CSS puts a monochrome emoji font in the font stack
+   (usually *after* the text fonts, so only emoji fall through to it).
+   Simplest, fully semantic, copy/paste-safe, accessible.
+   This is the approach the specimen page stress-tests.
+2. **Monochrome emoji webfont** — the specific fonts for approach 1. Two serious
+   candidates (Noto Emoji, OpenMoji Black); details below.
+3. **Color emoji webfonts** — same mechanism, color formats.
+   Fragile in exactly one place: Safari has no COLRv1 (still true mid-2026; see formats
+   section). COLRv0 fonts (Twemoji Mozilla, OpenMoji Color) work everywhere modern.
+4. **SVG/image replacement** (Twemoji-style).
+   Parse text, swap emoji for inline `1em` SVG/`<img>`. Guaranteed pixel-identical
+   everywhere; costs a parsing step and care with copy/paste, selection, and alt text.
+   The maintained parser is [jdecked/twemoji][]; any art set with per-emoji SVGs works
+   (Twemoji, OpenMoji, Noto, Fluent, EmojiTwo).
+5. **Iconify as the data layer** — emoji-corresponding sets served as SVGs by name/API.
+   Verified live: `openmoji` (4,475), `twemoji` (3,988), `noto` (3,710),
+   `fluent-emoji-high-contrast` (1,595), `emojione-monotone` (1,403), `fxemoji` (1,034),
+   plus flat/older variants.
+   Good for hand-picked decorative emoji; not for freeform text.
+6. **Generate/subset your own font** — with fontTools/nanoemoji from SVG sources or by
+   subsetting an existing font.
+   Demonstrated in the bench: a 137-emoji subset of Noto Emoji VF is **181 KB** (from
+   2.0 MB). Maintenance burden is real (new Unicode releases, ZWJ rules).
+
+### Empirical verification (the headline table)
+
+`check_fonts.py` shapes **all 3,944 fully-qualified RGI sequences** from Unicode 17.0
+`emoji-test.txt` through each downloaded font with HarfBuzz.
+“ok” = shapes to a single visible glyph; “partial” = renders but as multiple glyphs
+(e.g. a family as four faces, a flag as two letter symbols); “tofu” = missing.
+Measured 2026-07-07:
+
+| Font | Format | File size | RGI ok | Partial | Tofu | CSS color/weight |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Noto Emoji (variable)** | glyf, wght 300–700 | 2.0 MB ttf (181 KB subset demo) | **96%** | 81 | 74 | yes / yes |
+| **OpenMoji Black** | glyf | **0.54 MB woff2** | **100%** | 0 | 0 | yes / no |
+| Fluent Emoji High Contrast (unofficial) | **CBDT/CBLC bitmap** | 30 MB ttf | 80% | 417 | 364 | **no** / no |
+| Symbola v13 | glyf | 2.9 MB ttf | 32% | 2,388 | 278 | yes / no |
+| GNU Unifont Upper | glyf (16px grid) | 5.9 MB otf | 31% | 1,548 | 1,172 | yes / no |
+| SerenityOS Emoji | **COLRv1 color** pixel | 0.67 MB ttf | 46% | 1,695 | 425 | no / no |
+| Noto Color Emoji | COLRv1 | 5.0 MB ttf | 100% | 0 | 0 | no / no |
+| Twemoji Mozilla | COLRv0 | 1.5 MB ttf | 92% | 216 | 104 | no / no |
+| OpenMoji Color | COLRv0 | 0.98 MB woff2 | 100% | 0 | 0 | no / no |
+
+Notable corrections to the prior notes:
+
+- **The Fluent High Contrast webfont is a bitmap font.** The community
+  `fluent-emoji-webfont` packages Microsoft’s HC artwork as CBDT/CBLC embedded bitmaps:
+  30 MB, blurry at large sizes, and it does **not** recolor via `currentColor` — the
+  defining feature one wants from monochrome.
+  A 137-emoji subset still weighs 2.5 MB (bitmaps don’t subset small).
+  Fluent HC is better consumed as the official MIT SVG assets (or via Iconify).
+- **SerenityOS Emoji is color pixel art, not monochrome** — it ships as COLRv1 (so no
+  Safari, either). Charming, but it belongs in the color lane.
+  The true monochrome pixel option is GNU Unifont — but note it splits into two files:
+  common symbol emoji (❤ ⭐ ☕ ⚙ …) are BMP codepoints in *base* Unifont, while “Unifont
+  Upper” only covers planes 1+. Using Upper alone silently drops the most common emoji;
+  the bench pairs Upper with a 14 KB BMP-emoji subset of base Unifont as one family.
+- **The shipping Noto Emoji build lags Unicode.** The `google/fonts` variable TTF (and
+  the Google Fonts CDN v62) covers Emoji 15.1: every Unicode 16.0 and 17.0 emoji (🫩 🫆 🪾
+  🫜 🪉 🪏 🫟, and all seven of 17.0) is tofu today, despite Google’s announcement pages.
+  OpenMoji 17.0 is fully current.
+- **Symbola does no sequence shaping at all**: no ZWJ ligation, no flag ligation, no
+  skin tones — everything renders as separate glyphs (hence 2,388 “partial”). It’s an
+  aesthetic curiosity, not an emoji system.
+
+### Coverage ≠ distinguishability
+
+The rendered proofs (`explorations/emoji-fonts/proofs/`) expose what the numbers hide:
+
+- **Flags:** Noto Emoji draws country flags as a waved monochrome flag with the region
+  code inside ("US") — legible and clever.
+  OpenMoji Black “covers” all flags but draws most as **blank flag outlines** —
+  technically present, visually indistinguishable from each other.
+  Even its pride flag is a blank rectangle.
+- **Skin tones:** both monochrome fonts collapse tone variants to a single neutral glyph
+  (the modifier is consumed).
+  Counted “ok” by the checker, but a paragraph distinguishing 👍🏻 from 👍🏿 loses that
+  distinction in monochrome.
+- **Colored hearts:** Noto distinguishes 💚 💙 💜 with different hatching patterns — a
+  genuinely nice monochrome design solution.
+
+For a text-centric personal site this is mostly acceptable (flags and tone ladders are
+rare in prose), but it’s the first thing to re-check if usage changes.
+
+### Font formats and browser support, mid-2026
+
+- **Monochrome glyf/CFF fonts**: work everywhere, all the way back.
+  The safe lane.
+- **COLRv0**: supported by all modern engines **including Safari**. Twemoji Mozilla and
+  OpenMoji Color prove out fine.
+- **COLRv1**: Chrome/Edge 98+, Firefox 105+, **still no Safari** (WebKit
+  standards-position open since 2021; confirmed absent as of 2026). Google Fonts serves
+  Noto Color Emoji as COLRv1 woff2 — invisible-to-fallback on Safari.
+- **CBDT/CBLC, sbix**: bitmap formats; niche (Android lineage / Apple lineage).
+- **`font-variant-emoji`** (CSS control of text-vs-emoji presentation without editing
+  text): Chrome 131+ (2024-11), Firefox 141+ (2025-07), **Safari stable: no** (flagged
+  in 17.5+). Cannot be relied on alone; a webfont that owns the emoji codepoints remains
+  the portable way to force one presentation.
+- **VS16 subtleties — measured in Chrome on the bench (2026-07-09), and worse than
+  expected**: for sequences with an explicit VS16 (❤️ = U+2764 U+FE0F), Chrome
+  substitutes its **system color emoji even when the author font has the glyph**, unless
+  the font carries cmap format-14 variation-selector entries.
+  `font-variant-emoji: text` does *not* rescue this case — an explicit variation
+  selector in the text overrides the property (per spec).
+  None of the mono fonts ship cmap-14. Fixes, in order of preference: (1) patch the font
+  — `check_fonts.py` adds default VS15/VS16 UVS entries to Noto (~15 lines of fontTools;
+  verified: shaping unchanged at 96%, and Chrome then renders ❤️ with Noto’s hatched
+  heart); (2) strip VS16 from content at build time (a trivial host-preprocessor
+  transform in the kpress dialect sense); (3) accept the substitution.
+  **Caveat: the patch is font-specific** — applying it to OpenMoji Black *breaks* its
+  ZWJ ligatures (they’re keyed on a real FE0F glyph, which UVS entries make the shaper
+  consume first): measured RGI ok drops 100% → 76%. So the recommended chain is
+  *patched* Noto first + *stock* OpenMoji second, which is fine — Noto handles the
+  VS16-bearing sequences, and the emoji that fall through to OpenMoji (Unicode 16/17)
+  are new codepoints that don’t carry VS16.
+
+### Licensing
+
+| Set | License | Site-use implications |
+| --- | --- | --- |
+| Noto Emoji / Noto Color Emoji | OFL 1.1 | Unrestricted; cleanest option |
+| OpenMoji (all variants) | CC BY-SA 4.0 (art), LGPL (build) | Attribution required (site credits page suffices); share-alike applies to *derivatives* of the artwork |
+| Fluent Emoji (official assets) | MIT | Clean; webfont packaging is third-party MIT too |
+| Twemoji / Twemoji Mozilla | CC BY 4.0 (art) + MIT | Attribution required |
+| EmojiOne Monotone | CC BY 4.0 (frozen 2016 art; JoyPixels went commercial after) | Attribution; stale coverage |
+| EmojiTwo | CC BY 4.0 fork of last free EmojiOne 2 art | Attribution; community-maintained |
+| Symbola v10.24+ | **Personal, non-commercial use only** (changed 2018) | OK for a personal site in the letter, but not redistributable/libre; treat as look-don’t-ship |
+| GNU Unifont | OFL 1.1 / GPLv2+ with font exception | Fine |
+| SerenityOS Emoji | BSD 2-Clause | Fine |
+| Catrinity | OFL 1.1 | Fine; but color-by-default and thin coverage |
+
+### Delivery and performance
+
+- **OpenMoji Black full-coverage woff2 is 535 KB** — small enough to ship whole, no
+  subsetting pipeline needed.
+  This materially changes the calculus.
+- Noto Emoji: 2.0 MB as a raw variable TTF; Google Fonts CDN serves it split into
+  `unicode-range` chunks (browsers fetch only ranges the page uses), or Fontsource
+  (`@fontsource-variable/noto-emoji`) for self-hosting; or subset with pyftsubset (bench
+  demo: 137 emoji → **181 KB** with GSUB/ligatures preserved via
+  `--layout-features='*'`).
+- The `unicode-range` chunking matters for the stack approach: with the CDN CSS, a page
+  with three emoji downloads a few KB, not megabytes.
+- Watch for **fsType embedding flags**: the OpenMoji and Fluent builds set restrictive
+  fsType bits (4 = preview & print) — legally irrelevant given their licenses, but some
+  strict tooling warns on it.
+
+### Discovery sweep: anything missed?
+
+A sweep of the GitHub `emoji-font` topic and searches for newer monochrome emoji
+projects found nothing that displaces the candidates above — the space beyond them is
+themed novelty sets (Touhou, MLP), flag-only fonts (Kreative Vexillo), pixel sticker
+packs, and archival sets (FxEmoji, Blobmoji, Phantom Open Emoji).
+The prior notes’ landscape was essentially complete; the additions this research
+contributes are Symbola, Unifont, Catrinity, the SerenityOS font packaging
+([linusg/serenityos-emoji-font][]), and the empirical data.
+
+### Has anyone already built a comprehensive clean monochrome set? (2026-07-09)
+
+Follow-up question after bench review: is there an existing “Noto but complete” or
+“Symbola but current”?
+Checked:
+
+- **OpenMoji Black already *is* the comprehensive one** — the only monochrome font with
+  100% current RGI coverage.
+  Nobody needs to build it; HfG Gmünd did.
+- **Noto Emoji upstream is active** ([googlefonts/noto-emoji][] tagged v2.051 on
+  2025-09-15, Unicode 17 era) but publishes **no prebuilt monochrome font** — releases
+  have no assets and the repo’s `fonts/` holds color builds only; the Google
+  Fonts/`google/fonts` mono VF still lags at Emoji 15.1. No community fork fills the
+  gaps (existing “forks” are packaging, e.g. an AUR wrapper).
+- **Symbola upstream** (George Douros, dn-works) still gets updates, but under the
+  personal-use-only license there is no libre fork and no webfont ecosystem; it also
+  never gained ZWJ/flag shaping.
+  Dead end for site use.
+- **[Catrinity](http://catrinity-font.de/)** (OFL, updated to Emoji 17.0 in 2026, with a
+  Flags companion font) looked promising — but measured: it is **COLRv0 color by
+  default** (browsers render its color layers; the mono outlines are only fallback
+  glyphs for COLR-unaware renderers), and coverage is thin: 517/1391 singles, no ☕ ⚙️ 🚀
+  💻, no hand gestures; the chain with Flags reaches 26% RGI. A curiosity, on the bench
+  for honesty.
+
+**The practical fix is composition, not a new font**: a CSS fallback chain
+`font-family: …, "Noto Emoji", "OpenMoji Black"` renders Noto’s clean style wherever
+Noto has a glyph and falls through to OpenMoji Black (never the OS color emoji) for the
+rest. Measured on the bench as a virtual font: **98% RGI ok, 0 tofu, 2.5 MB total** (the
+2% “partial” is Noto rendering some sequences as multiple glyphs, which chaining cannot
+fix — per-cluster fallback only triggers on *missing* glyphs, not on multi-glyph
+renderings). A single merged file (pyftsubset OpenMoji down to Noto’s 74 missing
+sequences, then `pyftmerge`) is the productionized version of the same idea if one file
+is ever preferred.
+
+## Key Insights
+
+1. **There are exactly two serious monochrome contenders, with opposite trade-offs.**
+   *Noto Emoji*: cleanest modern design, variable weight, OFL, the “typographic default”
+   — but its shipping build lags Unicode by ~2 versions and its flags/tones compromise
+   by design. *OpenMoji Black*: hand-drawn personality, 100% current coverage in a 535 KB
+   woff2, CC BY-SA — but thin strokes at small sizes and blank flags.
+   Everything else is either an SVG set, a bitmap trap, retro novelty, or stale.
+2. **Verify the artifact, not the project’s reputation.** The two biggest surprises —
+   Fluent HC being 30 MB of bitmaps and shipping Noto Emoji missing all Emoji 16/17 —
+   contradict what the project pages imply.
+3. **Coverage numbers overstate quality.** “100% RGI” can include blank flags and
+   collapsed skin tones.
+   Shaping-level checks plus rendered proofs are both needed.
+4. **Safari is the constraint that shapes the whole design space**: no COLRv1, no
+   `font-variant-emoji`. Monochrome glyf fonts and COLRv0 are the two formats that are
+   simply safe everywhere.
+5. **The byte-cost objection is dead.** Full monochrome emoji coverage costs half a
+   megabyte (OpenMoji) or a few KB per page (Noto via unicode-range chunks).
+6. **Zero tofu is a one-line CSS fix, not a font-engineering project.** Chaining
+   `"Noto Emoji", "OpenMoji Black"` measures 98% ok / 0 tofu — clean style first,
+   characterful fill for the gaps, and the OS color emoji never leaks through.
+
+## Comparison Matrix
+
+| Criterion | Noto Emoji VF | OpenMoji Black | Fluent HC (font) | Symbola | SVG replacement (Twemoji/Iconify) |
+| --- | --- | --- | --- | --- | --- |
+| Style | Clean, modern, quaint | Hand-drawn, quirky | Bold flat MS | Scholarly dingbat | Whatever set you pick |
+| RGI coverage today | 96% (Emoji 15.1) | 100% (17.0) | 80%, frozen | 32%, frozen | Set-dependent; parser current |
+| CSS color (currentColor) | ✓ | ✓ | ✗ (bitmap) | ✓ | ✓ if inline SVG |
+| Weight control | ✓ (300–700 variable) | ✗ | ✗ | ✗ | ✗ |
+| Works in Safari | ✓ | ✓ | ✓ (as bitmaps) | ✓ | ✓ |
+| Bytes (practical) | ~KBs (chunked) – 2 MB | 535 KB total | 2.5 MB for 137 emoji | 2.9 MB | per-emoji, ~1–3 KB each |
+| License | OFL | CC BY-SA | MIT (unofficial) | personal-only | CC BY / MIT |
+| Maintenance risk | Low (Google) | Low (HfG, active) | Medium (fan project) | Dead | Low |
+
+## Options Considered
+
+### Option A: Noto Emoji Variable in the site font stack (primary recommendation)
+
+**Description:** Add Noto Emoji (self-hosted subset, Fontsource, or Google Fonts chunked
+CSS) after the text fonts in the body stack; emoji fall through to it.
+Tune `wght` (~500) to match text color weight.
+
+**Pros:**
+
+- Cleanest design fit for a typographic site; weight + color follow text
+- OFL; trivially reversible; tiny page cost with chunked/subset delivery
+
+**Cons:**
+
+- Currently missing Emoji 16/17 (new emoji show as platform color fallback or tofu
+  depending on stack order)
+- Flags/tones compromises; “quaint blob” style is a deliberate aesthetic choice
+
+### Option B: OpenMoji Black as the characterful alternative
+
+**Description:** Same mechanism, OpenMoji Black woff2 (535 KB, full coverage).
+
+**Pros:**
+
+- 100% current coverage; real personality (fits an idiosyncratic personal site)
+- One small file; color-inheritable
+
+**Cons:**
+
+- Thin hairline strokes read weak at body-text sizes (test at 1em!)
+- Blank country flags; CC BY-SA attribution + share-alike; no weight axis
+
+### Option C: SVG replacement pipeline
+
+**Description:** Keep Unicode in source; a build-time transform (host preprocessor in
+the kpress dialect sense) replaces emoji with inline SVGs from a chosen set at `1em`.
+
+**Pros:**
+
+- Pixel-identical everywhere, forever; any art set; can mix sets
+- No font loading at all; monochrome sets inherit `currentColor` when inlined
+
+**Cons:**
+
+- Real machinery (RGI-aware parser, e.g. twemoji’s); affects copy/HTML size
+- Per-emoji `<svg>` noise in markup; overkill until a concrete rendering problem appears
+
+### Option D: Color emoji webfont (rejected for the stated goal)
+
+Monochrome is the goal; but if a consistent *color* set were ever wanted, the safe
+choice is a COLRv0 font (Twemoji Mozilla or OpenMoji Color — both verified working,
+Safari included), **not** Google-Fonts-served Noto Color Emoji (COLRv1, no Safari).
+
+### Eliminated Options
+
+- **Fluent Emoji High Contrast webfont:** 30 MB CBDT bitmaps, no recoloring — defeats
+  the purpose. Use its SVGs via Iconify for hand-picked spots instead.
+- **Symbola:** personal-use-only license, no sequence shaping, frozen coverage.
+  Aesthetic reference only.
+- **EmojiOne Monotone:** no font exists; 2016-era coverage; SVG-only via Iconify.
+- **Unifont / SerenityOS:** deliberate retro looks, big gaps (even with the BMP+Upper
+  pairing); and SerenityOS is color anyway.
+  Keep for themed moments, not site-wide.
+- **Catrinity (+ Flags):** OFL and Emoji 17-aware, but color-by-default (COLRv0) and
+  only ~37% of singles; the mono outlines inside are unreachable in browsers without
+  stripping the COLR/CPAL tables — and coverage still disqualifies it.
+- **Blobmoji / FxEmoji:** archival color sets, out of scope for monochrome.
+- **A house-drawn set:** unjustified effort versus adopting + optionally patching
+  OpenMoji/Noto sources with nanoemoji later.
+
+## Recommendations
+
+1. **Prototype Option A (Noto Emoji VF) on the site**, wired through the kpress
+   design-system seams (a CSS font-stack variable — same channel as other font
+   customization, per the [using-kpress skill][]; content markup stays untouched).
+   Try `wght` 500–600 so emoji match text color.
+   Chain OpenMoji Black after it (`…, "Noto Emoji", "OpenMoji Black"`) so Noto’s Unicode
+   16/17 gaps fall through to a monochrome glyph instead of the OS color emoji
+   (measured: 0 tofu for the pair).
+   Use the **UVS-patched Noto build** (`fonts/NotoEmoji-VF-uvs.ttf`, regenerable via
+   `check_fonts.py`) plus `font-variant-emoji: text` — both are needed to stop Chrome
+   substituting its color font for ❤️-style VS16 sequences (see the VS16 finding).
+2. **A/B it against Option B (OpenMoji Black)** on the specimen bench and on a real page
+   — the choice between them is taste (clean vs.
+   characterful), not engineering.
+3. If adopted: self-host a **subset** (Noto: pyftsubset with `--layout-features='*'`,
+   181 KB for ~137 emoji; regenerate when content adds emoji) or ship OpenMoji whole
+   (535 KB); don’t take a runtime Google Fonts dependency.
+4. Keep `explorations/emoji-fonts/` as the living bench; re-run `fetch_fonts.sh` +
+   `check_fonts.py` when Google ships an Emoji 17-complete Noto Emoji build (worth
+   checking quarterly — it unblocks the main con of Option A).
+5. Don’t build the SVG-replacement pipeline (Option C) now; revisit only if a concrete
+   cross-platform-fidelity need appears (e.g. OG images, PDFs).
+
+## Next Steps
+
+- [ ] Visual review of the specimen bench (`explorations/emoji-fonts/serve.sh`) — pick
+  the lane and font.
+- [ ] Decide commit policy for the ~37 MB `fonts/` directory (commit for reproducibility
+  vs. rely on `fetch_fonts.sh`).
+- [ ] If adopting: wire the chosen font into the kpress font-stack variables; add an
+  attribution line to site credits if OpenMoji.
+- [ ] Check Safari’s VS16 behavior on the bench’s VS16 section (the one known per-engine
+  divergence).
+- [ ] Re-check Noto Emoji build freshness (Emoji 16/17) before committing to Option A.
+
+## Methodology
+
+- Integrated and fact-checked prior deep-research notes (ChatGPT, 2026-07). Verified via
+  primary sources: Google Fonts / Fontsource / google-fonts repo, hfg-gmuend/openmoji
+  release 17.0.0 and font README, tetunori/fluent-emoji-webfont, mozilla/twemoji-colr
+  v0.7.0, linusg/serenityos-emoji-font, unifoundry, Iconify collections API, MDN/caniuse
+  for `font-variant-emoji` and COLRv1, Unicode blog for Emoji 17.0 (released 2025-09-09;
+  3,953 RGI emoji total).
+- Empirical: `fetch_fonts.sh` downloaded 9 fonts from upstream; `check_fonts.py` shaped
+  all 3,944 fully-qualified sequences from `emoji-test.txt` v17.0 through each font with
+  uharfbuzz, inspected tables/fsType/axes with fontTools, and built subset demos;
+  `hb-view` rendered PNG proofs of ZWJ/flag/tone sequences (inspected).
+- Known limits: shaping-based coverage approximates but does not equal per-browser
+  rendering (hence the specimen page); font builds on CDNs update over time — numbers
+  are as-of 2026-07-07; Safari behavior claims are from documentation, not device-tested
+  here.
+
+## References
+
+Standards and platform support:
+
+- [UTS #51: Unicode Emoji][uts #51] — the spec (RGI, presentation, ZWJ)
+- [Unicode blog: Emoji 17.0](http://blog.unicode.org/2025/07/say-hello-to-new-emoji-coming-in.html)
+  and [Emojipedia: Unicode 17.0](https://blog.emojipedia.org/whats-new-in-unicode-17-0/)
+- [MDN: font-variant-emoji](https://developer.mozilla.org/en-US/docs/Web/CSS/font-variant-emoji)
+  / [caniuse](https://caniuse.com/mdn-css_properties_font-variant-emoji)
+- [caniuse: COLRv1](https://caniuse.com/colr-v1) /
+  [WebKit standards-position #415](https://github.com/WebKit/standards-positions/issues/415)
+- [FontLab: Color fonts in 2026](https://blog.fontlab.com/2026/05/03/color-fonts-in-2026/)
+- [CSS Fonts Level 4](https://www.w3.org/TR/css-fonts-4/)
+
+Fonts and sets:
+
+- [Noto Emoji on Google Fonts](https://fonts.google.com/noto/specimen/Noto+Emoji) /
+  [googlefonts/noto-emoji][] /
+  [google/fonts VF ttf](https://github.com/google/fonts/tree/main/ofl/notoemoji) /
+  [Fontsource](https://fontsource.org/fonts/noto-emoji/install) /
+  [Google announcement](https://developers.googleblog.com/what-is-black-and-white-and-read-all-over/)
+  / [Emojipedia on Noto mono limitations](https://emojipedia.org/noto-emoji)
+- [hfg-gmuend/openmoji](https://github.com/hfg-gmuend/openmoji) (release 17.0.0;
+  [font README](https://github.com/hfg-gmuend/openmoji/blob/master/font/README.md))
+- [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji) /
+  [tetunori/fluent-emoji-webfont](https://github.com/tetunori/fluent-emoji-webfont)
+  (unofficial)
+- [jdecked/twemoji][] (parser) /
+  [mozilla/twemoji-colr](https://github.com/mozilla/twemoji-colr) (COLRv0 font)
+- [Iconify emoji collections](https://icon-sets.iconify.design/) (incl.
+  [emojione-monotone](https://icon-sets.iconify.design/emojione-monotone/)) /
+  [EmojiTwo](https://emojitwo.github.io/)
+- [Symbola (fontlibrary mirror)](https://fontlibrary.org/en/font/symbola) /
+  [license-change note](http://xahlee.info/comp/symbola_font_no_longer_free.html)
+- [GNU Unifont](https://unifoundry.com/unifont/) / [linusg/serenityos-emoji-font][] /
+  [emoji.serenityos.org](https://emoji.serenityos.org/)
+- [C1710/blobmoji](https://github.com/c1710/blobmoji) /
+  [mozilla/fxemoji](https://github.com/mozilla/fxemoji) (archival)
+
+Local artifacts:
+
+- [Specimen bench README](../../../explorations/emoji-fonts/README.md) —
+  fetch/check/serve scripts, coverage data, rendered proofs
+
+[googlefonts/noto-emoji]: https://github.com/googlefonts/noto-emoji
+[uts #51]: https://unicode.org/reports/tr51/
+[jdecked/twemoji]: https://github.com/jdecked/twemoji
+[linusg/serenityos-emoji-font]: https://github.com/linusg/serenityos-emoji-font
+[using-kpress skill]: ../../../.claude/skills/using-kpress/SKILL.md
+
+<!-- This document follows common-doc-guidelines.md.
+See github.com/jlevy/practical-prose and review guidelines before editing.
+-->

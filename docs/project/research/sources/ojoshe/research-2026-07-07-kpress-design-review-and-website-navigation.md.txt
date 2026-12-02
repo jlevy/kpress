@@ -1,0 +1,385 @@
+---
+title: kpress + ojoshe Design Review and the Website-Navigation Architecture
+description: Multi-agent senior design review of kpress and its use in ojoshe, plus the synthesized architecture for multi-page sites, landing-page galleries, document previews, and plugin composition.
+author: Claude under Levy
+date: 2026-07-07
+---
+# kpress + ojoshe Design Review and the Website-Navigation Architecture
+
+**Status:** Review findings and recommended architecture (pre-spec).
+Nothing here is implemented yet.
+
+**Method:** Two multi-agent review passes (70 agents total).
+Pass 1: 5 subsystem mappers, 6 design reviewers, adversarial verification of all 45
+significant findings (32 confirmed, 13 partially confirmed, 0 refuted), 3 independent
+multi-page design proposals judged from 3 lenses, plus a prior-art survey (Astro,
+Eleventy, Hugo, Jekyll, Docusaurus, mkdocs-material, Starlight, Next/Nuxt).
+Pass 2: 2 runtime fact-finders, 3 component/plugin design proposals (iframe-first,
+hydrate-first, plugin-lifecycle), 2 judges.
+All file:line evidence was independently re-verified by skeptic agents before inclusion.
+
+**Standing constraint adopted throughout:** brand-new site, brand-new library, no legacy
+constraints; kpress and ojoshe change together; hard cuts, no shims.
+
+## Part I — Review verdict
+
+The architecture is fundamentally sound.
+The six principles are the right ones, the three-shapes guardrail (published data /
+registry / ordered stages) is genuinely discriminating, and the dialect model was
+*empirically verified* to carry layout components: nested `<x-cards>`/`<x-card>` tags
+parse with inner Markdown re-parsing, inner `<a href>`/`<img src>` survive sanitization,
+and devices work inside them.
+The problems cluster into five themes, in descending severity.
+
+### Theme 1: the missing page/site layer (root cause of most consumer pain)
+
+The publisher’s only unit of variation is the whole site: every chrome and format knob
+(title, header_html, show_doc_header, palette, toc, widgets) is global on
+`KPressConfig`/`FormatConfig` and broadcast identically to every route, while the
+publisher is already per-document for title, routes, and social meta.
+The actual per-page deltas ojoshe needs are minuscule (title, header variant,
+show_doc_header). This one gap forces the one-build-per-page pattern, which structurally
+produces everything else:
+
+- Four duplicated 452K `_kpress/` asset trees; sub-pages resolve against the *home
+  build’s* tree by accident (asset URL prefix is decoupled from emission location — a
+  version skew would silently strip CSS/JS from every sub-page).
+- Per-subdir `sitemap.xml`/`robots.txt`; the deployed root sitemap lists only `/` and
+  uses relative `<loc>` (spec-invalid: no `base_url` is ever set, and kpress accepts
+  that silently).
+- Temp-dir staging with `json.dumps` frontmatter splicing — which corrupts any source
+  that ever grows its own frontmatter (empirically reproduced), and which kpress’s own
+  single-doc example canonizes as doctrine.
+- No cross-page anything: relative `.md` links publish verbatim (15+ live 404 hrefs on
+  /pprose/), no link check exists, and no queryable page metadata survives the build
+  (title/description/image are read and discarded; the manifest records only
+  route→file).
+- Dead config: `KPressConfig.title` and `FormatConfig.theme` parse, validate, and do
+  nothing.
+- Mount magic: source order decides mount points; an unmatched source silently falls
+  back to `roots[0]` (misroute, not error); default exclude globs don’t recurse
+  (`Path.match('public/**')` misses nested files — `.kpress/exports/` leaks into
+  discovery, reproduced end to end).
+
+### Theme 2: contract fiction (doc-vs-code drift that has crossed into false guarantees)
+
+- **The templates contract is fiction.** 8 of 9 pinned Jinja templates are dead (only
+  `page.html.jinja` is ever rendered); the TOC, doc header, frontmatter block, fragment
+  article, social meta, and widget mounts are f-strings in `render.py` — while the
+  design doc claims “HTML is never assembled with Python f-strings” and asserts a test
+  discipline that does not exist.
+  The page-template pin itself is missing 7 required variables.
+- **The retired `--kpress-host-*` color seam is documented in four sections.** Hosts
+  following the doc set variables that silently do nothing; `contract.py` documents the
+  retirement.
+- **`sealed` silently means `hashed`;** the `strict` axis is fictional; the doc gives
+  three contradictory asset-mode lists; document-local asset handling has two
+  incompatible descriptions, neither matching the code; “page IDs” are a phantom
+  feature.
+- **The Public API section is wrong in both directions:** the target imports contradict
+  a pinned test, and “current API” omits the entire shipped publish/workflow surface
+  ojoshe uses in production.
+- CLI doc: three nonexistent commands, four nonexistent global flags; five real flags
+  parse and silently no-op.
+  Host Integration documents the wrong theme localStorage key.
+
+### Theme 3: fail-quiet, on both sides
+
+ojoshe’s deploy pipeline inverts fail-loud end to end: a dead `ImportError` fallback,
+bool-return warnings, unconditional `exit 0`, and a CI comment celebrating that deploys
+never hard-fail — so a missing submodule ships a silent partial deploy.
+kpress contributes: unitemized sanitizer stripping (an author’s `<x-card href=…>` loses
+`href` with only a generic diagnostic — a working-looking page with dead cards), the
+CommonMark type-7 blank-line trap silently emitting raw text, typo’d `kind` values
+rendering unstyled, and silently inert config keys.
+
+### Theme 4: front-end seams
+
+- **Token scoping is a half-measure:** color tokens reach `:root` but foundations
+  (measure, radii, motion, insets, card chrome) don’t, so host `:root` overrides can’t
+  reference them — kpress’s own comments instruct hosts to hardcode the 24rem
+  half-measure, and ojoshe mirrors ~33 lines of internal grid math as literals.
+- Every chrome token a card would compose (`--kpress-radius-*`, `--kpress-transition-*`,
+  `--kpress-card-border/shadow`, `--kpress-page-margin-*`) is off-contract; ojoshe
+  already consumes three of them unpinned.
+- No width/breakout primitive outside the 48rem measure; the table full-bleed is a
+  `100vw` hack each responsive band must manually neutralize.
+- No host asset channel: `head_extra_html` strings are the only programmatic delivery,
+  so ~22KB of host+device CSS is inlined into every page head, uncached.
+- `host.js` breaks the dogfood rule (self-initializes at import, discards its teardown
+  controller, registered nowhere, pinned nowhere); `print.js` is dead; behaviors have no
+  off-switch; palette presets are a hand-maintained 5-selector recipe whose failure mode
+  is silent dark-mode leakage.
+
+### Theme 5: dialect and plugins
+
+- `k-block` squats kpress’s reserved prefix while kpress knows nothing about it (prefix
+  limbo; the doc contradicts itself about the same plugin).
+- The `hidden`/`incomplete` devices implement an *inclusion decision* in CSS:
+  unpublished content ships in production HTML, visible to view-source and indexing.
+  Inclusion semantics must live in the text half.
+- Layout components need two enablers: a TOC/page-model subtree opt-out (card headings
+  verifiably pollute the TOC) and the documented clickable-card idiom (inner anchor +
+  stretched-link overlay, since `href` on custom tags is correctly forbidden forever).
+- No composition contract for multiple preprocessors; plugin diagnostics dead-end in
+  build logs; the page-model `data` sidecar key is planned-not-shipped; plugin CSS is a
+  second-class inline blob.
+
+## Part II — The framing, made concrete
+
+> kpress is not a headless CMS. It is a **batteries-included toolkit for modern
+> documents embedded in websites and apps**: it owns document management and rendering,
+> and prescribes nothing else.
+
+The prior-art survey converged on where that sits: **one notch above a per-doc renderer,
+two notches below an SSG** — “Eleventy’s data model without Eleventy’s template engine
+or cascade, delivered as a typed Python library.”
+Every successful tool converged on the same durable idea: *the publisher extracts typed,
+queryable metadata; the host queries it and owns presentation* (Astro collections, Hugo
+`.Site.Pages`, Docusaurus pulling card data from target-page frontmatter).
+The anti-lessons are equally clear: no implicit resolution orders (Hugo template lookup,
+Eleventy data cascade), no nav trees in library config, no components-in-Markdown (MDX),
+no config grab-bags, no framework-satellite pipelines.
+
+**In kpress, permanently:** rendering; multi-doc discovery, routing, and per-page config
+resolution; metadata extraction exposed as data; optional truthful site files; asset
+pipeline. **Out, permanently:** navigation trees and chrome content, card/gallery HTML,
+taxonomies, filtering/query languages, routing/history, deployment composition,
+client-side Markdown rendering.
+
+## Part III — The site architecture (synthesized from the judged proposals)
+
+Three proposals (minimal-host, site-native, published-data) were judged from maintainer,
+adopter, and evolution lenses.
+Each lens picked a different winner, but the three synthesis recommendations converge
+almost exactly on one composite:
+
+1. **One `build_site` call per site.** Per-page variation rides a reserved, whitelisted
+   **`kpress:` metadata namespace** in frontmatter/sidematter
+   (`kpress: {chrome: back, show_doc_header: false, toc: off}`), membership-validated
+   fail-loud. A whitelisted namespace is the anti-grab-bag shape for every future
+   reserved key.
+2. **Chrome registry.** Named header/footer variants as plain HTML *files* registered in
+   config (`headers={"site": …, "back": …}`, `default_header="site"`); pages select by
+   name via `kpress: {chrome: …}`. Unknown name = build error.
+   No HTML in Python, no template mini-language (rejected: highest lock-in item in the
+   pool; plain files first).
+3. **The collection model — the load-bearing new primitive.** Every build emits
+   `_kpress/collection.json` and returns `BuildReport.collection`: schema-versioned,
+   keys pinned as `PUBLIC_COLLECTION_KEYS` (same discipline as
+   `PUBLIC_PAGE_MODEL_KEYS`); per page
+   `{route, url, title, description, image, kind, date, external, meta}`. Plus
+   **`plan_site(config)`** — discovery + metadata + routes with no rendering — so a host
+   can template its landing page from the same plan the build then uses (no
+   chicken-and-egg, no parallel host-side metadata pipeline to drift).
+   Precise image rule: a relative frontmatter `image` resolves against the doc dir, is
+   copied as a referenced asset even if unreferenced in the body, and is published
+   route-absolute; og:image uses the same resolved value.
+4. **`external_pages` as declared data.** Non-kpress mounts (planetaire) contribute
+   YAML-declared entries (`route`, card keys, `external: true`) to the collection, the
+   sitemap, and collision checks — kpress never copies or inspects the foreign tree.
+   (Rejected: ExternalMount tree-copying — deployment composition is the host’s.)
+5. **Host asset channel.** `KPressConfig.stylesheets/scripts`: real linked files
+   participating in the asset pipeline (hashing, manifest, one cached fetch site-wide).
+   Kills the 22KB-inline-CSS pattern; this is also the plugin CSS/JS delivery path.
+6. **Explicit mounts.** `SourceConfig.mount` + `index`; unmatched source root = hard
+   error (kills the `roots[0]` misroute).
+   Gitignore-correct `**` exclude matching.
+7. **Truthful site identity.** `site_files: bool` — `True` requires an absolute
+   `base_url` or the build fails; sitemap/robots are emitted absolute or not at all.
+   Canonical, `og:url`, and `og:site_name` computed per page from `base_url + route` and
+   `KPressConfig.title` (which stops being dead code).
+8. **Deferred/refused:** `DocumentEntry` in-memory input (files stay the sole input
+   contract until a real app-embedding consumer forces the question; the supported
+   programmatic path is *staging a real, inspectable directory* with frontmatter written
+   via `frontmatter_format` merge — which also kills the splice bug); per-page
+   palette/prose_font; cross-page `.md`→route link rewriting (real document-layer work,
+   but a separate track from landing pages).
+
+**ojoshe under this design:** `build.py` collapses from ~500 lines to ~120. Host-owned
+page descriptors (`src/pages/*.yml` or `projects.yml`) carry composition and card
+overrides; welcome text is authored Markdown; `home.md.jinja` loops `plan_site().pages`
+into card markup (inner anchor + CSS stretched link, `:hover` lift,
+`prefers-reduced-motion` guard — zero JS); chrome variants live in
+`src/templates/chrome/*.html`; the ImportError fallback, placeholder home, bool returns,
+and `exit 0` are deleted; planetaire is mounted post-build with a collision check
+against `report.routes` and appears in the collection via its declared descriptor.
+
+## Part IV — Website navigation: galleries, previews, and plugins-everywhere
+
+The second pass designed the Notion-style ask: a gallery of boxes
+(title/image/description, multiple layouts, client-side filtering), click-for-preview
+popover, navigate-in, with kpress rendering (including devices) working *inside* host
+components, and plugins working everywhere.
+Verified runtime facts constrain the design: behaviors bind against a hardcoded
+`document` with a single-slot disposer map; KaTeX init is a one-shot non-module IIFE
+with per-page lazy assets; every fragment inlines its own icon sprite (duplicate-id
+hazard); footnote ids are unnamespaced; tooltips position via a
+`[data-kpress-viewport]`/`.kpress-frame` contract; overlay.js has complete
+dismiss/backdrop primitives but is unpinned and has no focus trap.
+
+The recommendation is **layered** — the two judges split on lead order but their grafts
+compose into one sequence:
+
+**Layer 0 — dogfood repairs (unconditional, small):** convert `host.js` to a registered,
+configurable, disposable `"host"` behavior and pin it; pin `overlay.js` in
+`PUBLIC_JS_EXPORTS`; add the `data-kpress-toc-exclude` subtree opt-out (honored by TOC
+extraction and the page model); add a focus-trap/restore primitive to overlay.js.
+That last item is the hole *every* proposal missed and both judges flagged: a modal
+preview needs `role="dialog"`, `aria-modal`, inert background, focus hand-off and
+return-on-dismiss — otherwise the shipped example teaches an inaccessible pattern.
+
+**Layer 1 — build-time components (covers the gallery entirely; no new runtime
+machinery).** The landing/gallery page is a normal document in the one site build: Jinja
+over the collection emits dialect markup whose card bodies are ordinary document content
+— so Markdown, devices, math, and footnotes inside cards work *by construction*, because
+they go through the one pipeline.
+Layouts are host CSS keyed off a `layout` attribute; filtering is ~30 lines of host JS
+toggling `hidden` on `data-tags`; hover is pure CSS. This is the “components are easy to
+build from kpress primitives” claim discharged at build time.
+
+**Layer 2 — embed pages (previews that work immediately, and the permanent cross-origin
+answer).** `KPressConfig.embed_pages: bool` renders a second, chrome-suppressed variant
+of every route to `<route>/embed.html` — same `render_page`, a second `RenderOptions`
+(`header_html=""`, `widgets={}`, `include_toc=False` — all existing options that
+`build_site` merely never passes per-route today).
+`collection.json` gains `embed_url` (null for `external: true` entries — **external ⇒ no
+preview, navigate only**, stated in the schema).
+A new pinned parent-side codec `js/embed.js`
+(`bindKpressFrame(iframe, handlers) → disposer`) completes the protocol kpress already
+ships one end of. Theme sync rides a native `storage`-event listener in the theme
+behavior. The preview popover is then an iframe in a host panel with overlay dismiss +
+focus trap, prefetched on pointerenter, falling back to navigation on fetch failure.
+Every hazard class (sprite ids, footnote collisions, lazy KaTeX, tooltip pinning, theme
+flash) is *dissolved by construction* — each preview is a self-booting document.
+**Layer 3 — fragments + `kpress.apply(root)` (the activation primitive; the durable
+“embedded in apps” answer).** When same-document injection is wanted (richer preview UX,
+host CSS control over preview internals, 3–30KB gz payloads instead of full-page boots,
+and next year’s SPA embedding):
+- `publish.fragments: bool` emits per-route `_kpress/fragments/<route>/fragment.html` +
+  `fragment.json`
+  (`{schema, route, title, description, toc, has_math, assets, profile, diagnostics}`,
+  pinned as `PUBLIC_FRAGMENT_KEYS`). The fragment is already computed as `render_page`’s
+  first intermediate — zero extra render cost.
+  Capture rules: after the hashed-URL rewrite, before whole-page transforms.
+  The artifact must be **chrome-stripped** (no TOC toggle/backdrop markup, no doc header
+  — the second hole both judges found: today’s fragment carries the full TOC drawer,
+  which an injected preview would render and bind).
+  Ship with three identity fixes: external-file `<use>` sprite refs instead of
+  per-fragment inline sprites; route-namespaced footnote ids (`#fn-<ns>-<label>`);
+  route-absolutized media refs.
+- `kpress.apply(root) → {dispose}`: runs every registered behavior’s `bind(root)`
+  (one-line runtime fix — the typedef already allows it and all shipped behaviors accept
+  a root); **additive, never destructive** (per-(id, root) disposer bookkeeping
+  replacing the single-slot map, with WeakMap-or-stated-leak-contract storage);
+  `scope: "subtree" | "page"` on registration (`theme`/`host` are page-scoped); widget
+  auto-mount under root; documented idempotence contract (all shipped behaviors already
+  carry bound-markers).
+  The DOMContentLoaded boot pass becomes literally `apply(document)` — dogfood.
+- `kpress.assets.ensure(refs) → Promise`: idempotently appends missing `<link>`/script
+  tags — this is how a math-bearing fragment injected into a no-math page gets KaTeX.
+  Math becomes a registered `"math"` behavior with exported `enhanceMath(root)` (it is
+  currently a private one-shot IIFE).
+- The **container contract** documented: an injected region needs `.kpress-frame` +
+  `[data-kpress-viewport]` wrappers or floating UI window-pins.
+
+Sequencing judgment: Layers 0–2 ship first (small, honest, previews work); Layer 3’s
+semantics are written into kpress-design.md *now* as the designed escalation path, and
+built when ojoshe’s preview UX or a real embedding consumer demands injection.
+Embed pages remain the cross-origin answer forever; fragments+apply become the
+same-origin/SPA answer.
+They compose.
+
+### Plugin model v2 — “plugins work everywhere” as a theorem
+
+Today the devices plugin is scattered across five seams in `build.py` (hand-run
+preprocessor, `extra_tags`, `extra_attributes`, CSS string-wrapped into
+`head_extra_html`, diagnostics dead-ending in logs).
+One declaration replaces all five:
+
+```python
+@dataclass(frozen=True)
+class PluginConfig:
+    name: str                    # unique; diagnostics + data namespace
+    preprocess: Callable[[str, PreprocessContext], PreprocessResult] | None = None
+    stylesheets: tuple[Path, ...] = ()   # ride the host asset channel
+    scripts: tuple[Path, ...] = ()       # ESM; register behaviors at import
+    tags: tuple[str, ...] = ()           # unioned into extra_tags, collision-checked
+    attributes: tuple[str, ...] = ()     # unioned into extra_attributes
+```
+
+With the composition contract (taken wholesale from the plugin-lifecycle proposal — both
+judges endorsed it): declaration order is the ordered stage list (mirroring
+`BuildExtensions.pipeline` — no priorities, no dependency solver); **idempotence**
+required (`p(p(x)) == p(x)`, checked by a `--strict-plugins` run-twice diff);
+**byte-identity outside claimed spans**; **dialect closure** (emitted tags must be the
+plugin’s declared tags — the sanitizer already enforces the union, now with per-plugin
+attribution); `PluginDiagnostic` merging into the page diagnostics channel with
+`severity="error"` failing the build; `PreprocessResult.data` shipping the planned
+page-model **`data`** key (`data.<plugin-name>`, schema-with-the-code).
+Dropped: `plugins.json` manifest and declared-behaviors metadata (no consumer exists;
+one real plugin is not enough to pin them permanently).
+
+Why “everywhere” now falls out, precisely: **(a)** static pages — preprocess runs before
+parse, CSS/JS ride linked assets; **(b)** build-time host components — card bodies are
+document content in the same build, so the text-level preprocess is transparent to them
+by construction; **(c)** client-injected fragments and embed pages — the artifact is
+captured *downstream* of preprocessing, so the plugin’s build half is baked into the
+HTML; the front-end half is site-wide linked assets plus registered behaviors, activated
+by the iframe’s own boot (Layer 2) or `apply(root)` (Layer 3). The only content that
+could ever bypass the build half is Markdown synthesized in the browser — and kpress
+refuses a client-side Markdown path categorically (principle 6: the plugin contract is
+text and files at build time, never a browser AST).
+
+Devices cleanup alongside the migration: resolve the `k-block` prefix limbo (preferred:
+upstream the generic device vocabulary as an optional kpress battery, ojoshe keeping
+only the emoji surface syntax; otherwise rename to `x-device`), and move
+`hidden`/`incomplete` semantics into the preprocessor (delete blocks at publish; a
+preview flag may retain them) — inclusion decisions may never live in CSS.
+
+### The shipped example: `examples/site-navigation/`
+
+This becomes a named kpress design use case beside single-doc/static-site/wrapped-site:
+~6 content docs (one with math, one with devices, one long), a Jinja gallery template
+over `plan_site`, `gallery.css` (three layouts, stretched-link cards, panel+backdrop),
+and `gallery.js` (~130–160 lines total: filter ~30, preview ~90–120, navigate ~10)
+importing only pinned exports.
+It exercises the collection, external_pages, chrome variants, embed pages, the plugin
+struct, and the embed protocol at once — the dogfood proof that the whole architecture
+composes, and the falsifiable form of the claim “components are easy to build from
+kpress primitives.”
+
+## Part V — Suggested sequencing
+
+- **Slice A — truth and safety (no design dependencies):** doc hard-cuts (templates
+  story: move markup into templates or delete the dead ones; `sealed`/`strict`; Public
+  API section; CLI list; retired `--kpress-host-*` color passages; storage key), delete
+  ojoshe’s fail-quiet machinery, fix the `**` exclude bug and the `roots[0]` fallback,
+  itemize sanitizer diagnostics.
+- **Slice B — the site layer (kpress):** `kpress:` namespace + chrome registry +
+  collection.json/`plan_site` + mounts + `site_files`/identity + stylesheets/scripts
+  channel.
+- **Slice C — ojoshe rebuilt:** one build, landing page + cards over the collection,
+  page descriptors, planetaire as external_pages, chrome files, fail-loud deploy.
+- **Slice D — navigation components:** Layer 0 repairs + `embed_pages` + the preview
+  popover + the site-navigation example; token-scoping fix (`:root`), chrome-token
+  contract promotion, and the breakout primitive ride along here.
+- **Slice E — activation + plugins:** fragments + `apply`/`ensure`/math behavior;
+  `PluginConfig` + devices migration + `data` key; `k-block` resolution and
+  hidden/incomplete semantics fix.
+
+Cross-page link resolution (`.md`→route rewriting + site link check) is real, confirmed,
+document-layer work — tracked as its own follow-on track, deliberately not coupled to
+any slice above.
+
+## Appendix: where the full material lives
+
+Full finding texts (with verified evidence), the three site proposals, the three
+component proposals, judge scorecards, and the prior-art survey are in the session
+workflow outputs (runs `wf_d39831b3-820` and `wf_48ce84b6-743`). This document is the
+synthesis; findings above state corrected claims as verified, not the original reviewer
+drafts.
+
+<!-- This document follows common-doc-guidelines.md.
+See github.com/jlevy/practical-prose and review guidelines before editing.
+-->
