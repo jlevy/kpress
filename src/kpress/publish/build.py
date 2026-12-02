@@ -572,6 +572,7 @@ def build_site(
                 widgets=config.format.widgets,
                 extra_tags=config.format.extra_tags,
                 extra_attributes=config.format.extra_attributes,
+                modules=config.format.modules,
                 transform_tree=extensions.transform_tree if extensions else None,
                 head_extra_html=config.head_extra_html,
                 header_html=config.header_html,

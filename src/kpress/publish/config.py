@@ -24,6 +24,7 @@ from kpress.format.model import (
     TocRail,
     parse_widgets,
 )
+from kpress.format.modules import RenderModule, modules_from_config
 from kpress.format.sanitize import (
     EXTRA_TAG_NAME_RE,
     FORBIDDEN_EXTRA_ATTRIBUTES,
@@ -110,6 +111,10 @@ class FormatConfig:
     # the widget's config dict (which implies on). KPress never interprets the
     # config (schema-with-the-code rule).
     widgets: dict[str, Any] = field(default_factory=dict)
+    # Opt-in alpha render modules (YAML: format.modules), built through each module's
+    # own factory (kpress.format.modules.modules_from_config). Threaded into
+    # RenderOptions.modules. Empty by default: output unchanged.
+    modules: tuple[RenderModule, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -455,6 +460,7 @@ _KNOWN_FORMAT_KEYS = frozenset(
         "table_wide_min_row_chars",
         "widgets",
         "html",
+        "modules",
     }
 )
 _KNOWN_FORMAT_HTML_KEYS = frozenset({"extra_tags", "extra_attributes"})
@@ -710,6 +716,7 @@ def load_config(path: Path | str = "kpress.yml") -> KPressConfig:
             widgets=parse_widgets(fmt.get("widgets")),
             extra_tags=_validated_extra_tags(fmt_html.get("extra_tags")),
             extra_attributes=_validated_extra_attributes(fmt_html.get("extra_attributes")),
+            modules=modules_from_config(fmt.get("modules"), base_dir=config_dir),
         ),
         publish=PublishConfig(
             output_dir=str(publish.get("output_dir", "public")),

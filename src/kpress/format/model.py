@@ -12,6 +12,7 @@ from kpress.models import PrintProfile, ThemeMode
 
 if TYPE_CHECKING:
     from kpress.format.assets import AssetManifest
+    from kpress.format.modules import ModuleUsage, RenderModule
 
 DocumentProfile = PrintProfile
 # Trust modes: do we trust the person who wrote the content? See "The Document
@@ -329,6 +330,10 @@ class RenderOptions:
     # transform-tree test for the pattern). Threaded from
     # BuildExtensions.transform_tree by the publisher.
     transform_tree: Callable[[DocumentTree], DocumentTree] | None = None
+    # Opt-in alpha modules (see kpress.format.modules and docs/modules/): each one adds
+    # its own syntax, markup, and page-scoped assets, and only a document that uses it
+    # changes. Empty by default, which renders exactly as KPress did without modules.
+    modules: tuple[RenderModule, ...] = ()
     # Page chrome slots: opaque site-owned HTML emitted verbatim by render_page
     # (head extra inside <head>; header/footer wrapped in .kpress-site-header /
     # .kpress-site-footer). KPress styles the wrappers but never interprets the
@@ -354,7 +359,9 @@ class RenderOptions:
         """
 
         from kpress.format.assets import mono_weights_rejection
+        from kpress.format.modules import validate_modules
 
+        validate_modules(self.modules)
         rejection = mono_weights_rejection(self.mono_weights, mono_font=self.mono_font)
         if rejection is not None:
             raise KPressInvalidRequestError(rejection)
@@ -431,6 +438,9 @@ class DocumentTree:
     # (see RenderOptions.toc_min_words). Zero for trees built outside the
     # Markdown parser, which is the source profile's raw-source path.
     word_count: int = 0
+    # Usage facts recorded by opt-in modules during this render, keyed by module id
+    # (see kpress.format.modules). Absent ids mean the document did not use the module.
+    module_usage: dict[str, ModuleUsage] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

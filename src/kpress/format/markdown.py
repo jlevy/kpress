@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from html import escape, unescape
 from html.parser import HTMLParser
@@ -33,6 +33,12 @@ from kpress.format.model import (
     MathMode,
     TocEntry,
     TrustMode,
+)
+from kpress.format.modules import (
+    ModuleRenderContext,
+    RenderModule,
+    collected_diagnostics,
+    collected_usage,
 )
 from kpress.format.sanitize import sanitize_generated_svg, sanitize_raw_html
 
@@ -1210,15 +1216,27 @@ def parse_markdown(
     extra_attributes: Iterable[str] | None = None,
     table_wide_min_columns: int = TABLE_WIDE_MIN_COLUMNS,
     table_wide_min_row_chars: int = TABLE_WIDE_MIN_ROW_CHARS,
+    modules: Sequence[RenderModule] = (),
 ) -> DocumentTree:
     """Parse KPress Markdown into stable, KPress-owned HTML.
 
     ``extra_tags`` is the host whitelist of additional pass-through HTML tags, unioned
     with the always-on ``<span>``/``<div>`` defaults and admitted under the sanitized
     trust mode (see ``kpress.format.sanitize.sanitize_raw_html``).
+
+    ``modules`` are opt-in render modules (``kpress.format.modules``). Each registers
+    its syntax on this render's parser and records usage facts that travel on the tree.
     """
 
     md = _markdown_it(trust_mode=trust_mode, diagrams=diagrams, math=math)
+    module_context = ModuleRenderContext(
+        trust_mode=trust_mode,
+        math=math,
+        extra_tags=tuple(extra_tags or ()),
+        extra_attributes=tuple(extra_attributes or ()),
+    )
+    for module in modules:
+        module.configure_markdown(md, module_context)
     env: dict[str, Any] = {}
     tokens = md.parse(markdown, env)
     _mark_standalone_image_figures(tokens)
@@ -1255,6 +1273,11 @@ def parse_markdown(
             )
             for note in footnotes
         ]
+    usage = collected_usage(env)
+    for module in modules:
+        if module.module_id in usage:
+            html = module.finalize_html(html, usage[module.module_id], module_context)
+    diagnostics.extend(collected_diagnostics(env))
     diagnostics.extend(_broken_anchor_diagnostics(html))
 
     toc = _toc_entries(headings)
@@ -1268,4 +1291,5 @@ def parse_markdown(
         diagnostics=diagnostics,
         has_math=bool(env.get("kpress_has_math")),
         word_count=_visible_word_count(html),
+        module_usage=usage,
     )

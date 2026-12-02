@@ -265,6 +265,7 @@ def _render_document(document: DocumentInput, options: RenderOptions) -> tuple[s
             extra_attributes=options.extra_attributes,
             table_wide_min_columns=options.table_wide_min_columns,
             table_wide_min_row_chars=options.table_wide_min_row_chars,
+            modules=options.modules,
         )
     # Build-time tree transform (BuildExtensions.transform_tree): applied after
     # parse_markdown has already computed tree.toc, but before the TOC and page model
@@ -453,6 +454,26 @@ def _render_fragment(
     )
 
 
+def _module_asset_manifest(tree: DocumentTree | None, options: RenderOptions) -> AssetManifest:
+    """The page-scoped assets of every opt-in module this document used.
+
+    Asked only of a module with usage facts on this tree, so a document that does not
+    use a module carries none of its assets under any asset policy but ``none``.
+    """
+
+    manifest = AssetManifest()
+    if tree is None:
+        return manifest
+    for module in options.modules:
+        usage = tree.module_usage.get(module.module_id)
+        if usage is None:
+            continue
+        manifest = manifest.merged(
+            module.asset_manifest(usage, mode=options.asset_mode, prefix=options.asset_url_prefix)
+        )
+    return manifest
+
+
 def _render_asset_manifest(
     *,
     html: str,
@@ -464,16 +485,21 @@ def _render_asset_manifest(
     if options.asset_policy == "none":
         return AssetManifest()
     if options.asset_policy == "all":
-        return package_asset_manifest(
-            mode=options.asset_mode,
-            prefix=options.asset_url_prefix,
-            mono_font=options.mono_font,
-            mono_weights=options.mono_weights,
-        ).merged(
-            katex_asset_manifest(
+        # "all" keeps its complete base closure; module assets stay page-scoped.
+        return (
+            package_asset_manifest(
                 mode=options.asset_mode,
                 prefix=options.asset_url_prefix,
+                mono_font=options.mono_font,
+                mono_weights=options.mono_weights,
             )
+            .merged(
+                katex_asset_manifest(
+                    mode=options.asset_mode,
+                    prefix=options.asset_url_prefix,
+                )
+            )
+            .merged(_module_asset_manifest(tree, options))
         )
     if options.asset_policy != "auto":
         msg = (
@@ -526,7 +552,7 @@ def _render_asset_manifest(
                 prefix=options.asset_url_prefix,
             )
         )
-    return assets
+    return assets.merged(_module_asset_manifest(tree, options))
 
 
 _INLINE_FONT_URL_RE = re.compile(
