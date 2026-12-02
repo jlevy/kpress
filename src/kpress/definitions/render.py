@@ -2,14 +2,17 @@
 
 Syntax, registered only when a host enables the module with a ``DefinitionSet``::
 
-    ::: glossary            every entry, under its group headings
-    :::
+    <k-block kind="glossary">
 
-    ::: glossary graphs     the entries of one group, without a group heading
-    :::
+    </k-block>
 
-    ::: term directed-acyclic-graph
-    :::                     one entry
+    <k-block kind="glossary" group="graphs">
+
+    </k-block>
+
+    <k-block kind="term" ref="directed-acyclic-graph">
+
+    </k-block>
 
     A [DAG](term:directed-acyclic-graph) is ...   a term link
     A [](term:vertex) is ...                       link text from the record
@@ -32,11 +35,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from markdown_it.token import Token
-from mdit_py_plugins.container import container_plugin
 
 from kpress.definitions.check import url_problem
 from kpress.definitions.contract import DEFINITIONS_STYLESHEET, MODULE_ID, PREVIEW_SCRIPT
 from kpress.definitions.records import DefinitionEntry, DefinitionSet
+from kpress.format.kblock import serialize_kblock_attrs
 from kpress.format.markdown import HEADING_ID_META
 from kpress.format.model import Diagnostic
 from kpress.format.modules import (
@@ -143,18 +146,12 @@ class DefinitionsModule:
 
     def configure_markdown(self, md: MarkdownIt, context: ModuleRenderContext) -> None:
         del context
-
-        def unexpanded(
-            _renderer: object, tokens: list[Token], idx: int, _options: object, _env: object
-        ) -> str:
-            # Only reached for a container the expansion rule left in place (a nested
-            # or malformed one); its body still renders, wrapped in nothing.
-            del tokens, idx
-            return ""
-
-        md.use(container_plugin, name="term", render=unexpanded)
-        md.use(container_plugin, name="glossary", render=unexpanded)
-        md.core.ruler.after("block", "kpress_definitions_entries", self._expand_entries(md))
+        md.core.ruler.after(
+            "kpress_kblock_blocks", "kpress_definitions_entries", self._expand_entries(md)
+        )
+        md.core.ruler.after(
+            "kpress_kblock_inline", "kpress_definitions_inline", self._check_inline_entries
+        )
         md.core.ruler.after("inline", "kpress_definitions_links", self._resolve_links(md))
         rules = cast("Any", md.renderer).rules
         rules["kpress_term_open"] = self._render_term_open
@@ -166,7 +163,9 @@ class DefinitionsModule:
         self, tokens: list[Token], idx: int, _options: object, _env: object
     ) -> str:
         entry_id = str(tokens[idx].meta["entry_id"])
-        return f'<section class="kpress-term" data-kpress-term="{escape(entry_id, quote=True)}">\n'
+        attrs = _wrapper_attrs(tokens[idx], "kpress-term")
+        attrs["data-kpress-term"] = entry_id
+        return f"<section{serialize_kblock_attrs(attrs)}>\n"
 
     def _expand_entries(self, md: MarkdownIt) -> Any:
         by_id = self.definitions.by_id()
@@ -175,63 +174,90 @@ class DefinitionsModule:
             if state.env.get(_SNIPPET_ENV_KEY):
                 return
             rendered = cast("list[str]", state.env.setdefault(_RENDERED_ENV_KEY, []))
-            tokens = state.tokens
-            out: list[Token] = []
-            idx = 0
-            while idx < len(tokens):
-                token = tokens[idx]
-                if token.type not in {"container_term_open", "container_glossary_open"}:
-                    out.append(token)
-                    idx += 1
-                    continue
-                close = _matching_close(tokens, idx)
-                body = tokens[idx + 1 : close]
-                argument = token.info.strip().split(None, 1)
-                arg = argument[1].strip() if len(argument) > 1 else ""
-                line = token.map[0] + 1 if token.map else None
-                if token.type == "container_term_open":
-                    entry = by_id.get(arg)
-                    if entry is None:
-                        _diagnose(
-                            state.env,
-                            "unknown_term",
-                            f"`::: term {arg}` names no definition record."
-                            if arg
-                            else "`::: term` needs a definition id.",
-                            line,
-                        )
+
+            def expand(tokens: list[Token]) -> list[Token]:
+                out: list[Token] = []
+                idx = 0
+                while idx < len(tokens):
+                    token = tokens[idx]
+                    kind = str(token.attrGet("kind") or "")
+                    if token.type != "kblock_open" or kind not in {"term", "glossary"}:
+                        out.append(token)
+                        idx += 1
+                        continue
+                    close = _matching_close(tokens, idx)
+                    body = expand(tokens[idx + 1 : close])
+                    line = token.map[0] + 1 if token.map else None
+                    attrs = _definition_attrs(token, kind, state.env, line)
+                    if attrs is None:
                         out.extend(body)
+                    elif kind == "term":
+                        entry_id = str(token.attrGet("ref") or "")
+                        entry = by_id.get(entry_id)
+                        if entry is None:
+                            _diagnose(
+                                state.env,
+                                "unknown_term",
+                                f"Definition block ref={entry_id!r} names no record."
+                                if entry_id
+                                else 'A <k-block kind="term"> needs a definition ref.',
+                                line,
+                            )
+                            out.extend(body)
+                        else:
+                            entry_tokens = self._entry_tokens(md, entry, state.env, line)
+                            entry_tokens[0].attrs.update(attrs)
+                            out.extend(entry_tokens)
+                            out.extend(body)
+                            out.append(Token("kpress_term_close", "section", -1))
+                            rendered.append(entry.id)
+                            module_usage(state.env, MODULE_ID).add("entries", entry.id)
                     else:
-                        out.extend(self._entry_tokens(md, entry, state.env, line))
+                        group = str(token.attrGet("group") or "")
+                        entries, group_headings = self._glossary_selection(group, state.env, line)
+                        opener = Token("kpress_glossary_open", "div", 1)
+                        opener.attrs.update(attrs)
+                        out.append(opener)
                         out.extend(body)
-                        out.append(Token("kpress_term_close", "section", -1))
-                        rendered.append(entry.id)
-                        module_usage(state.env, MODULE_ID).add("entries", entry.id)
-                else:
-                    entries, group_headings = self._glossary_selection(arg, state.env, line)
-                    out.append(Token("kpress_glossary_open", "div", 1))
-                    out.extend(body)
-                    current_group: str | None = None
-                    for entry in entries:
-                        if group_headings and entry.group != current_group:
-                            current_group = entry.group
-                            title = self._group_title(current_group)
-                            if title:
-                                out.extend(
-                                    _parse_snippet(
-                                        md,
-                                        f"{'#' * (self.heading_level - 1)} {_escape_md(title)}",
+                        current_group: str | None = None
+                        for entry in entries:
+                            if group_headings and entry.group != current_group:
+                                current_group = entry.group
+                                title = self._group_title(current_group)
+                                if title:
+                                    out.extend(
+                                        _parse_snippet(
+                                            md,
+                                            f"{'#' * (self.heading_level - 1)} {_escape_md(title)}",
+                                        )
                                     )
-                                )
-                        out.extend(self._entry_tokens(md, entry, state.env, line))
-                        out.append(Token("kpress_term_close", "section", -1))
-                        rendered.append(entry.id)
-                        module_usage(state.env, MODULE_ID).add("entries", entry.id)
-                    out.append(Token("kpress_glossary_close", "div", -1))
-                idx = close + 1
-            state.tokens = out
+                            out.extend(self._entry_tokens(md, entry, state.env, line))
+                            out.append(Token("kpress_term_close", "section", -1))
+                            rendered.append(entry.id)
+                            module_usage(state.env, MODULE_ID).add("entries", entry.id)
+                        out.append(Token("kpress_glossary_close", "div", -1))
+                    idx = close + 1
+                return out
+
+            state.tokens = expand(state.tokens)
 
         return rule
+
+    def _check_inline_entries(self, state: StateCore) -> None:
+        for token in state.tokens:
+            if token.type != "inline" or not token.children:
+                continue
+            for child in token.children:
+                if child.type == "kblock_inline_open" and child.attrGet("kind") in {
+                    "term",
+                    "glossary",
+                }:
+                    _diagnose(
+                        state.env,
+                        "invalid_definition_block",
+                        "Definition entries and glossaries need block-level <k-block> elements.",
+                        token.map[0] + 1 if token.map else None,
+                    )
 
     def _glossary_selection(
         self, group: str, env: MutableMapping[str, Any], line: int | None
@@ -578,17 +604,43 @@ class _IdAttributeCounter(HTMLParser):
 
 
 def _matching_close(tokens: list[Token], idx: int) -> int:
-    opener = tokens[idx]
-    close_type = opener.type.replace("_open", "_close")
-    depth = 0
-    for position in range(idx, len(tokens)):
-        if tokens[position].type == opener.type:
-            depth += 1
-        elif tokens[position].type == close_type:
-            depth -= 1
-            if depth == 0:
-                return position
-    return len(tokens) - 1
+    block_id = tokens[idx].meta["kblock_id"]
+    return next(
+        position
+        for position in range(idx + 1, len(tokens))
+        if tokens[position].type == "kblock_close"
+        and tokens[position].meta.get("kblock_id") == block_id
+    )
+
+
+def _definition_attrs(
+    token: Token, kind: str, env: MutableMapping[str, Any], line: int | None
+) -> dict[str, str] | None:
+    argument = "ref" if kind == "term" else "group"
+    allowed = {"kind", argument, "id", "class"}
+    invalid = [
+        name
+        for name in token.attrs
+        if name not in allowed and (not name.startswith("data-") or name.startswith("data-kpress"))
+    ]
+    if invalid:
+        _diagnose(
+            env,
+            "invalid_definition_block",
+            f"A {kind} block cannot use these attributes: {', '.join(sorted(invalid))}.",
+            line,
+        )
+        return None
+    return {
+        name: str(value) for name, value in token.attrs.items() if name not in {"kind", argument}
+    }
+
+
+def _wrapper_attrs(token: Token, css_class: str) -> dict[str, str]:
+    classes = str(token.attrGet("class") or "").split()
+    attrs = {"class": " ".join((css_class, *classes))}
+    attrs.update({name: str(value) for name, value in token.attrs.items() if name != "class"})
+    return attrs
 
 
 def _matching_link_close(children: list[Token], idx: int) -> int | None:
@@ -619,5 +671,5 @@ def _render_close(tag: str) -> Any:
     return render
 
 
-def _render_glossary_open(_tokens: list[Token], _idx: int, _options: object, _env: object) -> str:
-    return '<div class="kpress-glossary">\n'
+def _render_glossary_open(tokens: list[Token], idx: int, _options: object, _env: object) -> str:
+    return f"<div{serialize_kblock_attrs(_wrapper_attrs(tokens[idx], 'kpress-glossary'))}>\n"

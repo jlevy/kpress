@@ -1,7 +1,7 @@
 /**
  * KPress devices module (alpha): collapsible devices.
  *
- * Loaded only on a page that renders a folded device (`::: device note- Title` starts
+ * Loaded only on a page that renders a folded device (`fold="closed"` starts
  * closed, `note+` starts open). The server renders every device fully expanded, so the
  * whole text reads without JavaScript, in print, and in PDF. This behavior moves the
  * label's content into a native button that shows and hides the body:

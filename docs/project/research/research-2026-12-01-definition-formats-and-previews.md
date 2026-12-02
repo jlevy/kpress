@@ -136,8 +136,9 @@ near a footnote. Include touch, pointer, forward and reverse Tab, Escape, screen
 focus, Back, HTML without scripts, and PDF link destinations.
 Verify both adopters against the same revision and record what each actually exercises.
 
-See the [Definitions Module Design](../../modules/design-definitions-module.md) for the
-current record and rendering contract.
+See the
+[Definitions Module Design](../../../src/kpress/definitions/design-definitions-module.md)
+for the current record and rendering contract.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

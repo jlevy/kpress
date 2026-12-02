@@ -11,10 +11,10 @@ Use this index for implementation, maintenance, and release work.
   static publishing, assets, icons, and optimization
 - [KPress Modules](modules/README.md) explains opt-in configuration, asset selection,
   and alpha stability.
-  - [Devices Module Design](modules/design-devices-module.md) covers structural blocks,
-    icons, folds, inline forms, and host adapters.
-  - [Definitions Module Design](modules/design-definitions-module.md) covers record
-    checking, glossary entries, term links, and previews.
+  - [Devices Module Design](../src/kpress/devices/design-devices-module.md) covers
+    structural blocks, icons, folds, inline forms, and host adapters.
+  - [Definitions Module Design](../src/kpress/definitions/design-definitions-module.md)
+    covers record checking, glossary entries, term links, and previews.
 - [Font and Math Loading](project/architecture/arch-2026-09-08-font-and-math-loading.md):
   font composition, layout, readiness, prepared geometry, hydration, fallback, and print
 - [Rendering Mathematics in a Host](math-rendering-api.md): the shared runtime API
@@ -47,6 +47,9 @@ Use this index for implementation, maintenance, and release work.
 
 ## Structural Devices and Definitions Delivery
 
+- [KPress Block Language](kpress-block-language.md): shared paired-tag grammar and
+  portability behavior
+- [KPress Modules](modules/README.md): how modules compose and where each design lives
 - [Delivery Plan](project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md):
   PR order, acceptance criteria, and adopter checks
 - [KPress Research](project/research/README.md): predecessor studies, source captures,

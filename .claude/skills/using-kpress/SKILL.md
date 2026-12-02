@@ -54,9 +54,10 @@ Pages that leave a module unused keep identical output.
 
 - Use `kpress.devices` for block and inline devices with visible or accessible kind
   labels, decorative Lucide icons, and optional folds.
-  Resolve source dialects in the host and use `device_markdown` for block containers.
-- Use `kpress.definitions` for checked JSON records, `::: glossary` entries, native
-  `term:` links, and optional previews.
+  Resolve source dialects in the host and use `device_markdown` to generate paired
+  `<k-block>` tags.
+- Use `kpress.definitions` for checked JSON records, `<k-block kind="glossary">` and
+  `<k-block kind="term" ref="id">` placements, native `term:` links, and previews.
   Keep authored IDs stable and run `kpress definitions check FILE` before publishing.
 
 Publish the matching module configuration with the content that uses it.

@@ -91,6 +91,9 @@ class DeviceKind:
         if not _KIND_ID_RE.fullmatch(self.id):
             msg = f"Invalid device kind id {self.id!r}; expected lowercase kebab-case"
             raise KPressInvalidRequestError(msg)
+        if self.id in {"term", "glossary"}:
+            msg = f"Device kind {self.id!r} is reserved for the definitions module"
+            raise KPressInvalidRequestError(msg)
         if not self.label.strip():
             msg = f"Device kind {self.id!r} needs a visible label"
             raise KPressInvalidRequestError(msg)

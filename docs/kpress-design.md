@@ -132,6 +132,7 @@ feature guarantees); the sections named in the table carry the architecture deta
 | Fonts | Vendored PT Serif / Source Sans 3 / quote subset with `custom`/`system` modes and per-role host overrides | Theme and Fonts |
 | Widgets and extensions | Page-model block, widget registry (settings gear, choosers), tree/page transforms, head/header/footer slots | Extension and Injection Model |
 | Document dialect | Open custom-tag admission for host plugins (preprocessors emit tags; hosts style them) | Plugins and the Document Dialect |
+| Opt-in content modules | One paired `<k-block>` language, independently configured devices and definitions, assets selected from actual use | [Module design](modules/README.md) |
 | Static publishing | Config, source discovery, routes, manifests, site files, and `hosted`/`linked`/`hashed` site asset modes | Static Publishing; Asset Model |
 | Optimization | Optional HTML/CSS/JS minification and gzip/Brotli precompression sidecars (`kpress[optimize]`) | Optimizer and Precompression |
 | PDF | Deterministic print-profile PDF artifacts; browser-backed generation behind `kpress[pdf]` | Feature Catalog subsections below |
@@ -2800,8 +2801,26 @@ KPress is a configurable tag-admission and styling mechanism (the
 [HTML Contract](#html-contract)) plus a front-end extension model (the
 [Extension and Injection Model](#extension-and-injection-model)). Together these are the
 substrate for **plugins**, how a host adds content features without editing KPress.
-KPress assigns no meaning to a plugin’s tags; it admits, styles, and binds them.
-It documents *conventions*, not a closed HTML dialect.
+Host plugins own the meaning of their admitted tags.
+Separately, KPress’s opt-in content modules interpret documented kinds of `<k-block>` in
+a shared source language.
+[KPress Block Language](kpress-block-language.md)
+
+### How Content Modules Compose
+
+The host can pass configured modules to the Python renderer or enable them in the site
+configuration. Markdown determines the boundaries of ordinary blocks and inline content.
+The paired-tag grammar recognizes authored module constructs inside those boundaries.
+Each module claims its kinds, then contributes ordinary document markup, diagnostics,
+and usage facts.
+
+Headings and notes inside a device or a glossary remain part of the document’s heading
+and footnote sequences.
+A definition link in a device resolves in the same way as a definition link in a
+paragraph. Stable IDs, sanitization, asset policies, and standalone or embedded delivery
+remain renderer responsibilities.
+A page that leaves a module unused keeps its ordinary output and asset references.
+[Module design and package references](modules/README.md)
 
 ### What a Plugin Is
 
@@ -2864,7 +2883,8 @@ KPress documents the conventions; the tag vocabularies are the plugins’ busine
   in the admission config; data payloads follow a matching `data-…` convention.
   The `k-*` tag prefix and the `kpress-*` class/data/id prefix are reserved for KPress’s
   own use by convention, so plugins do not squat them.
-  This is a governance signal, not a hard-coded list.
+  The [block language](kpress-block-language.md) assigns `k-block`; future meanings in
+  the namespace require an explicit specification.
 - **Attributes.** Plugin tags carry clean inert attributes.
   A plugin declares its semantic attribute names (`kind`, `term`, …) through
   `format.html.extra_attributes` and they survive `sanitized` on whitelisted tags, so

@@ -58,6 +58,10 @@ def test_device_demo_icons_and_native_fold(module_demo: str) -> None:
             mask = label.evaluate("label => getComputedStyle(label, '::before').maskImage")
             assert "data:image/svg+xml" in mask
 
+            page.goto(f"{module_demo}/plain.html")
+            sync_api.expect(page.locator(".kpress-footnote-ref")).to_have_count(1)
+            sync_api.expect(page.locator('link[href*="/modules/"]')).to_have_count(0)
+
             plain = browser.new_page(java_script_enabled=False)
             plain.goto(module_demo)
             sync_api.expect(plain.locator("#closed-note .kpress-device-body")).to_be_visible()
@@ -73,9 +77,14 @@ def test_definition_demo_preview_and_glossary_navigation(module_demo: str, engin
         browser = _browser(getattr(playwright, engine), sync_api)
         try:
             page = browser.new_page()
-            page.goto(module_demo)
+            page.goto(f"{module_demo}/combined.html")
+            example = page.locator("#build-a-cache-key")
+            sync_api.expect(example.locator("#term-schema-version")).to_have_count(1)
+            sync_api.expect(example.locator(".kpress-footnote-ref")).to_have_count(1)
             link = page.get_by_role("link", name="cache key", exact=True)
-            panel = page.locator(".kpress-term-preview")
+            panel = page.locator(
+                '[data-kpress-term="cache-key"] + .kpress-term-preview-anchor .kpress-term-preview'
+            )
             panel.wait_for(state="attached")
             link.focus()
             sync_api.expect(panel).to_be_visible()
@@ -92,7 +101,7 @@ def test_definition_demo_preview_and_glossary_navigation(module_demo: str, engin
 
             if engine == "chromium":
                 plain = browser.new_page(java_script_enabled=False)
-                plain.goto(module_demo)
+                plain.goto(f"{module_demo}/combined.html")
                 plain.get_by_role("link", name="cache key", exact=True).click()
                 plain.wait_for_url("**/glossary.html#term-cache-key")
                 sync_api.expect(plain.locator("#term-cache-key")).to_be_visible()

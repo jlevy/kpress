@@ -24,6 +24,7 @@ from pygments.lexers import get_lexer_by_name  # pyright: ignore[reportUnknownVa
 from pygments.util import ClassNotFound
 
 from kpress.format._github_slugger import GithubSlugger
+from kpress.format.kblock import configure_kblocks
 from kpress.format.model import (
     Diagnostic,
     DiagramMode,
@@ -1245,6 +1246,8 @@ def parse_markdown(
         extra_tags=tuple(extra_tags or ()),
         extra_attributes=tuple(extra_attributes or ()),
     )
+    if modules:
+        configure_kblocks(md)
     for module in modules:
         module.configure_markdown(md, module_context)
     env: dict[str, Any] = {}

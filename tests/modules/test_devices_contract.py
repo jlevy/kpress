@@ -31,7 +31,14 @@ def test_public_api_is_the_package_exports() -> None:
 
 def test_css_classes_variables_and_attributes_are_in_css_and_markup() -> None:
     css = _css()
-    markdown = "::: device tip- A title\nBody.\n:::\n\n- [Inline]{device=note} item\n"
+    markdown = """<k-block kind="tip" title="A title" fold="closed">
+
+Body.
+
+</k-block>
+
+- <k-block kind="note">Inline</k-block> item
+"""
     html = render_fragment(
         DocumentInput(title="D", source_text=markdown, source_path="d.md", body_markdown=markdown),
         RenderOptions(modules=(DevicesModule(),)),

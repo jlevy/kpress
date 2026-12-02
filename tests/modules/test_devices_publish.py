@@ -28,10 +28,22 @@ format:
 def _site(root: Path, *, mode: str, modules: bool) -> Path:
     (root / "content").mkdir(parents=True)
     (root / "content" / "plain.md").write_text(
-        "# Plain\n\nNo devices, but `::: device tip` in code.\n", encoding="utf-8"
+        """# Plain
+
+No devices, but `<k-block kind="tip">` in code.
+""",
+        encoding="utf-8",
     )
     (root / "content" / "with.md").write_text(
-        "# With\n\n::: device worked-example\nTwo plus two.\n:::\n", encoding="utf-8"
+        """# With
+
+<k-block kind="worked-example">
+
+Two plus two.
+
+</k-block>
+""",
+        encoding="utf-8",
     )
     config = root / "kpress.yml"
     config.write_text(CONFIG.format(mode=mode, format=MODULES if modules else ""), encoding="utf-8")

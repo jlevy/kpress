@@ -7,7 +7,7 @@ Enable it per render::
 
     page = render_page(document, RenderOptions(modules=(DevicesModule(),)))
 
-See ``docs/modules/design-devices-module.md``. The surface is pinned in
+See ``design-devices-module.md`` beside this package. The surface is pinned in
 ``kpress.devices.contract``.
 """
 
@@ -17,7 +17,6 @@ from kpress.devices.catalog import DEFAULT_DEVICE_KINDS, DEVICE_ICONS, DEVICE_TO
 from kpress.devices.module import (
     DeviceBlock,
     DevicesModule,
-    device_attribute_line,
     device_blocks,
     device_markdown,
 )
@@ -29,7 +28,6 @@ __all__ = [
     "DeviceBlock",
     "DeviceKind",
     "DevicesModule",
-    "device_attribute_line",
     "device_blocks",
     "device_markdown",
 ]

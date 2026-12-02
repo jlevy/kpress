@@ -14,7 +14,7 @@ from tests.modules.test_definitions_render import RECORDS
 
 
 def _rendered_html() -> str:
-    markdown = "A [DAG](term:directed-acyclic-graph).\n\n::: glossary\n:::\n"
+    markdown = 'A [DAG](term:directed-acyclic-graph).\n\n<k-block kind="glossary">\n\n</k-block>\n'
     module = DefinitionsModule(definitions=parse_definitions(RECORDS), previews=True)
     return render_fragment(
         DocumentInput(title="D", source_text=markdown, source_path="d.md", body_markdown=markdown),

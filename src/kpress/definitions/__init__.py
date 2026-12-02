@@ -12,7 +12,7 @@ part of the stable surface pinned in ``kpress.contract``. See
 
 ``DefinitionsModule`` renders glossary entries, term links, and previews when passed to
 ``RenderOptions(modules=...)``. It is imported on first use, so the checker alone never
-loads the renderer. See ``docs/modules/design-definitions-module.md``.
+loads the renderer. See ``src/kpress/definitions/design-definitions-module.md``.
 """
 
 from __future__ import annotations

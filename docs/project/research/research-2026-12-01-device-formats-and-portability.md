@@ -4,6 +4,10 @@ description: Earlier design decisions, renderer evidence, and tradeoffs for call
 ---
 # Structural Device Formats and Portability
 
+The renderer probes below compare the earlier implementations.
+The subsequent delivery decision selected the paired tag for the alpha modules.
+[Current block language](../../kpress-block-language.md)
+
 An author can express a warning with a glyph, a Markdown blockquote, a custom tag, or a
 directive. Compare them at three boundaries: what authors write, what an adapter
 preserves, and what each renderer presents.
@@ -163,7 +167,8 @@ Prefer native Markdown for documents intended to read directly on GitHub.
 Use strict alerts for the shared five kinds and a written label when richer semantics
 are needed.
 A publishing adapter can keep the source bytes and select KPress rendering at
-build time. Keep `::: device` as the alpha’s direct KPress authoring form.
+build time. The first alpha draft used `::: device`; the delivery plan now migrates that
+case to the shared paired tag.
 
 Evaluate a paired-tag adapter or typed device input with the same renderer when a host
 needs the old wrapper’s round-trip fidelity.
@@ -180,8 +185,8 @@ The current Markdown helper also rejects a fold suffix as a kind and has no fold
 parameter. An adapter contract needs to carry disclosure state separately from the
 resolved kind.
 
-See the [Devices Module Design](../../modules/design-devices-module.md) for the current
-alpha contract.
+See the [Devices Module Design](../../../src/kpress/devices/design-devices-module.md)
+for the current alpha contract.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

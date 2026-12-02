@@ -17,7 +17,6 @@ PUBLIC_API = (
     "DeviceBlock",
     "DeviceKind",
     "DevicesModule",
-    "device_attribute_line",
     "device_blocks",
     "device_markdown",
 )

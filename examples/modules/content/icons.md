@@ -10,67 +10,67 @@ The following alert and explainer kinds use the same icon and tone system.
 
 ## Alerts
 
-::: device note
+<k-block kind="note">
 
 Use this for supplementary context.
 
-:::
+</k-block>
 
-::: device tip
+<k-block kind="tip">
 
 Give the reader an optional shortcut.
 
-:::
+</k-block>
 
-::: device important
+<k-block kind="important">
 
 Call attention to a requirement.
 
-:::
+</k-block>
 
-::: device warning
+<k-block kind="warning">
 
 Describe the risk before the reader acts.
 
-:::
+</k-block>
 
-::: device caution
+<k-block kind="caution">
 
 Name a mistake and its consequence.
 
-:::
+</k-block>
 
 ## Explainer Kinds
 
-::: device pitfall
+<k-block kind="pitfall">
 
 Show where a plausible interpretation goes wrong.
 
-:::
+</k-block>
 
-::: device worked-example
+<k-block kind="worked-example">
 
 Carry a concrete input through the steps.
 
-:::
+</k-block>
 
-::: device definition
+<k-block kind="definition">
 
 Give a term the meaning it has in this passage.
 
-:::
+</k-block>
 
-::: device notation
+<k-block kind="notation">
 
 Explain what a symbol stands for.
 
-:::
+</k-block>
 
-::: device key-point
+<k-block kind="key-point">
 
 State the idea the reader needs in the next section.
 
-:::
+</k-block>
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

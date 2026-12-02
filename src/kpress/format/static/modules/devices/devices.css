@@ -1,6 +1,6 @@
 /* KPress devices module (alpha): labeled structural blocks.
 
-   Loaded only on a document that renders a `::: device` block (kpress.devices). Every
+   Loaded only on a document that renders a device (kpress.devices). Every
    rule is scoped below `.kpress`, keys off the module's own classes and data
    attributes, and reads the document's theme tokens, so a page without devices is
    byte-identical and a host theme reaches devices without extra work.
@@ -193,7 +193,7 @@
   display: none;
 }
 
-/* --- Inline devices: `[text]{device=tip}`, such as a callout in a list item ----------------
+/* --- Inline devices, such as a callout in a list item -----------------------------------
    An icon before the text in the tone's accent; the kind label is visually hidden but
    read and copied. */
 

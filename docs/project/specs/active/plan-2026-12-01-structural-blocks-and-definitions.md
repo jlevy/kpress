@@ -1,108 +1,107 @@
 ---
 title: Structural Devices and Definitions Delivery
-description: Review, adopter evidence, and graduation criteria for two opt-in KPress modules.
+description: Delivery plan, predecessor capability mapping, interoperability decisions, and verification for composable KPress modules.
 ---
 # Structural Devices and Definitions Delivery
 
-The 0.4.0 stack introduces two opt-in alpha modules.
-Devices give callouts and other labeled passages a shared visual and accessibility
-contract. Definitions let hosts validate technical term records, publish stable glossary
-destinations, and reuse their short definitions in previews.
-Hosts can adopt either module independently.
+**Status:** Approved direction.
+Replace the alpha modules’ colon containers with a shared paired-tag grammar and verify
+the migration on both adopters.
 
-The maintained designs own the syntax, rendering, and integration contracts.
-See [Structural Devices Design](../../../modules/design-devices-module.md) and
-[Definitions Design](../../../modules/design-definitions-module.md).
+## Outcome
 
-## Design Research
+KPress owns one source language for module blocks.
+Authors and adapters write a paired `<k-block>` with a `kind` attribute.
+Devices provide labels, decorative icons, and disclosure.
+Definitions provide checked records, glossary inclusion, stable term links, and optional
+previews. Enable either module independently or compose both in one document.
+Reserve the `k-*` namespace for future language specs.
 
-The [research inventory](../../research/README.md) preserves the predecessor evidence
-and traces each current decision.
-Holloway and K Guide established the editorial conventions.
-Ojoshe chose the paired `<k-block kind="…">` form and tested real source profiles before
-KPress’s alpha reused its original colon-fence parser.
-The reading edition developed a separate, glossary-first path with explicit links and
-touch preview. See
-[device format research](../../research/research-2026-12-01-device-formats-and-portability.md)
-and
-[definition format research](../../research/research-2026-12-01-definition-formats-and-previews.md).
+The [KPress design](../../../kpress-design.md) describes the platform and public
+boundaries. The [module design](../../../modules/README.md) describes composition and
+ownership. The [language spec](../../../kpress-block-language.md) governs shared source
+syntax. The package-local designs own
+[devices](../../../../src/kpress/devices/design-devices-module.md) and
+[definitions](../../../../src/kpress/definitions/design-definitions-module.md).
+The [research inventory](../../research/README.md) pins the predecessor decisions.
 
-## Delivery Order
+## Scope and Ownership
 
-| Layer | Scope | Review |
+- Replace `::: device`, `::: glossary`, `::: term`, and the inline `[text]{device=kind}`
+  form in the alpha modules.
+  Existing core containers such as tabs remain part of the core Markdown contract.
+  Any migration of those names belongs to a separate core design.
+- Hosts keep their glyphs, strict GitHub and portable callout profiles, Obsidian
+  conventions, source locations, and publication policy.
+  Adapters emit the same paired-tag language as direct KPress authors.
+- KPress turns device source into standard HTML with a visible kind and makes the block
+  representation available to adapters.
+  KPress owns safe markup generation, page-scoped assets, and progressive enhancement.
+- Definitions keep their checked record interface and native term destinations.
+  A host can normalize its own schema.
+  A source-first extraction adapter and a portable Markdown export are distinct
+  capabilities. They can use the same records and checker.
+- Keep reader-facing routes and existing IDs through the migration.
+  The rollback unit is the renderer pin and the host adapter or templates that target
+  it.
+
+## Capability and Decision Map
+
+Compare reader and editor outcomes with the Ojoshe catalog, K Guide editorial rules, and
+both Thinking reading editions.
+Preserve their important capabilities and record the chosen owner or intentional
+variation for each.
+
+| Predecessor capability | KPress design decision | Acceptance evidence |
 | --- | --- | --- |
-| Design | Module boundaries, authoring semantics, adoption evidence, and graduation criteria | [#96](https://github.com/jlevy/kpress/pull/96) |
-| Devices | Per-render parser seam, page-scoped assets, block and inline devices, decorative icons, and native folds | [#97](https://github.com/jlevy/kpress/pull/97) |
-| Definitions | Checked JSON and CLI, stable entry anchors, native term links, optional accessible previews | [#98](https://github.com/jlevy/kpress/pull/98) |
+| Glyphs, GitHub alerts, portable and Obsidian callouts | Retain explicit host profiles. GitHub `CAUTION` and Obsidian `caution` can resolve to different kinds. Readers of raw GitHub Markdown can use native alerts. | Reuse predecessor profiles and golden examples, including unsupported forms that stay literal. |
+| Shared `<k-block kind>`, block and inline rendering | Adopt the paired tag for both. A standalone pair wraps Markdown blocks. A pair within a paragraph wraps inline Markdown. | Exercise list items, nested blocks, empty inclusions, ordinary HTML, and unmatched markers. Confirm old module syntax does not activate assets. |
+| Titles, kind labels, anchors, classes and metadata | Keep the source identifier in host data. Give kind, title, anchor and fold separate fields. Decode HTML character references once and escape generated HTML. KPress labels remain visible and its data attributes are reserved. | Verify titles with links and emphasis, stable authored IDs, metadata with quotes, braces, slashes and line breaks, duplicate attributes, and server output. |
+| Obsidian folds, nesting, title-only callouts and unknown types | Render fold state with a native button when the title can be a button. Keep full content visible in print and without scripts. Keep unknown-type fallback and nesting policy with the source adapter. | Verify initial state, keyboard and fragment landings, an interactive title, title-only and nested folds, and literal fallback beyond the adapter’s limits. |
+| Icon and tone catalog, custom kinds and theme | Keep the written kind, opt-in Lucide masks and host vocabulary. Use semantic HTML for output. Hosts can explicitly admit their own raw, uncataloged control kinds. The host decides whether unpublished content enters the render. | Check distinct mapped icons, light/dark and forced colors, host controls, narrow layouts, and unchanged pages that leave modules unused. |
+| Ojoshe anonymous definition blocks and K Guide defining passages | Anonymous blocks can use a presentation kind. A registered term requires an authored identity. A future source-first adapter must retain stable IDs and editor locations. | Exercise an anonymous note separately from a source-identifiable term. Use editorial examples before extending the checker. |
+| Thinking checked glossary, related terms, citations, notation and teaching links | Retain one normalized versioned record and stable heading IDs. The glossary and term tags place that data. Keep explicit occurrence links and a readable Markdown twin for portable publication. | Build checked JSON and the Thinking host schema. Verify paired glossary and term placements, every destination and all existing adopter IDs. |
+| K Guide alias punctuation and linked joint definitions | The alpha check and its current restrictions are documented. The stable formal profile needs a deliberate choice about multiple aliases, linked bold terms and separate identities for jointly defined forms. | Test the original examples and existing accepted records before changing the checker. |
+| Point-of-reading preview and the Thinking touch panel | Keep hover/focus enhancement and native click, Enter and touch navigation in the alpha. Compare a separate named control and the earlier bottom panel before stabilizing touch behavior. | Exercise focus, Escape, tabs, two bound article roots, nearby footnotes, repeated terms, Back and native mobile destinations. |
+| Standalone, print, offline, and stable routes | Keep complete static device and entry content and native links. Load browser assets from actual use. | Compare original IDs, site links, import maps, print and script-free output, PDF destinations and cold-cache transfer. |
 
-Tracking epic `kpr-dutr` covers the stack.
-The core API admits configured modules via `RenderOptions.modules` and YAML
-`format.modules`. Each module owns a separate alpha contract.
-The parser records actual usage and the publisher selects assets from those facts.
-Static markup uses the document’s trust policy.
-Script-free HTML and print keep the complete device bodies and glossary entries.
+## Delivery and Fixtures
 
-## Acceptance Evidence
+1. **Specify and implement the shared grammar.** Update the higher-level KPress design,
+   the module design and the two package-local references.
+   Recognize paired markers within a single Markdown container.
+   Parse code, comments, and other raw HTML through their usual rules.
+   Keep ownership and token machinery internal and migrate the public adapter examples
+   and release notes together.
+2. **Exercise the advertised entry points.** The
+   [example project](../../../../examples/modules/README.md) has a plain document with
+   headings, links and footnotes, a devices page, an icon gallery, a definitions page,
+   and a combined page.
+   The combined page puts definition links inside a device, uses both modules in nested
+   content, and retains ordinary Markdown footnotes.
+   Cover single-module settings and both orders of Python composition.
+3. **Validate real adopters and publish the evidence.** Update Ojoshe’s adapter and
+   Thinking’s reading-edition generator and templates.
+   Run their integration checks against the exact KPress pin.
+   Compare rendered IDs and destinations, regenerate the reading editions and
+   standalone/PDF artifacts, and preserve source compatibility where the host keeps a
+   GitHub-readable edition.
+   Record any difference in the owning design and in the guided review.
 
-| Risk | Evidence recorded for the alpha | Remaining checks |
-| --- | --- | --- |
-| Wrong device meaning or lost structure | KPress fixtures cover literal lookalikes, nested blocks, IDs, titles, attributed spans, and sanitized host attributes. The public gallery integration exercised strict GitHub, portable, and Obsidian mappings, aliases, metadata, anchors, and nested list and quote content. | Run the gallery against the exact delivery commit. Verify native folds and inline devices before retiring the matching host code. |
-| Icon, theme, or disclosure regressions | KPress tests pin generated icon CSS and the public catalog. Browserless tests cover fold state, accessibility attributes, and cleanup. Gallery checks exercised light and dark styling, wrapping at 360 px, click and Enter on its fold control, and expanded print and script-free content. | Check native forced colors, narrow titles and icons, nested disclosure, and print or PDF output on the final pin. The earlier gallery run used its host fold control. |
-| Invalid records or broken destinations | Loader and checker fixtures cover shape, URL rules, cross-references, and Markdown emphasis. Render fixtures cover anchor reservation, local and cross-page links, collisions, and asset modes. The adopter builds reported clean diagnostics and verified emitted term destinations. | Check independently assembled fragments and deployed subpaths when applicable. Inspect actual PDF link destinations as well as print text. |
-| Preview focus or navigation | Browserless tests exercise hover, keyboard focus, Escape, outside click, two roots, teardown and rebind, and preview-only math. The reading editions reported hover, Tab, Escape and link landing in Chromium, WebKit, and Firefox on their earlier pin. | Recheck the exact delivery commit and include reverse Tab, nearby footnotes, native touch navigation, and the accent and layout at narrow widths. |
-| Assets on unused pages | KPress compares byte-identical HTML and manifests with modules enabled and unused, and checks conditional assets and hashed import maps in mixed sites. The gallery reported that only consuming pages loaded module assets. | Measure cold-cache requests and transferred bytes with identical settings, including after removing the last use and on a page with core tooltips. |
-
-The static publisher uses linked or hashed assets.
-Single-document output can inline its assets for offline reading.
-Embedded output follows the host’s asset policy.
-Measure only modes the feature actually supports.
-For transfer comparisons, use fresh browser contexts, the same optimization settings,
-and linked resource bytes and hashes as well as HTML, manifests, import maps, preload
-tags, and request URLs.
-
-## Adopter Verification
-
-- The [device gallery](https://ojoshe.com/devices/) verifies dialect mapping, layout,
-  anchors, native fallbacks, and conditional device assets.
-  The Ojoshe device glossary adoption also checks the definitions path from JSON to term
-  destination.
-- The [reading editions](https://github.com/jlevy/thinking/pull/15) exercise a separate
-  source adapter, 93 published glossary IDs, linked previews, generated Markdown, PDF,
-  and script-free editions.
-  Compare unchanged IDs and glossary wording independently of renderer and PDF byte
-  changes.
-
-Verify each adopter at the exact pinned commit.
-A rollback restores the previous renderer pin and its matching adapter while preserving
-the source records and the reader-facing URLs.
+The formal review order is [#96 design](https://github.com/jlevy/kpress/pull/96),
+[#97 devices](https://github.com/jlevy/kpress/pull/97) and
+[#98 definitions and integration](https://github.com/jlevy/kpress/pull/98). The
+whole-stack guide lives on #98. Tracking epic `kpr-dutr` covers the delivery.
 
 ## Graduation to the Core Contract
 
-An alpha release requires static fallbacks, the existing trust boundary, and zero added
-output on pages that leave a module unused.
-Graduation adds evidence for each surface independently.
-A callout dialect adapter demonstrates device rendering.
-An anonymous definition block offers no test of a registry or linked preview.
-
-- Confirm two independently maintained integrations of the same API or reader task.
-  For the checker, keep two representative normalized inputs with expected findings.
-  For previews, include the native destination and keyboard interaction in each host.
-- Complete the browser, print, and cold-cache checks above.
-  Keep the exact revision, fixture, and observed result for each check.
-- Compare the old paired-tag device representation with a typed adapter input on the
-  same cross-format corpus.
-  Require stable IDs, literal fallback, metadata fidelity and rendering parity before
-  promising lossless migration.
-  Include raw GitHub Markdown as a distinct artifact when claiming portability.
-- Verify a source-first defining passage and a glossary-first record set against the
-  same checker, stable anchors, and native Markdown links.
-  Resolve the editorial differences in alias punctuation and linked bold terms before
-  pinning their grammar.
-- Compare the pilot touch panel and a separate preview control against native touch
-  navigation on adopter pages.
-  Test first tap, dismissal, Back, and focus order.
-- Pin the stable names and behavior in `kpress.contract` when the design graduates.
-  Update the public tests, documentation, and affected consumers together.
+The alpha needs static fallbacks, document trust policy, equal output on unused pages,
+and verified adopter upgrades.
+A specific capability graduates after independent adopters exercise it, its source and
+output behavior are pinned, and outstanding editorial or interaction choices are
+explicit. Use real browser, print and cold-cache verification for the surfaces they
+affect. Record exact revisions, fixtures, observed results and the owner of any deferred
+behavior.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

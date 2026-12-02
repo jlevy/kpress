@@ -11,6 +11,7 @@ import pytest
 
 from kpress.definitions.records import DefinitionSet, parse_definitions
 from kpress.definitions.render import DefinitionsModule, definitions_module_from_config
+from kpress.devices import DevicesModule
 from kpress.errors import KPressInvalidRequestError, KPressPublishError
 from kpress.format import DocumentInput, RenderOptions, render_fragment, render_page
 from kpress.format.model import AssetMode, AssetPolicy, RenderedDocument, RenderedPage, TrustMode
@@ -85,11 +86,12 @@ def _render(markdown: str, **module: object) -> RenderedDocument:
 
 ORDINARY = """# Ordinary
 
-A [link](#ordinary), `[DAG](term:vertex)` in code, and `::: glossary` in code.
+A [link](#ordinary), `[DAG](term:vertex)` in code, and `<k-block kind="glossary">` in code.
 
 ```markdown
-::: term vertex
-:::
+<k-block kind="term" ref="vertex">
+
+</k-block>
 ```
 
 <a class="kpress-term-link" data-kpress-term="vertex" href="#term-vertex">raw</a>
@@ -112,7 +114,9 @@ def test_enabled_but_unused_module_changes_nothing(
 
 
 def test_term_entry_has_authored_anchor_heading_and_details() -> None:
-    rendered = _render("# Doc\n\n::: term directed-acyclic-graph\n:::\n")
+    rendered = _render(
+        '# Doc\n\n<k-block kind="term" ref="directed-acyclic-graph">\n\n</k-block>\n'
+    )
     body = _body(rendered.html)
     assert '<section class="kpress-term" data-kpress-term="directed-acyclic-graph">' in body
     assert '<h3 id="term-directed-acyclic-graph">directed acyclic graph</h3>' in body
@@ -140,7 +144,7 @@ def test_term_entry_has_authored_anchor_heading_and_details() -> None:
 
 
 def test_glossary_renders_groups_in_declared_order() -> None:
-    body = _body(_render("# Doc\n\n::: glossary\n:::\n").html)
+    body = _body(_render('# Doc\n\n<k-block kind="glossary">\n\n</k-block>\n').html)
     order = [
         body.index('<h2 id="graphs">Graphs</h2>'),
         body.index('id="term-directed-acyclic-graph"'),
@@ -155,10 +159,123 @@ def test_glossary_renders_groups_in_declared_order() -> None:
 
 
 def test_glossary_group_selection_has_no_group_heading() -> None:
-    body = _body(_render("::: glossary orders\n:::\n").html)
+    body = _body(_render('<k-block kind="glossary" group="orders">\n\n</k-block>\n').html)
     assert 'id="term-topological-order"' in body
     assert 'id="term-vertex"' not in body
     assert "<h2" not in body
+
+
+@pytest.mark.parametrize("trust_mode", ["trusted", "sanitized"])
+@pytest.mark.parametrize("definitions_first", [True, False])
+def test_definition_and_device_blocks_compose_in_either_module_order(
+    trust_mode: TrustMode, definitions_first: bool
+) -> None:
+    records = _defs()
+    dag, vertex, order = records.entries
+    vertex = replace(
+        vertex,
+        detail=(
+            '<k-block kind="important" title="Generated detail">\n\n'
+            "Keep **generated content**.\n\n</k-block>"
+        ),
+    )
+    definitions = DefinitionsModule(definitions=replace(records, entries=(dag, vertex, order)))
+    devices = DevicesModule()
+    modules = (definitions, devices) if definitions_first else (devices, definitions)
+    markdown = """<k-block kind="note" id="outer">
+
+The [vertex](term:vertex) belongs to this example.
+
+<k-block kind="term" ref="vertex" id="entry-container" class="compact" data-source="a &quot;quote&quot; and {brace}">
+
+<k-block kind="tip">
+
+Keep the **authored explanation** with the entry.
+
+</k-block>
+
+</k-block>
+
+</k-block>
+"""
+    rendered = render_fragment(
+        _doc(markdown, trust_mode=trust_mode), RenderOptions(modules=modules)
+    )
+    html = rendered.html
+    assert 'id="outer"' in html
+    assert 'class="kpress-term compact" id="entry-container"' in html
+    assert 'data-source="a &quot;quote&quot; and {brace}"' in html
+    assert '<h3 id="term-vertex">vertex</h3>' in html
+    assert "<strong>authored explanation</strong>" in html
+    assert "<strong>generated content</strong>" in html
+    assert 'href="#term-vertex" class="kpress-term-link"' in html
+    assert html.count('class="kpress-device"') == 3
+    assert rendered.diagnostics == []
+    assert set(_module_assets(rendered)) == {
+        "modules/definitions/definitions.css",
+        "modules/devices/devices.css",
+        "modules/devices/device-icons.css",
+    }
+
+
+def test_glossary_intro_can_include_a_term_block_and_its_own_host_attributes() -> None:
+    markdown = """<k-block kind="glossary" group="orders" id="selected" class="compact" data-page="reference">
+
+The graph also has this term.
+
+<k-block kind="term" ref="vertex">
+
+An **authored elaboration**.
+
+</k-block>
+
+</k-block>
+"""
+    rendered = _render(markdown)
+    assert (
+        '<div class="kpress-glossary compact" id="selected" data-page="reference">' in rendered.html
+    )
+    assert rendered.html.count('class="kpress-term"') == 2
+    assert "<strong>authored elaboration</strong>" in rendered.html
+    assert rendered.html.index('id="term-vertex"') < rendered.html.index(
+        'id="term-topological-order"'
+    )
+    assert rendered.diagnostics == []
+
+
+@pytest.mark.parametrize(
+    "attributes",
+    [
+        'kind="term" ref="vertex" fold="closed"',
+        'kind="term" ref="vertex" group="graphs"',
+        'kind="glossary" ref="vertex"',
+        'kind="term" ref="vertex" data-kpress-term="forged"',
+    ],
+)
+def test_invalid_definition_attributes_report_and_preserve_authored_body(attributes: str) -> None:
+    rendered = _render(f"<k-block {attributes}>\n\nKeep **this body**.\n\n</k-block>\n")
+    assert "Keep <strong>this body</strong>." in rendered.html
+    assert 'id="term-vertex"' not in rendered.html
+    assert [(d["type"], d.get("location")) for d in rendered.diagnostics] == [
+        ("invalid_definition_block", "line 1")
+    ]
+
+
+def test_inline_definition_inclusion_reports_and_keeps_its_text() -> None:
+    rendered = _render('A <k-block kind="term" ref="vertex">plain word</k-block> remains.\n')
+    assert "plain word" in rendered.html
+    assert 'id="term-vertex"' not in rendered.html
+    assert [d["type"] for d in rendered.diagnostics] == ["invalid_definition_block"]
+    assert _module_assets(rendered) == []
+
+
+def test_colon_definition_containers_are_plain_markdown() -> None:
+    rendered = _render("::: glossary\n\n:::\n\n::: term vertex\n\n:::\n")
+    assert "::: glossary" in rendered.html
+    assert "::: term vertex" in rendered.html
+    assert 'id="term-vertex"' not in rendered.html
+    assert rendered.diagnostics == []
+    assert _module_assets(rendered) == []
 
 
 @pytest.mark.parametrize(
@@ -171,9 +288,7 @@ def test_glossary_group_selection_has_no_group_heading() -> None:
     ],
 )
 def test_term_links_resolve_locally_then_to_the_glossary_page(glossary_href: str) -> None:
-    markdown = (
-        "A [DAG](term:directed-acyclic-graph) and a [](term:vertex).\n\n::: term vertex\n:::\n"
-    )
+    markdown = 'A [DAG](term:directed-acyclic-graph) and a [](term:vertex).\n\n<k-block kind="term" ref="vertex">\n\n</k-block>\n'
     body = _body(_render(markdown, glossary_href=glossary_href).html)
     assert re.search(
         rf'<a href="{re.escape(glossary_href)}#term-directed-acyclic-graph" '
@@ -188,7 +303,7 @@ def test_term_links_resolve_locally_then_to_the_glossary_page(glossary_href: str
 
 def test_unknown_terms_and_missing_entries_report_and_keep_text() -> None:
     rendered = _render(
-        "A [ghost](term:ghost) and [DAG](term:directed-acyclic-graph).\n\n::: term ghost\n:::\n"
+        'A [ghost](term:ghost) and [DAG](term:directed-acyclic-graph).\n\n<k-block kind="term" ref="ghost">\n\n</k-block>\n'
     )
     body = _body(rendered.html)
     assert "A ghost and" in body
@@ -199,25 +314,31 @@ def test_unknown_terms_and_missing_entries_report_and_keep_text() -> None:
 
 
 def test_bare_anchor_prefix_keeps_published_ids_and_moves_same_named_headings() -> None:
-    rendered = _render("# Vertex\n\n::: term vertex\n:::\n", anchor_prefix="")
+    rendered = _render(
+        '# Vertex\n\n<k-block kind="term" ref="vertex">\n\n</k-block>\n', anchor_prefix=""
+    )
     assert '<h1 id="vertex-1">Vertex</h1>' in rendered.html
     assert '<h3 id="vertex">vertex</h3>' in rendered.html
     assert rendered.diagnostics == []
 
 
 def test_anchor_collision_with_a_non_heading_id_is_reported() -> None:
-    rendered = _render('<div id="term-vertex">Raw.</div>\n\n::: term vertex\n:::\n')
+    rendered = _render(
+        '<div id="term-vertex">Raw.</div>\n\n<k-block kind="term" ref="vertex">\n\n</k-block>\n'
+    )
     assert [d["type"] for d in rendered.diagnostics] == ["term_anchor_collision"]
 
 
 def test_data_id_is_not_an_entry_anchor() -> None:
-    rendered = _render('<div data-id="term-vertex">Raw.</div>\n\n::: term vertex\n:::\n')
+    rendered = _render(
+        '<div data-id="term-vertex">Raw.</div>\n\n<k-block kind="term" ref="vertex">\n\n</k-block>\n'
+    )
     assert rendered.diagnostics == []
 
 
 def test_sanitized_mode_keeps_entries_and_links() -> None:
     # Math-free records: KPress already serializes sanitized MathML differently.
-    markdown = "A [vertex](term:vertex).\n\n::: glossary orders\n:::\n\n::: term vertex\n:::\n"
+    markdown = 'A [vertex](term:vertex).\n\n<k-block kind="glossary" group="orders">\n\n</k-block>\n\n<k-block kind="term" ref="vertex">\n\n</k-block>\n'
     trusted = _render(markdown)
     sanitized = render_fragment(
         _doc(markdown, trust_mode="sanitized"),
@@ -269,7 +390,8 @@ def test_preview_term_links_resolve_to_local_and_glossary_entries(trust_mode: Tr
     )
     rendered = render_fragment(
         _doc(
-            "A [DAG](term:directed-acyclic-graph).\n\n::: term vertex\n:::\n", trust_mode=trust_mode
+            'A [DAG](term:directed-acyclic-graph).\n\n<k-block kind="term" ref="vertex">\n\n</k-block>\n',
+            trust_mode=trust_mode,
         ),
         RenderOptions(
             modules=(
@@ -302,7 +424,7 @@ def test_math_only_in_a_preview_selects_math_assets() -> None:
 
 def test_previews_off_or_entries_only_select_no_script() -> None:
     entries_only = render_fragment(
-        _doc("::: term vertex\n:::\n"),
+        _doc('<k-block kind="term" ref="vertex">\n\n</k-block>\n'),
         RenderOptions(modules=(DefinitionsModule(definitions=_defs(), previews=True),)),
     )
     assert _module_assets(entries_only) == ["modules/definitions/definitions.css"]
@@ -411,7 +533,7 @@ def test_mixed_site_ships_definitions_assets_only_where_used(tmp_path: Path) -> 
         _write_records(root / "glossary.json")
         (root / "content" / "plain.md").write_text("# Plain\n\nNothing here.\n", encoding="utf-8")
         (root / "content" / "glossary.md").write_text(
-            "# Glossary\n\n::: glossary\n:::\n", encoding="utf-8"
+            '# Glossary\n\n<k-block kind="glossary">\n\n</k-block>\n', encoding="utf-8"
         )
         (root / "content" / "uses.md").write_text(
             "# Uses\n\nA [DAG](term:directed-acyclic-graph).\n", encoding="utf-8"
@@ -488,6 +610,7 @@ def test_a_record_can_name_its_own_teaching_link() -> None:
     records["entries"][0]["teaching_label"] = "See this in Paper 2"
     module = DefinitionsModule(definitions=parse_definitions(records))
     html = render_fragment(
-        _doc("::: term directed-acyclic-graph\n:::\n"), RenderOptions(modules=(module,))
+        _doc('<k-block kind="term" ref="directed-acyclic-graph">\n\n</k-block>\n'),
+        RenderOptions(modules=(module,)),
     ).html
     assert '<a href="graphs.html#dependencies">See this in Paper 2</a>' in html

@@ -109,6 +109,7 @@ PUBLIC_DATA_ATTRIBUTES = (
 # Render diagnostics (DocumentTree / RenderedDocument ``diagnostics`` types), distinct
 # from the checker's DIAGNOSTIC_CODES above.
 RENDER_DIAGNOSTIC_TYPES = (
+    "invalid_definition_block",
     "term_anchor_collision",
     "term_entry_missing",
     "unknown_glossary_group",

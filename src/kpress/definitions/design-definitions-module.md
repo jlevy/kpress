@@ -11,7 +11,27 @@ static glossary entries, ordinary links, and optional short-definition previews.
 The host owns its source schema, editorial review, and choice of occurrences to link.
 KPress owns the versioned record format, checks, rendering, and browser enhancement.
 The module is alpha.
-[Module Stability](README.md#alpha-stability)
+[Module Stability](../../../docs/modules/README.md#alpha-stability)
+
+## Module Boundary and Composition
+
+The shared [KPress Block Language](../../../docs/kpress-block-language.md) defines the
+paired `<k-block>` grammar, attribute escaping, nesting, and the reserved `k-*`
+namespace. This module owns block kinds `term` and `glossary`, the checked record model,
+entry rendering, and term-link previews.
+The devices module owns its catalog kinds and can be enabled independently.
+
+Both modules compose in either configuration order.
+A device can contain an entry or a glossary.
+A term’s elaboration and a glossary’s introduction can contain devices or other entry
+blocks. Entries keep their authored record anchors through nesting and links resolve
+after all inclusions are known.
+Repeating an entry on one page reports an anchor collision.
+
+Each inclusion expands within the document’s parser, so body Markdown keeps the same
+math, footnote, heading, trust, and asset behavior as the surrounding document.
+A page that renders entries or resolved term links selects definition styles.
+An enabled module with no consumed syntax adds no definition assets.
 
 ## Authoring and Publication
 
@@ -28,7 +48,7 @@ GitHub. An edition adapter can map selected links to `term:` during the KPress b
 GitHub renders the label of a `term:` link as text, and an empty label provides no
 fallback. Generate any Markdown glossary twin from the same records and verify its
 destinations before publishing.
-[Definition format comparison](../project/research/research-2026-12-01-definition-formats-and-previews.md)
+[Definition format comparison](../../../docs/project/research/research-2026-12-01-definition-formats-and-previews.md)
 
 ## Write the Records
 
@@ -177,28 +197,36 @@ A whole glossary, with each group under its own heading, in the group order of t
 ```markdown
 ## Glossary
 
-::: glossary
+<k-block kind="glossary">
 
-:::
+</k-block>
 ```
 
 One group without its heading, or one entry:
 
 ```markdown
-::: glossary graphs
+<k-block kind="glossary" group="graphs">
 
-:::
+</k-block>
 
-::: term directed-acyclic-graph
+<k-block kind="term" ref="directed-acyclic-graph">
 
-:::
+</k-block>
 ```
 
-Keep a blank line between an opening and a closing fence, and around fence lines in
-general: Markdown formatters that rewrap paragraphs, such as Flowmark, otherwise join
-`::: glossary` and `:::` into one line, which no longer closes.
-Text inside a `glossary` fence renders before the entries; text inside a `term` fence
-renders at the end of that entry.
+Put opening and closing tags on their own lines and separate them from body Markdown
+with blank lines. Text inside a glossary block renders before the entries.
+Text inside a term block renders at the end of that entry.
+
+The module-specific attributes are `ref` for a term and optional `group` for a glossary.
+Both accept `id`, `class`, and host `data-*` attributes on the outer wrapper.
+The record ID still owns the entry heading’s stable anchor.
+Attribute values use the shared language’s quoted and escaped form.
+KPress owns the `data-kpress-*` attributes.
+Attributes such as device `title` and `fold` on these inclusions produce a diagnostic
+and keep the authored body.
+Term and glossary inclusions need block-level tags.
+
 Each entry is a `section` whose heading carries the anchor `#term-<id>`, followed by the
 short definition and its detail, related terms, sources, and teaching link.
 The anchor is the authored id, reserved before any heading is slugged: renaming a term
@@ -265,8 +293,9 @@ panels. Other fragment roots keep their bindings.
 
 | Type | When |
 | --- | --- |
-| `unknown_term` | A `term:` link or `::: term` names no record. The link text is kept without a link. |
-| `unknown_glossary_group` | `::: glossary <group>` names no group. |
+| `invalid_definition_block` | An inclusion uses attributes outside its contract or appears inline. Its authored text remains readable. |
+| `unknown_term` | A `term:` link or a term block’s `ref` names no record. The link text is kept without a link. |
+| `unknown_glossary_group` | A glossary block’s `group` names no group. |
 | `term_entry_missing` | A term link has no entry on its page and no `glossary_href`. |
 | `term_anchor_collision` | An entry anchor occurs more than once in the rendered page. Ordinary heading slugs already avoid reserved entry IDs. |
 
@@ -281,9 +310,8 @@ Unused pages carry neither asset.
 Inline single-file output keeps entries and links.
 The enhancement needs the module import map supplied by linked or hashed output.
 
-Use the hooks in the
-[definitions alpha contract](../../src/kpress/definitions/contract.py) when customizing
-the output. The browser behavior ID is `definition-preview`.
+Use the hooks in the [definitions alpha contract](contract.py) when customizing the
+output. The browser behavior ID is `definition-preview`.
 
 ## What the Adopters Exercised
 
@@ -308,10 +336,10 @@ A GitHub-readable twin may need host cleanup.
 The labels for related terms and sources accept text and keep the entry’s punctuation
 template. Touch previews and per-record usage qualifiers remain follow-up work.
 See the
-[delivery evidence and remaining checks](../project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md).
+[delivery evidence and remaining checks](../../../docs/project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md).
 
-Run the [module demo](../../examples/modules/README.md) to follow a term from its record
-to a preview and the full entry.
+Run the [module demo](../../../examples/modules/README.md) to follow a term from its
+record to a preview and the full entry.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.
