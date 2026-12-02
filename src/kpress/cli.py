@@ -249,6 +249,19 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--json", action="store_true", dest="as_json")
     doctor.set_defaults(func=_cmd_doctor)
 
+    definitions = sub.add_parser(
+        "definitions", help="Work with glossary definition data (alpha; may change)."
+    )
+    definitions_sub = definitions.add_subparsers(dest="definitions_command", required=True)
+    definitions_check = definitions_sub.add_parser(
+        "check", help="Check a JSON definition file (version 1) and report diagnostics."
+    )
+    definitions_check.add_argument("file")
+    definitions_check.add_argument(
+        "--format", choices=["text", "json"], default="text", dest="output_format"
+    )
+    definitions_check.set_defaults(func=_cmd_definitions_check)
+
     return parser
 
 
@@ -354,6 +367,68 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
 
     failed = [n for n in required if results[n].status != "ok"]
     return 2 if failed else 0
+
+
+def _plural(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
+# A diagnostic can echo its input (an id with a newline in it, say); escaping control
+# characters keeps the text format at exactly one line per diagnostic.
+_CONTROL_ESCAPES = {code: f"\\x{code:02x}" for code in (*range(0x20), 0x7F)}
+
+
+def _cmd_definitions_check(args: argparse.Namespace) -> int:
+    """Check one JSON definition file.
+
+    Exits 0 when no diagnostic is an error, 1 when one is, and 2 when the file cannot
+    be read (like argparse's invocation errors).
+    """
+
+    # The alpha definitions module is opt-in: load it only when this command runs.
+    from kpress.definitions import check_definitions_file
+
+    file = str(args.file)
+    as_json = args.output_format == "json"
+    try:
+        diagnostics = check_definitions_file(Path(file))
+    except OSError as exc:
+        error = f"cannot read {file}: {exc.strerror or exc}"
+        if as_json:
+            failure: dict[str, object] = {
+                "diagnostics": [],
+                "error": error,
+                "file": file,
+                "ok": False,
+            }
+            print(json.dumps(failure, indent=2, sort_keys=True))
+        else:
+            print(f"{file}: error: {error}", file=sys.stderr)
+        return 2
+
+    errors = sum(1 for diagnostic in diagnostics if diagnostic.severity == "error")
+    if as_json:
+        payload: dict[str, object] = {
+            "diagnostics": [diagnostic.as_dict() for diagnostic in diagnostics],
+            "file": file,
+            "ok": errors == 0,
+        }
+        print(json.dumps(payload, indent=2, sort_keys=True))
+    else:
+        for diagnostic in diagnostics:
+            parts = [file]
+            where = diagnostic.location or diagnostic.entry_id
+            if where:
+                parts.append(where)
+            field = f" [{diagnostic.field}]" if diagnostic.field else ""
+            parts.extend([diagnostic.code, f"{diagnostic.message}{field}"])
+            print(": ".join(parts).translate(_CONTROL_ESCAPES))
+        warnings = len(diagnostics) - errors
+        summary = (
+            f"{_plural(errors, 'error')}, {_plural(warnings, 'warning')}" if diagnostics else "ok"
+        )
+        print(f"{file}: {summary}", file=sys.stderr)
+    return 1 if errors else 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
