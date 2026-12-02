@@ -111,10 +111,10 @@ A checker candidate needs two real normalized input examples, which could come f
 different publication formats or hosts.
 A preview candidate needs two independent host integrations of the same reader task.
 
-Icons or authoring syntax merit separate proposals only where real adopters share the
-same mapping or grammar.
-An icon increment needs exact license and notice review and a zero-cost unused
-comparison. A new author syntax should show what code both adapters can remove.
+More icons, or more authoring syntax (for example native GitHub alerts), belong in the
+alpha modules only where real adopters share the same mapping or grammar.
+Each added icon needs exact license and notice review and a zero-cost unused comparison.
+A new author syntax should show what code both adapters can remove.
 
 ## Verification by Failure Mode
 
@@ -184,7 +184,7 @@ release ships. The broader sequencing stays with the
    already work in that mode?
    Keep full entries usable across modes while the interactive contract is established.
 
-## Evidence for This Proposal
+## Evidence for This Plan
 
 The baseline review inspected KPress main at
 [`8b1ec3e`](https://github.com/jlevy/kpress/tree/8b1ec3ee036598c75cfb1d61cd11ba9bf8ad2e89)
@@ -194,7 +194,7 @@ the public [Ojoshe device gallery](https://ojoshe.com/devices/) and
 [Squares Part I](https://squaremath.org/papers/n11-lower-bounds-explainer.html), and the
 local Paper 1 glossary pilot described in the
 [Ultimate Explainer plan](https://github.com/jlevy/thinking/pull/9). The pilot and
-existing code inform the proposal.
+existing code inform the plan.
 Implementation, the second preview consumer, and the browser and transfer-byte checks
 remain future gates.
 
