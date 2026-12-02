@@ -181,7 +181,11 @@ class DevicesModule:
 
 
 def _check_attribute_line(tokens: list[Token], idx: int, env: MutableMapping[str, Any]) -> None:
-    """Report a `{...}` line before a device fence that stayed text instead of attributes."""
+    """Report a `{...}` line before a device fence that stayed text instead of attributes.
+
+    The line may sit directly above the fence or one blank line above it, the form that
+    survives paragraph-rewrapping formatters.
+    """
 
     if idx < 3:
         return
@@ -194,7 +198,7 @@ def _check_attribute_line(tokens: list[Token], idx: int, env: MutableMapping[str
         and _LITERAL_ATTR_LINE_RE.fullmatch(inline.content.strip())
         and opener.map is not None
         and fence_map is not None
-        and opener.map[1] == fence_map[0]
+        and 0 <= fence_map[0] - opener.map[1] <= 1
     ):
         record_module_diagnostic(
             env,

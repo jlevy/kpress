@@ -398,12 +398,20 @@ def test_device_markdown_builds_a_safe_attribute_line() -> None:
         device_attribute_line(anchor="has space")
 
 
-def test_unparsed_attribute_line_before_a_device_is_reported() -> None:
-    markdown = '{data-x="a"b"}\n::: device note\nBody.\n:::\n'
+@pytest.mark.parametrize("gap", ["\n", "\n\n"])
+def test_unparsed_attribute_line_before_a_device_is_reported(gap: str) -> None:
+    markdown = '{data-x="a"b"}' + gap + "::: device note\n\nBody.\n\n:::\n"
     rendered = render_fragment(_doc(markdown), RenderOptions(modules=DEVICES))
     assert [(d["type"], d.get("location")) for d in rendered.diagnostics] == [
         ("invalid_device_attributes", "line 1")
     ]
+
+
+def test_attribute_line_may_sit_one_blank_line_above_the_fence() -> None:
+    markdown = "{#key-rotation}\n\n::: device important\n\nBody.\n\n:::\n"
+    rendered = render_fragment(_doc(markdown), RenderOptions(modules=DEVICES))
+    assert 'id="key-rotation"' in rendered.html
+    assert rendered.diagnostics == []
 
 
 def test_device_blocks_lists_rendered_devices_only() -> None:
