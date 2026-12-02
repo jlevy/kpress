@@ -34,11 +34,6 @@ REFERENCES = {
     "design-devices-module.md": REPO / "src/kpress/devices/design-devices-module.md",
     "design-definitions-module.md": REPO / "src/kpress/definitions/design-definitions-module.md",
 }
-SECTIONS = (
-    ("kpress-core", "KPress Core"),
-    ("structural-devices", "Structural Devices"),
-    ("definitions", "Definitions"),
-)
 FOOTER_MARKER = "<!-- This document follows common-doc-guidelines.md."
 
 
@@ -53,8 +48,8 @@ VIEWS = (
     View(READING_URL, "Read", "explainer.md"),
     View("explainer-markdown.html", "Markdown", "explainer.md"),
     View("explainer-html.html", "HTML", READING_URL),
-    View("explainer-yaml.html", "YAML config", "kpress.yml"),
-    View("explainer-json.html", "Glossary JSON", "glossary.json"),
+    View("explainer-yaml.html", "YAML", "kpress.yml"),
+    View("explainer-json.html", "JSON", "glossary.json"),
 )
 
 
@@ -184,7 +179,8 @@ def render_site() -> dict[str, bytes]:
         ),
         palette="warm",
         content_card=False,
-        include_toc="off",
+        include_toc="on",
+        toc_collapse_depth=2,
         show_frontmatter=False,
         head_extra_html=templates.get_template("explainer-head.html").render(),
         widgets={
@@ -204,9 +200,7 @@ def render_site() -> dict[str, bytes]:
             chrome,
             print_profile="document" if reading else "source",
             modules=chrome.modules if reading else (),
-            header_html=header.render(
-                sections=SECTIONS, views=VIEWS, current=view.route, reading_url=READING_URL
-            ),
+            header_html=header.render(views=VIEWS, current=view.route),
         )
         text = sources[view.source_name]
         page = render_page(

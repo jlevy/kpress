@@ -22,11 +22,11 @@ Its relevant release branch is `claude/ue-release` at `e9b2fa5`
 [PR #7](https://github.com/jlevy/ultimate-explainer/pull/7) changes test performance.
 The attic checkout pins the release branch for design reference.
 
-Use a flat page and a centered sans title.
-Keep the section jumps separate from the joined format control.
-Show selection with a tint and weight, hover with a quieter fill, and keyboard focus
-with an outline. Reuse KPress theme tokens, the source renderer, and print behavior.
-Hosts can adopt the suggested system over KPress’s normal rendering API.
+Use the flat reading page, centered title at the Squares type scale, and continuous
+serif prose. Use the built-in contents rail or drawer for in-page navigation and the
+Squares joined strip for format pages.
+Show selection with a tint, hover with the accent, and keyboard focus with an outline.
+Reuse KPress theme tokens, the source renderer, and print behavior.
 [Suggested Publication Design](../../../design-publication-system.md)
 
 ## Source and Reference Map

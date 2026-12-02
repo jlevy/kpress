@@ -8,13 +8,13 @@ publication routes.
 
 ## Structure and Typography
 
-Lead with one descriptive title, a short introduction, and a direct route into the
-material. Use the KPress sans face for titles, navigation, captions, and controls.
-Use serif prose for sustained reading and italic serif for major sections.
-Keep subsections and their anchors in Markdown.
-For a standalone reading edition, begin with a centered text column around 35 em wide
-and a flat page (`RenderOptions(content_card=False)`). Let the column and controls
-reflow on phones without changing the order of the content.
+Lead with a centered title and open in the same serif prose used for the rest of the
+article. Follow the Squares scale for a short title at 1.5 times the publication sans
+base, which is 19/18 of the prose base.
+Use italic serif for major sections and the KPress sans face for navigation, captions,
+and controls. Keep subsections and anchors in Markdown.
+Use a centered 35 em text column on a flat page (`RenderOptions(content_card=False)`).
+Let the column and controls reflow on phones.
 
 Use KPress fonts, theme roles, and print styles as the foundation.
 Derive borders and surface tints from the page color and a single accent.
@@ -24,9 +24,9 @@ meaning.
 
 ## Navigation and Formats
 
-Use a centered, joined strip for a small set of alternate pages, with a tinted selection
-and `aria-current="page"`. Keep in-page section links distinct from format links.
-Give both a clear hover treatment and a visible keyboard focus ring.
+Use the Squares joined strip for alternate pages, with a tinted selection and
+`aria-current="page"`. Use the KPress contents rail or drawer for in-page sections.
+Keep hover styling and a visible keyboard focus ring on the format links.
 Reserve text underlines for prose links when they help readers identify a destination.
 Let the controls wrap into additional rows when space is limited.
 
@@ -48,6 +48,12 @@ Both need a useful reading path without JavaScript.
 [KPress Block Language](kpress-block-language.md)
 
 ## Design Sources
+
+The [explainer stylesheet](../examples/modules/explainer.css) loads after KPress’s
+reader CSS on the homepage and source pages.
+It carries the title, section, and tab roles from the source stylesheets below.
+The fixture pages use the base KPress styles.
+Browser tests exercise the typography, narrow layout, and format controls.
 
 - Squares defines the serif and sans roles, centered sheet, accent, and joined
   navigation geometry.

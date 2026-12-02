@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from runpy import run_path
@@ -128,13 +129,28 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
             chooser = page.get_by_role("navigation", name="Source format")
             selected = chooser.get_by_role("link", name="Read")
             sync_api.expect(selected).to_have_attribute("aria-current", "page")
-            next_tab = chooser.get_by_role("link", name="Markdown", exact=True)
+            next_tab = chooser.get_by_role("link", name=re.compile(r"^Markdown$", re.I))
             next_tab.hover()
             sync_api.expect(next_tab).to_have_css("text-decoration-line", "none")
             sync_api.expect(selected).to_have_css("text-decoration-line", "none")
+            assert next_tab.evaluate("(tab) => getComputedStyle(tab).backgroundColor") != (
+                selected.evaluate("(tab) => getComputedStyle(tab).backgroundColor")
+            )
+            selected.focus()
+            page.keyboard.press("Tab")
+            sync_api.expect(next_tab).to_be_focused()
+            sync_api.expect(next_tab).to_have_css("outline-style", "solid")
             assert page.locator(".explainer-header").evaluate(
                 "(header) => header.scrollWidth <= header.clientWidth"
             )
+            prose = page.locator(".kpress-prose")
+            intro = prose.locator("p").first
+            article_body = prose.locator("#kpress-core + p")
+            body_font = article_body.evaluate("(node) => getComputedStyle(node).fontFamily")
+            sync_api.expect(intro).to_have_css("font-family", body_font)
+            sync_api.expect(intro).to_have_css("font-size", "18px")
+            sync_api.expect(prose.locator("h1:first-child")).to_have_css("font-size", "28.5px")
+            sync_api.expect(prose.locator("#kpress-core")).to_have_css("font-style", "italic")
             fold = page.locator("#closed-note").get_by_role("button")
             sync_api.expect(fold).to_have_attribute("aria-expanded", "false")
             fold.press("Enter")
@@ -154,8 +170,8 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
             )
             static.goto(reading_url)
             formats = static.get_by_role("navigation", name="Source format")
-            for label in ("Markdown", "HTML", "YAML config", "Glossary JSON"):
-                selected = formats.get_by_role("link", name=label, exact=True)
+            for label in ("Markdown", "HTML", "YAML", "JSON"):
+                selected = formats.get_by_role("link", name=re.compile(f"^{label}$", re.I))
                 selected.click()
                 sync_api.expect(selected).to_have_attribute("aria-current", "page")
                 sync_api.expect(

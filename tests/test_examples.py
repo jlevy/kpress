@@ -194,6 +194,7 @@ def test_module_explainer_wraps_live_sources_and_keeps_the_demo_routes() -> None
     assert "data-kpress-term-previews" in reading
     assert "kpress-footnote-ref" in reading
     assert b"/modules/" not in files["samples/plain.html"]
+    assert b"explainer.css" not in files["samples/index.html"]
     assert b'href="index.html#worked-example"' in files["samples/glossary.html"]
 
     markdown = files["explainer.md"].decode()
