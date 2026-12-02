@@ -964,7 +964,7 @@
   display: flex;
   flex: none;
   font-family: var(--kpress-font-sans);
-  font-size: 1rem;
+  font-size: var(--kpress-font-size-normal);
   font-weight: var(--kpress-font-weight-sans-medium);
   inline-size: 1.5rem;
   justify-content: center;
