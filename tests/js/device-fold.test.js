@@ -67,4 +67,57 @@ describe("device folds", () => {
     expect(document.querySelectorAll(".kpress-device-toggle")).toHaveLength(0);
     expect(document.body.innerHTML.replace(/\s+/g, " ")).toBe(before.replace(/\s+/g, " "));
   });
+
+  it("leaves a linked title usable and its body expanded", async () => {
+    const { initDeviceFolds } = await importModule("fold.js");
+    page();
+    const device = document.querySelector('[data-kpress-device-fold="closed"]');
+    const title = device.querySelector(".kpress-device-title");
+    title.innerHTML = '<a href="#authored">Details</a>';
+    const linkedTitle = title.firstElementChild;
+
+    initDeviceFolds(document);
+
+    expect(linkedTitle.closest("button")).toBeNull();
+    expect(linkedTitle.getAttribute("href")).toBe("#authored");
+    expect(device.querySelector(".kpress-device-body").hidden).toBe(false);
+  });
+
+  it("reveals an anchored heading on arrival and before same-page link navigation", async () => {
+    const { initDeviceFolds } = await importModule("fold.js");
+    page();
+    const device = document.querySelector('[data-kpress-device-fold="closed"]');
+    const body = device.querySelector(".kpress-device-body");
+    body.innerHTML = '<h2 id="fold-details">Details</h2>';
+    const link = document.createElement("a");
+    link.href = "#fold-details";
+    document.body.prepend(link);
+    const originalUrl = location.href;
+    history.replaceState(null, "", "#fold-details");
+    const dispose = initDeviceFolds(document);
+    try {
+      expect(body.hidden).toBe(false);
+      const button = device.querySelector("button");
+      button.click();
+      expect(body.hidden).toBe(true);
+
+      // History listens at the end of bubbling and may use pushState instead of the
+      // native fragment action. The fold has to be open before either path scrolls.
+      let openAtNavigation;
+      window.addEventListener(
+        "click",
+        (event) => {
+          openAtNavigation = !body.hidden && !event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true },
+      );
+      link.click();
+      expect(openAtNavigation).toBe(true);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+    } finally {
+      dispose();
+      history.replaceState(null, "", originalUrl);
+    }
+  });
 });
