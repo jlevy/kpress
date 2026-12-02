@@ -24,15 +24,23 @@ PUBLIC_API = (
 
 DEVICE_STYLESHEET = "modules/devices/devices.css"
 DEVICE_ICONS_STYLESHEET = "modules/devices/device-icons.css"
-PUBLIC_ASSETS = (DEVICE_STYLESHEET, DEVICE_ICONS_STYLESHEET)
+DEVICE_FOLD_SCRIPT = "modules/devices/fold.js"
+PUBLIC_ASSETS = (DEVICE_STYLESHEET, DEVICE_ICONS_STYLESHEET, DEVICE_FOLD_SCRIPT)
+
+# The browser behavior id fold.js registers with the KPress runtime.
+FOLD_BEHAVIOR_ID = "device-fold"
 
 PUBLIC_CSS_CLASSES = (
     "kpress-device",
     "kpress-device-body",
+    "kpress-device-chevron",
+    "kpress-device-inline",
+    "kpress-device-inline-kind",
     "kpress-device-kind",
     "kpress-device-label",
     "kpress-device-separator",
     "kpress-device-title",
+    "kpress-device-toggle",
 )
 
 PUBLIC_CSS_VARIABLES = (
@@ -46,6 +54,7 @@ PUBLIC_CSS_VARIABLES = (
 
 PUBLIC_DATA_ATTRIBUTES = (
     "data-kpress-device",
+    "data-kpress-device-fold",
     "data-kpress-device-icon",
     "data-kpress-device-tone",
 )
@@ -53,8 +62,10 @@ PUBLIC_DATA_ATTRIBUTES = (
 PUBLIC_DIAGNOSTIC_TYPES = ("invalid_device", "invalid_device_attributes", "unknown_device_kind")
 
 __all__ = [
+    "DEVICE_FOLD_SCRIPT",
     "DEVICE_ICONS_STYLESHEET",
     "DEVICE_STYLESHEET",
+    "FOLD_BEHAVIOR_ID",
     "MODULE_ID",
     "PUBLIC_API",
     "PUBLIC_ASSETS",

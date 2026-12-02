@@ -16,7 +16,9 @@ STATIC = ROOT / "src" / "kpress" / "format" / "static"
 
 
 def _css() -> str:
-    return "\n".join(read_package_text(path) for path in contract.PUBLIC_ASSETS)
+    return "\n".join(
+        read_package_text(path) for path in contract.PUBLIC_ASSETS if path.endswith(".css")
+    )
 
 
 def test_public_api_is_the_package_exports() -> None:
@@ -29,18 +31,19 @@ def test_public_api_is_the_package_exports() -> None:
 
 def test_css_classes_variables_and_attributes_are_in_css_and_markup() -> None:
     css = _css()
-    markdown = "::: device tip A title\nBody.\n:::\n"
+    markdown = "::: device tip- A title\nBody.\n:::\n\n- [Inline]{device=note} item\n"
     html = render_fragment(
         DocumentInput(title="D", source_text=markdown, source_path="d.md", body_markdown=markdown),
         RenderOptions(modules=(DevicesModule(),)),
     ).html
+    script = read_package_text(contract.DEVICE_FOLD_SCRIPT)
     for css_class in contract.PUBLIC_CSS_CLASSES:
-        assert f".{css_class}" in css
-        assert css_class in html
+        assert f".{css_class}" in css, css_class
+        assert css_class in html or css_class in script, css_class
     for variable in contract.PUBLIC_CSS_VARIABLES:
         assert variable in css
     for attribute in contract.PUBLIC_DATA_ATTRIBUTES:
-        assert f"[{attribute}" in css
+        assert f"[{attribute}" in css or attribute in script, attribute
         assert f"{attribute}=" in html
 
 
@@ -62,7 +65,7 @@ def _top_level_selectors(block: str) -> list[str]:
 
 
 def test_module_css_is_scoped_below_the_document_root() -> None:
-    for path in contract.PUBLIC_ASSETS:
+    for path in (path for path in contract.PUBLIC_ASSETS if path.endswith(".css")):
         css = re.sub(r"/\*.*?\*/", "", read_package_text(path), flags=re.DOTALL)
         for selector_block in re.findall(r"([^{}@]+)\{", css):
             for selector in _top_level_selectors(selector_block):
@@ -94,3 +97,9 @@ def test_icon_stylesheet_is_generated_from_the_vendored_svgs() -> None:
 def test_icon_provenance_is_recorded() -> None:
     notice = (ROOT / "NOTICE.md").read_text(encoding="utf-8")
     assert "modules/devices/icons" in notice
+
+
+def test_fold_script_registers_its_pinned_behavior_id() -> None:
+    script = read_package_text(contract.DEVICE_FOLD_SCRIPT)
+    assert f'"{contract.FOLD_BEHAVIOR_ID}"' in script
+    assert 'from "../../js/runtime.js"' in script
