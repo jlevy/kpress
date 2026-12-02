@@ -5,14 +5,15 @@ title: Native fold support for devices
 kind: feature
 status: open
 priority: 2
-version: 3
+version: 4
+spec_path: docs/project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md
 labels: []
 dependencies: []
 parent_id: is-01m8t6s3pfac07xqts66zt8qmm
 review: pending
 review_changed_at: 2026-12-02T03:56:12.309Z
 created_at: 2026-12-02T02:27:19.042Z
-updated_at: 2026-12-02T03:56:12.309Z
+updated_at: 2026-12-02T05:14:25.682Z
 ---
 Obsidian +/- callouts fold. ojoshe enhances .kpress-device[data-st-fold] itself. Consider a native fold (details/summary or a KPress behavior) with print and no-JS expansion.
 

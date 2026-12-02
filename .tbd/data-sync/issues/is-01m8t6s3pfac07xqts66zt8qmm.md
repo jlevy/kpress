@@ -5,7 +5,8 @@ title: "KPress v0.4.0: opt-in alpha modules for devices and definitions"
 kind: epic
 status: open
 priority: 1
-version: 16
+version: 17
+spec_path: docs/project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md
 labels: []
 dependencies: []
 child_order_hints:
@@ -25,6 +26,10 @@ child_order_hints:
   - is-01m8tanb94vv9e2t3rbz5yd1fq
   - is-01m8tanbt6zed3dh8e0st9ngzg
 created_at: 2026-12-02T01:44:19.407Z
-updated_at: 2026-12-02T02:52:10.950Z
+updated_at: 2026-12-02T05:14:25.394Z
 ---
 Implement kpress.devices (labeled structural blocks + icons) and kpress.definitions (records, checker, native entries, term links, alpha previews) as self-contained opt-in alpha modules behind a small module seam, per the v0.4.0 handoff and design PR #93. Each module owns its package, assets, contract, docs and tests so it can be reviewed and released separately. Validate end to end with ojoshe (devices) and a Paper 1 glossary fixture (definitions).
+
+## Notes
+
+The current GitHub stack is #96 → #97 → #98, with a whole-stack guided review on #98. This supersedes #93. Parallel review fixes passed final CI on #97 at de875ee and #98 at c703c8b. Ojoshe #14 and Thinking #15 pin c703c8b and have refreshed verification. Keep the epic open through review and alpha delivery.
