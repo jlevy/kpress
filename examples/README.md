@@ -2,9 +2,8 @@
 
 The examples cover full static generation, host-wrapped fragments, a typed programmatic
 build, and the opt-in modules.
-The two site examples take a folder of Markdown documents to a built site you can browse
-or upload. Each site example’s `build.py` builds the site, can serve it locally, and can
-package it as an uploadable `.zip`:
+In `static-site/` and `wrapped-site/`, run `build.py` to build, serve, or package the
+site:
 
 ```bash
 python build.py            # build ./public
@@ -22,7 +21,9 @@ object storage, a Netlify drop, GitHub Pages, or a plain web server.
 | `single-doc/` | Typed Python library | **KPress:** one standalone document page |
 | [`modules/`](modules/README.md) | Module demo site | **KPress:** devices, icon catalog, checked glossary, and term previews |
 
-The build and browser tests exercise these examples.
+The [build tests](../tests/test_examples.py) exercise the scripted examples.
+The [browser tests](../tests/test_playwright_modules.py) build and serve the module
+demo.
 
 ## 1. `static-site/`: KPress as the Generator
 

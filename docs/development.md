@@ -95,15 +95,20 @@ command.
 
 ## Documentation
 
-Documentation follows `tbd guidelines common-doc-guidelines`. Keep the
-[documentation index](README.md) current, describe the present implementation, avoid
-duplicating contract lists owned by `kpress.contract`, and retain the exact footer at
-the end of every maintained Markdown document.
+Run `tbd guidelines common-doc-guidelines` before editing maintained Markdown.
+Keep the [documentation index](README.md) current, describe the present implementation,
+and link to the applicable core or module contract for public names.
+End each maintained document with one copy of the guideline footer.
+
+Edit the `using-kpress` skill under `.agents/skills/` and copy it to `.claude/skills/`.
+The mirror test compares the files byte for byte.
+Use each tool’s installer to refresh generated skill docs when updating its pinned
+version.
 
 Run `make format` after editing maintained source or documentation.
 For a focused documentation pass, `make format-markdown` applies the pinned Flowmark
-formatter and respects `.flowmarkignore`; excluded fixtures and example content remain
-byte-stable.
+formatter and respects `.flowmarkignore`. Review excluded Markdown fixtures and example
+content in their rendering context because changes to container fences affect the HTML.
 
 ## IDE Setup
 

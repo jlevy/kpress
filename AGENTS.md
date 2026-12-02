@@ -1,6 +1,6 @@
 # Project Instructions for AI Agents
 
-## Supply-Chain Security (read before installing anything)
+## Supply-Chain Security
 
 Before adding, upgrading, or running any dependency—including zero-install runners
 (`npx`, `uvx`, `pnpm dlx`, `bunx`)—follow
@@ -87,7 +87,7 @@ and publishes them as static sites.
 [README.md](README.md) is the orientation map; [kpress-design.md](docs/kpress-design.md)
 is the architecture and public-contract reference.
 
-## Conventions & Patterns
+## Conventions and Patterns
 
 - **Rendering truth:** `page.html.jinja` is the one live packaged template and owns the
   standalone page shell.

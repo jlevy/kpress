@@ -11,8 +11,8 @@ destinations, and reuse their short definitions in previews.
 Hosts can adopt either module independently.
 
 The maintained designs own the syntax, rendering, and integration contracts.
-See [Structural Devices Design](../../../modules/devices-design.md) and
-[Definitions Design](../../../modules/definitions-design.md).
+See [Structural Devices Design](../../../modules/design-devices-module.md) and
+[Definitions Design](../../../modules/design-definitions-module.md).
 
 ## Delivery Order
 

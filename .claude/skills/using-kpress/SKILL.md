@@ -1,24 +1,19 @@
 ---
 name: using-kpress
-description: Integrate kpress into a host site or publishing pipeline using its typed Python API, CSS-variable and data-attribute design seams, extension hooks, templates, runtime behaviors, and opt-in modules (labeled devices with icons; checked definitions and glossaries). Use when building or changing a host that renders kpress pages/fragments, customizes themes, typography, palettes, or chrome, injects host assets, adds callouts or a glossary, or pins a released or bleeding-edge kpress dependency.
+description: Integrate KPress into a host site or publishing pipeline using its typed Python API, rendering hooks, theme tokens, and opt-in modules. Use when embedding Markdown pages or fragments, adding structural devices or a glossary, configuring theme or chrome, or pinning a KPress release or source commit.
 ---
-# Using kpress
+# Using KPress
 
-Use kpress as a neutral Markdown-to-HTML library and static publisher.
+Use KPress as a neutral Markdown-to-HTML library and static publisher.
 Keep site semantics, content preprocessing, navigation, and deployment in the host.
 
-## Choose a consumption mode
+## Pin the Dependency
 
-- **Released dependency:** Install an exact tagged version from PyPI for reproducible
-  external projects.
-- **Bleeding-edge dogfood:** Pin an exact git commit from upstream or a maintained fork
-  when a host is developing new kpress capabilities ahead of the next release.
+Install the exact reviewed release from PyPI for reproducible publication.
+Pin an exact source commit when evaluating an unreleased feature.
+Verify the pin in the host’s build and use the documentation for that revision.
 
-Test both modes when maintaining kpress.
-A source pin must remain reproducible; never depend on an unpinned branch name in
-production.
-
-## Configure through the typed API
+## Configure the Typed API
 
 Build sites with `KPressConfig`, `FormatConfig`, `PublishConfig`, and `build_site` from
 `kpress.publish`. Use YAML only when the application is deliberately exposing a
@@ -29,19 +24,19 @@ Use the documented extension seams for ordered build-pipeline stages, tree trans
 page transforms, chrome slots, admitted custom tags/attributes, and widget
 configuration.
 
-## Customize through public seams
+## Customize Through Public Hooks
 
 - Override documented `--kpress-*` custom properties; do not copy internal CSS.
 - Drive theme, palette, and font state through documented `data-kpress-*` attributes.
 - Import only JavaScript exports pinned by the public contract.
 - Treat unlisted Python names, CSS tokens, selectors, and JavaScript exports as private.
 
-Rendered fragments are theme-agnostic: kpress bakes no theme or palette attributes on
-the article (standalone pages stamp `<html>` only).
+A rendered fragment leaves theme and palette attributes to its host.
+Standalone pages stamp the document’s `<html>` element.
 An embedding host stamps `data-kpress-resolved-theme` (and optionally
 `data-kpress-palette`) on one chosen scope and updates it on toggle.
 Fragment manifests omit `theme.js` and page-default widgets; set
-`include_theme_resolver=True` only when kpress should own root theme state, persistence,
+`include_theme_resolver=True` only when KPress should own root theme state, persistence,
 and OS-theme tracking.
 The explicit `asset_policy="all"` includes the resolver by definition; use `auto` or
 `none` for host-owned fragments.
@@ -50,32 +45,26 @@ state, then emit `theme:change`. An element-level attribute deliberately wins ov
 ancestor scope (a stamped element is a coherent theme island); body-portaled tooltips
 escape non-`:root` wrapper scopes, so wrapper-scoped hosts stamp `:root` too.
 
-## Use opt-in modules
+## Enable Opt-In Modules
 
-Optional features ship as alpha modules that a host enables explicitly
-(`RenderOptions(modules=(...))` or `format.modules` in `kpress.yml`). A page that does
-not use an enabled module is byte-identical, so enabling one is safe for a whole site.
-Available since 0.4.0:
+Enable only the modules the host uses via `RenderOptions(modules=(...))` in Python or
+`format.modules` in YAML. The devices and definitions modules begin with the 0.4.0
+alpha. Check the installed version and the module’s `contract.py` before using a seam.
+Pages that leave a module unused keep identical output.
 
-- **Devices** (`kpress.devices`): labeled blocks such as notes, warnings, and worked
-  examples, written `::: device <kind> [title]`, with Lucide icons and theme tones.
-  Map other dialects (GitHub alerts, Obsidian callouts, emoji markers) to this syntax in
-  the host with `device_markdown`; add host kinds as data, never as CSS or SVG.
-- **Definitions** (`kpress.definitions`): versioned JSON term records checked by
-  `kpress definitions check FILE`, glossary entries (`::: glossary`, `::: term <id>`)
-  with stable `#term-<id>` anchors, `[text](term:<id>)` links, and optional previews.
-  Convert host term data to the record shape in an adapter and run the check in CI.
+- Use `kpress.devices` for block and inline devices with visible or accessible kind
+  labels, decorative Lucide icons, and optional folds.
+  Resolve source dialects in the host and use `device_markdown` for block containers.
+- Use `kpress.definitions` for checked JSON records, `::: glossary` entries, native
+  `term:` links, and optional previews.
+  Keep authored IDs stable and run `kpress definitions check FILE` before publishing.
 
-Before relying on a module, confirm the installed version has it
-(`python -c "import kpress.devices"`), read its guide
-([modules](https://github.com/jlevy/kpress/tree/main/docs/modules) at the matching
-release tag), and run `kpress --help` for actual CLI flags.
-Alpha surfaces are pinned in each module’s `contract.py` and can change in a minor
-release; pin an exact KPress version.
-Without a module, its syntax renders as ordinary text, so ship the module and the
-content change together.
+Publish the matching module configuration with the content that uses it.
+Run the module demo to verify the rendered pages, links, and fallbacks.
+Use the file paths in the index at the version or commit you pinned.
+[KPress Modules](https://github.com/jlevy/kpress/tree/main/docs/modules)
 
-## Keep markup in templates
+## Keep Markup in Templates
 
 Do not assemble HTML, CSS, or JavaScript in Python string literals.
 Put generated markup in template or asset files and keep Python responsible for
@@ -104,7 +93,7 @@ ensure the host copies those files into the published tree.
 Verify actual computed families in a browser; a declared `@font-face` does not prove
 that the page uses it.
 
-## Validate integrations
+## Validate the Integration
 
 For a released dependency, test installation and the documented quickstart in a clean
 project outside the source checkout.
@@ -112,7 +101,7 @@ For a source pin, run the same host suite against the exact commit.
 
 For visual or runtime changes, check light, dark, and custom palettes; narrow and wide
 layouts; print; browser console/network failures; and the host’s injected behaviors.
-Run kpress’s public-contract tests whenever a host begins consuming a new seam.
+Run KPress’s public-contract tests whenever a host begins consuming a new seam.
 For a module, also check the host’s pages that do not use it are unchanged, the module’s
 diagnostics are empty, and print and script-free output keep labels, entries, and links.
 

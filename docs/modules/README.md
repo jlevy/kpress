@@ -11,8 +11,8 @@ A page that does not use an enabled module renders byte for byte as it would wit
 
 | Module | Package | What it adds | Stability |
 | --- | --- | --- | --- |
-| [Devices](devices.md) | `kpress.devices` | Labeled structural blocks such as notes, warnings, and worked examples, with optional icons | Alpha |
-| [Definitions](definitions.md) | `kpress.definitions` | Checked term records, glossary entries with stable anchors, term links, and optional previews | Alpha |
+| [Devices](design-devices-module.md) | `kpress.devices` | Labeled structural blocks such as notes, warnings, and worked examples, with optional icons | Alpha |
+| [Definitions](design-definitions-module.md) | `kpress.definitions` | Checked term records, glossary entries with stable anchors, term links, and optional previews | Alpha |
 
 The [runnable module demo](../../examples/modules/README.md) builds a site with
 structural and iconic devices, a linked glossary, and a plain Markdown control page.
@@ -42,7 +42,7 @@ Remove a module from the list to disable it.
 Its syntax then renders as ordinary text, so a document can carry the syntax before a
 site turns the module on.
 
-## What Every Module Guarantees
+## Rendering Guarantees
 
 - **Zero cost when unused.** A module records usage only from syntax it parsed.
   Words in prose, code, comments, or author-written HTML never count.
@@ -52,9 +52,10 @@ site turns the module on.
   use it.
 - **Static first.** Module content is readable with no JavaScript, in print, and in PDF.
   Any script is a progressive enhancement with a native fallback.
-- **Trust policy.** Module markup passes through the document’s sanitizer, or is built
-  from trusted data after it.
-  Labels, ids, and record text are data, never raw HTML, CSS, or SVG.
+- **Trust policy.** Module text and attributes follow the document’s trust rules.
+  KPress escapes generated labels and IDs.
+  Author Markdown in bodies, titles, and definitions receives the same trust policy as
+  the rest of the document.
 - **Own scope.** Python code lives in the module’s package, assets under
   `src/kpress/format/static/modules/<id>/`, the alpha surface in the package’s
   `contract.py`, and tests under `tests/modules/` and `tests/<id>/`. The core renderer
@@ -68,10 +69,10 @@ and file locations are pinned in its own `contract.py`, not in `kpress.contract`
 can change in a minor release, and the release notes say how.
 The core KPress contract does not depend on any module.
 
-A module graduates to stable when at least two independent hosts use the same interface
-without local workarounds, its browser and print checks pass on real browsers, and its
-surface moves into `kpress.contract` with the same tests.
-Each module can graduate, change, or be removed in its own minor release.
+Graduation depends on independent adopter evidence, browser and print verification, and
+transfer checks. The
+[delivery plan](../project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md#graduation-to-the-core-contract)
+defines the acceptance criteria for moving an alpha surface into `kpress.contract`.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

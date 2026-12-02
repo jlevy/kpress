@@ -1,27 +1,26 @@
 ---
-title: Definitions Module
-description: Keep technical terms in checked records, render glossary entries with stable anchors, link to them from prose, and optionally preview short definitions, with the opt-in kpress.definitions module.
+title: Definitions Module Design
+description: Check term records and render stable glossary entries, native links, and optional previews in KPress.
 ---
-# Definitions Module
+# Definitions Module Design
 
-Explain a technical term once, cite where it comes from, and reuse the same short
-definition everywhere a reader needs it.
-The `kpress.definitions` module checks term records, renders full glossary entries with
-stable anchors, turns `term:` links into ordinary links to those entries, and can add a
-small preview of a term’s short definition next to its links.
+Define a technical term once, cite its source, and give readers one stable entry for it.
+The opt-in `kpress.definitions` module checks term records and uses them to render
+static glossary entries, ordinary links, and optional short-definition previews.
 
-Everything works without JavaScript and in print: entries are static HTML and term links
-are native links. The preview is an optional enhancement.
-
-**Stability:** alpha.
-See [KPress Modules](README.md) for what that means, and
-[Definitions Design](definitions-design.md) for the design.
+The host owns its source schema, editorial review, and choice of occurrences to link.
+KPress owns the versioned record format, checks, rendering, and browser enhancement.
+The module is alpha.
+[Module Stability](README.md#alpha-stability)
 
 ## Write the Records
 
 Records are a versioned JSON file.
 A host that keeps terms elsewhere (YAML, a database, Soft Schema) converts them to this
 shape in its own adapter.
+The version-1 loader rejects duplicate object keys, unknown fields, invalid JSON numbers
+such as `NaN`, and unsupported versions.
+Record and group IDs use lowercase ASCII letters and digits joined by single hyphens.
 
 ```json
 {
@@ -37,6 +36,13 @@ shape in its own adapter.
       "related": ["vertex"],
       "sources": [{"label": "Course notes", "url": "https://example.org/dag", "locator": "§2"}],
       "teaching_href": "graphs.html#dependencies",
+      "group": "graphs"
+    },
+    {
+      "id": "vertex",
+      "term": "vertex",
+      "alternates": [{"kind": "alias", "text": "node"}],
+      "short_definition": "A **vertex (or node)** is a point of a graph.",
       "group": "graphs"
     }
   ]
@@ -61,16 +67,18 @@ shape in its own adapter.
 
 ### The Defining Sentence
 
-The short definition must name the full term in bold, written into the sentence.
-Declared alternates go inside the same bold span: an abbreviation in parentheses, an
-alias in parentheses after “or”.
+Bold the primary defined form, then each co-definition in its declared order.
+The primary form is `defined_form` when supplied and `term` otherwise.
+Put alternates in the primary bold span, abbreviations first and aliases after them.
+Use the “or” prefix for an alias-only parenthetical.
 
 - `A **directed acyclic graph (DAG)** is a directed graph with no directed cycle.`
 - `A **vertex (or node)** is a point of a graph.`
+- `The **kernel** consists of elements mapped to zero, and the **image** is the set of outputs of the map.`
 
-Bold nothing else in the sentence, and nothing at all in `detail` or `notation`. Case
-does not matter when the checker compares bold text with the record, so a title-cased
-`term` can appear in lower case mid-sentence.
+The checker compares plain bold spans case-insensitively using the inline Markdown
+parser. Code spans, escapes, and math stay literal.
+Raw HTML bold and bold in `detail` or `notation` produce diagnostics.
 
 ## Check the Records
 
@@ -80,9 +88,10 @@ kpress definitions check glossary.json --format json
 ```
 
 The check runs from an installed wheel with no Node, browser, or network.
-It exits 0 when the file is clean and 1 when it has errors, and prints one line per
-diagnostic with a stable code, the entry id, and the field to fix.
-It never rewrites prose.
+Exit status 0 means a clean record set, 1 means content errors, and 2 means an
+invocation error. Diagnostics carry a stable code and field path, such as
+`entries[3].short_definition`. Entry findings carry the entry ID and supplied source
+location and appear in record and field order.
 
 In Python:
 
@@ -93,7 +102,9 @@ for diagnostic in check_definitions_file("glossary.json"):
     print(diagnostic.code, diagnostic.entry_id, diagnostic.field, diagnostic.message)
 ```
 
-The checker verifies structure, ids, references, URLs, and emphasis.
+Sources accept absolute HTTP or HTTPS URLs.
+Teaching links also accept relative locations and fragments.
+The checker validates structure, references, URL syntax, and emphasis.
 Whether a sentence stands alone, is accurate to its source, and avoids circularity still
 needs a human reader.
 
@@ -132,7 +143,7 @@ To build records in code, use `parse_definitions(mapping)` or
 | --- | --- | --- |
 | `glossary_href` | none | Page holding the full entries, for links from other pages. |
 | `anchor_prefix` | `term-` | Prefix of each entry anchor. Use `""` to keep anchors you already published as bare ids. |
-| `heading_level` | `3` | Heading level of an entry; group headings use one level higher. |
+| `heading_level` | `3` | Entry heading level, from 2 to 6. The group heading is one level above it. |
 | `previews` | `false` | Add the short-definition preview and its script to pages with term links. |
 | `preview_ids` | all | Limit previews to these record ids, for hosts that choose which terms earn one. |
 | `related_label`, `sources_label`, `teaching_label` | English | Labels of the entry’s detail lines. |
@@ -171,6 +182,8 @@ short definition and its detail, related terms, sources, and teaching link.
 The anchor is the authored id, reserved before any heading is slugged: renaming a term
 never moves it, and an ordinary heading with the same text gets a numbered suffix
 instead. The TOC links to the same anchor.
+A host that assembles independently rendered fragments must also check IDs in the
+assembled HTML.
 
 ## Link to Terms
 
@@ -182,8 +195,10 @@ A [DAG](term:directed-acyclic-graph) has no cycle, and each [](term:vertex) ...
 ```
 
 A term link points to the entry on the same page when the page renders it, and otherwise
-to `glossary_href`. It is an ordinary link, so modified clicks, context menus, Back and
-Forward, print, and PDF all work.
+to `glossary_href` plus the anchor.
+A relative glossary URL resolves from the page that contains the link.
+Check links from nested routes and include the deployment prefix when configuring a site
+path. The result is an ordinary link in HTML and print.
 
 Without the module enabled, `term:` links are not resolved: sanitized pages drop the
 link and keep its text.
@@ -191,28 +206,27 @@ Enable the module wherever a document uses them.
 
 ## Previews
 
-With `previews: true`, a page that has term links also carries:
+With `previews: true`, a page with at least one eligible term link carries:
 
-- one `<template data-kpress-term-previews>` pool holding each linked term’s sanitized
-  short definition, once per term, and
+- one `<template data-kpress-term-previews>` pool holding each eligible term’s short
+  definition once, processed under the document’s trust policy
 - `modules/definitions/preview.js`, which attaches a small panel to each eligible term
   link.
 
 Term links always have a dotted underline.
 With previews on, hovering a term link opens a panel with its short definition and a
 **Full entry** link, and keyboard focus on the link opens it too.
-Tab moves from the link into the panel; Escape closes it and returns focus to the link;
-a click elsewhere or tabbing past the panel closes it.
-The link itself is unchanged, so a click still goes to the entry, and touch keeps native
-navigation. Screen readers hear the short definition as the link’s description.
-KPress’s generic same-page link tooltip skips term links (`data-kpress-no-tooltip`), so
-a link never gets two pop-ups.
-The panel never prints.
+Tab reaches **Full entry**. Escape closes the panel and returns focus to the term link
+when focus is inside.
+A click elsewhere or Tab past the panel also closes it.
+Click, Enter, and touch can follow the native link.
+Screen readers hear the short definition as the link’s description.
+Preview-eligible links skip the generic same-page tooltip.
+Print keeps the term link and excludes the panel.
 
-Pages without term links carry no pool and no script.
-A preview whose definition contains math selects the math assets for its page.
-Inline single-file pages keep entries and links but cannot run the preview offline,
-since inline module scripts have no import map.
+Preview-only math selects the page’s math assets and typesets on first open.
+Disposing a binding cancels queued hover and removes its description, listeners, and
+panels. Other fragment roots keep their bindings.
 
 ## Diagnostics
 
@@ -221,17 +235,50 @@ since inline module scripts have no import map.
 | `unknown_term` | A `term:` link or `::: term` names no record. The link text is kept without a link. |
 | `unknown_glossary_group` | `::: glossary <group>` names no group. |
 | `term_entry_missing` | A term link has no entry on its page and no `glossary_href`. |
-| `term_anchor_collision` | An entry anchor matches another id on the page, such as a heading slug. |
+| `term_anchor_collision` | An entry anchor occurs more than once in the rendered page. Ordinary heading slugs already avoid reserved entry IDs. |
 
-## Markup and Styling
+## Assets
 
-Style hooks are pinned in
-[`kpress.definitions.contract`](../../src/kpress/definitions/contract.py): the classes
-`kpress-glossary`, `kpress-term`, `kpress-term-definition`, `kpress-term-related`,
-`kpress-term-sources`, `kpress-term-teaching`, `kpress-term-link`, and the preview’s
-`kpress-term-preview*` classes, plus the attributes `data-kpress-term`,
-`data-kpress-term-previews`, `data-kpress-term-preview`, `data-kpress-term-href`, and
-`data-kpress-term-label`. The browser behavior id is `definition-preview`.
+| Asset | Selected when |
+| --- | --- |
+| `modules/definitions/definitions.css` | The page renders an entry or a term link |
+| `modules/definitions/preview.js` (+ `js/runtime.js`, `js/overlay.js`, `js/viewport.js`) | Previews are on and the page has an eligible term link |
+
+Unused pages carry neither asset.
+Inline single-file output keeps entries and links.
+The enhancement needs the module import map supplied by linked or hashed output.
+
+Use the hooks in the
+[definitions alpha contract](../../src/kpress/definitions/contract.py) when customizing
+the output. The browser behavior ID is `definition-preview`.
+
+## What the Adopters Exercised
+
+The [device glossary](https://ojoshe.com/devices/glossary/) combines checked JSON, local
+and cross-page term links, previews, and devices.
+Its build checks every emitted term destination and rejects module diagnostics.
+It exercises the module without a custom term schema or a local preview engine.
+
+The reading-edition integration uses a stricter source schema and records the source
+line when it adapts each record.
+It preserves the 93 published entry IDs and reuses the same entry Markdown for the site
+and its tracked glossary.
+A pair such as kernel and image needs `defined_form` and `co_definitions`. A per-entry
+`teaching_label` lets the entry point back to the right paper without rewriting its
+generated HTML. The host selects preview terms.
+The reported checks cover native anchor landings, keyboard focus and Escape in three
+engines, preview-only math, PDF, and script-free exports.
+[Reading-edition adoption](https://github.com/jlevy/thinking/pull/15)
+
+`entry_markdown` emits KPress Markdown.
+A GitHub-readable twin may need host cleanup.
+The labels for related terms and sources accept text and keep the entry’s punctuation
+template. Touch previews and per-record usage qualifiers remain follow-up work.
+See the
+[delivery evidence and remaining checks](../project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md).
+
+Run the [module demo](../../examples/modules/README.md) to follow a term from its record
+to a preview and the full entry.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

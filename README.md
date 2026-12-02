@@ -14,10 +14,10 @@ It supports macOS and Linux; native Windows support is tracked for a later alpha
 
 ## Install and Build a Site
 
-Install the released package into a project, pinning the version you reviewed:
+Replace `<version>` below with the exact release you want to install.
 
 ```bash
-uv add kpress==<version>
+uv add 'kpress==<version>'
 ```
 
 Released versions are on [PyPI](https://pypi.org/project/kpress/), and the release notes
@@ -72,13 +72,15 @@ hosts can materialize its package closure with
 `kpress.format.materialize_package_assets` and emit tags only for its browser entry
 points.
 
-The three runnable examples cover the supported integration shapes:
+The runnable examples cover different integration paths:
 
 - [`examples/static-site/`](examples/static-site/): KPress owns a complete static site.
 - [`examples/wrapped-site/`](examples/wrapped-site/): an outer site shell embeds KPress
   fragments and serves the asset closure.
 - [`examples/single-doc/`](examples/single-doc/): a typed, programmatic build with no
   YAML config.
+- [Module demo](examples/modules/README.md) – a site with structural devices, icons, and
+  a glossary, for builds that include the opt-in modules.
 
 See [`examples/README.md`](examples/README.md) for commands and
 [`docs/kpress-static-publish.runbook.md`](docs/kpress-static-publish.runbook.md) for the
@@ -126,8 +128,10 @@ a vulnerability. General defects and integration feedback belong in the
 
 KPress evolves by hard cuts during the alpha: there are no deprecation shims.
 An out-of-date caller should fail loudly rather than appear to work.
-The supported surface is pinned in `kpress.contract`; public-name changes update the
-contract, docs, tests, goldens, and release notes together.
+`kpress.contract` pins the core surface.
+Each opt-in alpha module pins its surface in its own `contract.py`. Public-name changes
+update the applicable contract, docs, tests, goldens, and release notes together.
+[KPress Modules](docs/modules/README.md)
 
 ## License
 
