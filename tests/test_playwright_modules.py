@@ -121,21 +121,44 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
     )
     build(tmp_path / "demo")
     with serve_example(tmp_path) as site, sync_api.sync_playwright() as playwright:
-        reading_url = f"{site}/demo/"
+        home = f"{site}/demo/"
         browser = _browser(playwright.chromium, sync_api)
         try:
+            wide = browser.new_page(viewport={"width": 1440, "height": 900})
+            wide.goto(home)
+            navigation = wide.get_by_role("navigation", name="KPress documentation")
+            sync_api.expect(navigation.get_by_role("link", name="Overview")).to_have_attribute(
+                "aria-current", "page"
+            )
+            prose = wide.locator(".kpress-prose")
+            sync_api.expect(prose.locator("h1:first-child")).to_have_css("font-size", "28.5px")
+            sync_api.expect(prose.locator("p").first).to_have_css("font-size", "18px")
+            sync_api.expect(prose.locator("h2").first).to_have_css("font-style", "italic")
+            sync_api.expect(
+                wide.get_by_role("navigation", name="Table of contents")
+            ).to_be_visible()
+            assert wide.locator(".explainer-tabs").evaluate(
+                """(tabs) => {
+                    const midpoint = (el) => {
+                        const bounds = el.getBoundingClientRect();
+                        return bounds.left + bounds.width / 2;
+                    };
+                    const prose = document.querySelector(".kpress-prose");
+                    const rail = document.querySelector(".kpress-toc");
+                    return Math.abs(midpoint(tabs) - midpoint(prose)) < 2
+                        && Math.abs(midpoint(prose) - document.documentElement.clientWidth / 2) < 9
+                        && rail.getBoundingClientRect().right <= prose.getBoundingClientRect().left;
+                }"""
+            )
+
             page = browser.new_page(viewport={"width": 390, "height": 780})
-            page.goto(reading_url)
+            page.goto(home)
             chooser = page.get_by_role("navigation", name="Source format")
-            selected = chooser.get_by_role("link", name="Read")
+            selected = chooser.get_by_role("link", name="Rendered", exact=True)
             sync_api.expect(selected).to_have_attribute("aria-current", "page")
-            next_tab = chooser.get_by_role("link", name=re.compile(r"^Markdown$", re.I))
+            next_tab = chooser.get_by_role("link", name="Source", exact=True)
             next_tab.hover()
             sync_api.expect(next_tab).to_have_css("text-decoration-line", "none")
-            sync_api.expect(selected).to_have_css("text-decoration-line", "none")
-            assert next_tab.evaluate("(tab) => getComputedStyle(tab).backgroundColor") != (
-                selected.evaluate("(tab) => getComputedStyle(tab).backgroundColor")
-            )
             selected.focus()
             page.keyboard.press("Tab")
             sync_api.expect(next_tab).to_be_focused()
@@ -143,18 +166,16 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
             assert page.locator(".explainer-header").evaluate(
                 "(header) => header.scrollWidth <= header.clientWidth"
             )
-            prose = page.locator(".kpress-prose")
-            intro = prose.locator("p").first
-            article_body = prose.locator("#kpress-core + p")
-            body_font = article_body.evaluate("(node) => getComputedStyle(node).fontFamily")
-            sync_api.expect(intro).to_have_css("font-family", body_font)
-            sync_api.expect(intro).to_have_css("font-size", "18px")
-            sync_api.expect(prose.locator("h1:first-child")).to_have_css("font-size", "28.5px")
-            sync_api.expect(prose.locator("#kpress-core")).to_have_css("font-style", "italic")
+            page.get_by_role("navigation", name="KPress documentation").get_by_role(
+                "link", name=re.compile(r"^Sample Docs$", re.I)
+            ).click()
+            samples = page.get_by_role("navigation", name="Sample documents")
+            samples.get_by_role("link", name="Devices", exact=True).click()
             fold = page.locator("#closed-note").get_by_role("button")
             sync_api.expect(fold).to_have_attribute("aria-expanded", "false")
             fold.press("Enter")
             sync_api.expect(fold).to_have_attribute("aria-expanded", "true")
+            samples.get_by_role("link", name="Combined", exact=True).click()
             link = page.get_by_role("link", name="cache key", exact=True)
             link.focus()
             panel = page.locator(
@@ -164,20 +185,18 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
             link.press("Escape")
             sync_api.expect(panel).to_be_hidden()
 
-            # Source selectors also work when JavaScript is unavailable.
             static = browser.new_page(
                 java_script_enabled=False, viewport={"width": 390, "height": 780}
             )
-            static.goto(reading_url)
+            static.goto(f"{home}samples/math.html")
             formats = static.get_by_role("navigation", name="Source format")
-            for label in ("Markdown", "HTML", "YAML", "JSON"):
-                selected = formats.get_by_role("link", name=re.compile(f"^{label}$", re.I))
-                selected.click()
-                sync_api.expect(selected).to_have_attribute("aria-current", "page")
-                sync_api.expect(
-                    static.locator('[data-kpress-profile="source"] code')
-                ).to_be_visible()
-            formats.get_by_role("link", name="Read").click()
-            sync_api.expect(static.locator("#closed-note .kpress-device-body")).to_be_visible()
+            for label in ("Source", "HTML"):
+                choice = formats.get_by_role("link", name=label, exact=True)
+                choice.click()
+                sync_api.expect(choice).to_have_attribute("aria-current", "page")
+                highlighted = static.locator('.kpress-source code [class^="kpress-token-"]').first
+                sync_api.expect(highlighted).to_be_visible()
+            formats.get_by_role("link", name="Rendered", exact=True).click()
+            sync_api.expect(static.locator(".kpress-math-display")).to_be_visible()
         finally:
             browser.close()

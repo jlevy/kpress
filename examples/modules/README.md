@@ -1,19 +1,19 @@
 # KPress Explainer and Module Demo
 
-The explainer combines short excerpts from the maintained KPress designs with live
-examples for core Markdown, devices, and definitions.
+The explainer renders the maintained KPress README, designs, and language spec.
+Open **Sample Docs** to try the renderer, modules, and math on runnable fixtures.
 Run it from the repository root with KPress installed.
 
 ```bash
 python examples/modules/build.py --serve
 ```
 
-Open the printed URL. The **Source format** control switches between the reading
-edition, its Markdown and HTML, the site YAML, and the checked glossary JSON. Use
-`python examples/modules/build.py OUTPUT_DIR` for a static copy, with `index.html` as
-its entry point. Serve the output directory over HTTP. The wrapper reads the current
+Open the printed URL. Choose **Rendered**, **Source**, or **HTML** for the current
+document. Both source views are syntax-highlighted.
+Use `python examples/modules/build.py OUTPUT_DIR` for a static copy, with `index.html`
+as its entry point. Serve the output directory over HTTP. The wrapper reads the current
 source files at build time.
-Edit the design docs or demo fixtures to change their excerpts.
+Edit the original Markdown to update the site.
 The reading and format navigation implements the
 [suggested publication design](../../docs/design-publication-system.md).
 
@@ -45,6 +45,7 @@ Open `http://127.0.0.1:8000/`.
 | [Iconic devices](content/icons.md) | Alert and explainer kinds, mask and tone selection, and the visible labels that carry their meaning. |
 | [Demo glossary](content/glossary.md) | A glossary compiled from checked records, a native same-page term link, and a teaching link to the worked example. |
 | [Combined example](content/combined.md) | A worked example containing a term entry, a collapsed device and a definition link, with a base Markdown footnote. Follow the cross-page and local term links. |
+| [Mathematics](content/math.md) | Inline and display TeX, with a square-packing area bound adapted from Squares’ notation. |
 
 On the combined page, hover over **cache key** or focus it with the keyboard for a
 preview. Tab to **Full entry** or press Escape to close the preview and return focus.

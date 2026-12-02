@@ -1,19 +1,25 @@
-"""Assemble the KPress explainer from the current docs and the module fixture site."""
+"""Publish the maintained KPress docs and runnable fixtures as a reading site."""
 
 from __future__ import annotations
 
 import argparse
+import re
 from dataclasses import dataclass, replace
+from functools import partial
+from html import escape, unescape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from mimetypes import guess_type
 from pathlib import Path
-from urllib.parse import urlsplit
+from posixpath import relpath
+from typing import Any, cast
+from urllib.parse import quote, unquote, urlsplit
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
-from markdown_it import MarkdownIt
+from pygments import highlight
+from pygments.formatters.html import HtmlFormatter
+from pygments.lexers import get_lexer_by_name  # pyright: ignore[reportUnknownVariableType]
 
-from kpress.definitions import DefinitionsModule
-from kpress.format import DocumentInput, RenderedPage, RenderOptions, render_page
+from kpress.format import DocumentInput, DocumentTree, RenderedPage, RenderOptions, render_page
 from kpress.format.assets import content_hash, read_package_bytes
 from kpress.publish import load_config
 from kpress.publish.frontmatter import read_document_source
@@ -22,95 +28,87 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 READING_URL = "index.html"
 ASSET_DIR = "_kpress/assets"
-REFERENCES = {
-    "getting-started.md": REPO / "README.md",
-    "kpress-design.md": REPO / "docs/kpress-design.md",
-    "kpress-block-language.md": REPO / "docs/kpress-block-language.md",
-    "kpress-static-publish.runbook.md": REPO / "docs/kpress-static-publish.runbook.md",
-    "kpress-operations-and-host-integration.md": REPO
-    / "docs/kpress-operations-and-host-integration.md",
-    "design-publication-system.md": REPO / "docs/design-publication-system.md",
-    "modules.md": REPO / "docs/modules/README.md",
-    "design-devices-module.md": REPO / "src/kpress/devices/design-devices-module.md",
-    "design-definitions-module.md": REPO / "src/kpress/definitions/design-definitions-module.md",
-}
-FOOTER_MARKER = "<!-- This document follows common-doc-guidelines.md."
+REPO_URL = "https://github.com/jlevy/kpress"
+SOURCE_MARKER = "KPRESS_EXPLAINER_SOURCE_CONTENT"
+DOCUMENT_LINK = re.compile(r'(<(?:a|img)\b[^>]*?\s(?:href|src)=")([^"]+)')
+SOURCE_FORMATTER: Any = cast(Any, HtmlFormatter(nowrap=True, classprefix="kpress-token-"))
 
 
 @dataclass(frozen=True)
-class View:
-    route: str
+class Page:
     label: str
-    source_name: str
+    route: str
+    source: str
 
 
-VIEWS = (
-    View(READING_URL, "Read", "explainer.md"),
-    View("explainer-markdown.html", "Markdown", "explainer.md"),
-    View("explainer-html.html", "HTML", READING_URL),
-    View("explainer-yaml.html", "YAML", "kpress.yml"),
-    View("explainer-json.html", "JSON", "glossary.json"),
+CORE = (
+    Page("Overview", READING_URL, "README.md"),
+    Page("Design", "design.html", "docs/kpress-design.md"),
+    Page("Block Language", "block-language.html", "docs/kpress-block-language.md"),
+    Page("Devices", "devices.html", "src/kpress/devices/design-devices-module.md"),
+    Page("Definitions", "definitions.html", "src/kpress/definitions/design-definitions-module.md"),
 )
+SAMPLES = (
+    Page("Plain Markdown", "samples/plain.html", "examples/modules/content/plain.md"),
+    Page("Devices", "samples/index.html", "examples/modules/content/index.md"),
+    Page("Icon Gallery", "samples/icons.html", "examples/modules/content/icons.md"),
+    Page("Glossary", "samples/glossary.html", "examples/modules/content/glossary.md"),
+    Page("Combined", "samples/combined.html", "examples/modules/content/combined.md"),
+    Page("Math", "samples/math.html", "examples/modules/content/math.md"),
+)
+REFERENCES = (
+    Page("Documentation", "documentation.html", "docs/README.md"),
+    Page("Publication Design", "publication-design.html", "docs/design-publication-system.md"),
+    Page("Module Composition", "modules.html", "docs/modules/README.md"),
+    Page("Static Publishing", "static-publishing.html", "docs/kpress-static-publish.runbook.md"),
+    Page(
+        "Host Integration",
+        "host-integration.html",
+        "docs/kpress-operations-and-host-integration.md",
+    ),
+    Page("Running the Examples", "examples.html", "examples/modules/README.md"),
+)
+PAGES = (*CORE, *SAMPLES, *REFERENCES)
+ROUTES = {REPO / page.source: page.route for page in PAGES}
+SAMPLE_LINKS = {
+    CORE[3].route: SAMPLES[1],
+    CORE[4].route: SAMPLES[3],
+}
 
 
-def _excerpt(path: Path, heading: str, *, first_paragraph: bool = False) -> str:
-    """Select Markdown by heading, retaining the source lines within the section."""
-    source = read_document_source(path).body
-    body, marker, footer = source.rpartition(FOOTER_MARKER)
-    if marker and footer.rstrip().endswith("-->"):
-        source = body
-    tokens = MarkdownIt("commonmark", {"html": True}).parse(source)
-    headings = [
-        (index, token.tag, token.map, tokens[index + 1].content)
-        for index, token in enumerate(tokens)
-        if token.type == "heading_open" and token.map is not None
-    ]
-    matches = [row for row in headings if row[3] == heading]
-    if len(matches) != 1:
-        raise ValueError(f"{path}: expected one heading named {heading!r}, found {len(matches)}")
-    index, level, span, _ = matches[0]
-    next_heading = next(
-        (
-            (i, other_span[0])
-            for i, other, other_span, _ in headings
-            if i > index and other <= level
-        ),
-        (len(tokens), len(source.splitlines())),
-    )
-    end_index, end_line = next_heading
-    start_line = span[1]
-    if first_paragraph:
-        paragraph = next(
-            (
-                token.map
-                for token in tokens[index + 3 : end_index]
-                if token.type == "paragraph_open" and token.level == 0 and token.map is not None
-            ),
-            None,
-        )
-        if paragraph is None:
-            raise ValueError(f"{path}: heading {heading!r} has no introductory paragraph")
-        start_line, end_line = paragraph
-    return "\n".join(source.splitlines()[start_line:end_line]).strip()
+def _relative(origin: str, destination: str) -> str:
+    return relpath(destination, Path(origin).parent.as_posix())
 
 
-def explainer_markdown(templates: Environment) -> str:
-    """Build the reading source from the wrapper and its maintained excerpts."""
-    return templates.get_template("explainer.md.jinja").render(
-        purpose=_excerpt(REFERENCES["kpress-design.md"], "Purpose"),
-        lifecycle=_excerpt(REFERENCES["kpress-design.md"], "Data Model Lifecycle"),
-        devices=_excerpt(
-            REFERENCES["design-devices-module.md"], "Devices Module Design", first_paragraph=True
-        ),
-        definitions=_excerpt(
-            REFERENCES["design-definitions-module.md"],
-            "Definitions Module Design",
-            first_paragraph=True,
-        ),
-        plain_example=_excerpt(HERE / "content/plain.md", "Publication Checklist"),
-        device_example=_excerpt(HERE / "content/index.md", "Devices in Use"),
-        combined_example=_excerpt(HERE / "content/combined.md", "Choose the Inputs"),
-    )
+def _rebase_links(tree: DocumentTree, page: Page) -> DocumentTree:
+    """Resolve authored repository-relative links against the mounted document."""
+    source = REPO / page.source
+
+    def rebase(match: re.Match[str]) -> str:
+        url = urlsplit(unescape(match[2]))
+        if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+            return match[0]
+        target = (source.parent / unquote(url.path)).resolve()
+        if not target.is_relative_to(REPO):
+            return match[0]
+
+        if target.is_dir() and target / "README.md" in ROUTES:
+            target /= "README.md"
+        if target in ROUTES:
+            href = _relative(page.route, ROUTES[target])
+        elif page in SAMPLES and url.path.endswith(".html") and target.parent == source.parent:
+            return match[0]
+        else:
+            path = quote(target.relative_to(REPO).as_posix())
+            kind = "tree" if target.is_dir() else "blob"
+            href = f"{REPO_URL}/{kind}/main/{path}"
+        if url.query:
+            href += f"?{url.query}"
+        if url.fragment:
+            href += f"#{url.fragment}"
+        return match[1] + escape(href, quote=True)
+
+    return replace(tree, html=DOCUMENT_LINK.sub(rebase, tree.html))
 
 
 def _add_page(files: dict[str, bytes], route: str, page: RenderedPage) -> None:
@@ -131,95 +129,122 @@ def _add_page(files: dict[str, bytes], route: str, page: RenderedPage) -> None:
         files[dest] = data
 
 
+def _highlight_source(page: RenderedPage, source: str, language: str) -> RenderedPage:
+    """Add server-rendered syntax tokens inside KPress's native source viewer."""
+    lexer = get_lexer_by_name(language, stripnl=False, ensurenl=False)
+    code = cast(str, highlight(source, lexer, SOURCE_FORMATTER))
+    # Pygments adds a final line break to formatted text without one.
+    if not source.endswith("\n"):
+        code = code.removesuffix("\n")
+    marker = f">{SOURCE_MARKER}</code>"
+    if page.html.count(marker) != 1:
+        raise ValueError("KPress source viewer did not emit its code content")
+    return replace(page, html=page.html.replace(marker, f">{code}</code>", 1))
+
+
 def render_site() -> dict[str, bytes]:
-    """Render the explainer, existing demo pages, source views, and their assets."""
+    """Render original Markdown, its exact source, HTML, and the package asset closure."""
     templates = Environment(
         loader=FileSystemLoader(HERE / "templates"),
         autoescape=select_autoescape(("html",)),
         undefined=StrictUndefined,
-        keep_trailing_newline=True,
     )
     config = load_config(HERE / "kpress.yml")
-    options = RenderOptions(
-        modules=config.format.modules,
+    defaults = RenderOptions(
         asset_mode=config.publish.resolved_asset_mode(),
-        asset_url_prefix=f"./{ASSET_DIR}/",
-    )
-    sample_options = replace(options, asset_url_prefix=f"../{ASSET_DIR}/")
-    files = {f"reference/{name}": path.read_bytes() for name, path in REFERENCES.items()}
-    for source in sorted((HERE / "content").glob("*.md")):
-        doc = read_document_source(source)
-        route = f"samples/{source.stem}.html"
-        _add_page(
-            files,
-            route,
-            render_page(
-                DocumentInput(
-                    title=str(doc.metadata.get("title") or source.stem),
-                    source_text=doc.body,
-                    source_path=source.name,
-                    logical_path=f"/{route}",
-                    body_markdown=doc.body,
-                    frontmatter=doc.metadata,
-                    sidematter=doc.sidematter,
-                    trust_mode="sanitized",
-                ),
-                sample_options,
-            ),
-        )
-
-    header = templates.get_template("explainer-header.html")
-    chrome = replace(
-        options,
-        modules=tuple(
-            replace(module, glossary_href=f"samples/{module.glossary_href}")
-            if isinstance(module, DefinitionsModule) and module.glossary_href
-            else module
-            for module in options.modules
-        ),
         palette="warm",
         content_card=False,
-        include_toc="on",
+        include_toc="auto",
+        toc_min_headings=3,
+        toc_min_words=0,
         toc_collapse_depth=2,
         show_frontmatter=False,
-        head_extra_html=templates.get_template("explainer-head.html").render(),
         widgets={
             "settings": {"choosers": ["theme", "reading-font"]},
             "doc-actions": {"markdown": False},
         },
     )
-    markdown = explainer_markdown(templates)
-    sources = {
-        "explainer.md": markdown,
-        "kpress.yml": (HERE / "kpress.yml").read_text(encoding="utf-8"),
-        "glossary.json": (HERE / "glossary.json").read_text(encoding="utf-8"),
+    files = {
+        ".nojekyll": b"",
+        "explainer.css": (HERE / "explainer.css").read_bytes(),
+        "contrast-icon.svg": (HERE / "contrast-icon.svg").read_bytes(),
     }
-    for view in VIEWS:
-        reading = view.route == READING_URL
-        view_options = replace(
-            chrome,
-            print_profile="document" if reading else "source",
-            modules=chrome.modules if reading else (),
-            header_html=header.render(views=VIEWS, current=view.route),
+    header = templates.get_template("explainer-header.html")
+    head = templates.get_template("explainer-head.html")
+    for page in PAGES:
+        doc = read_document_source(REPO / page.source)
+        markdown = (REPO / page.source).read_bytes().decode("utf-8")
+        title = str(
+            doc.metadata.get("title") or ("KPress" if page.route == READING_URL else page.label)
         )
-        text = sources[view.source_name]
-        page = render_page(
-            DocumentInput(
-                title="KPress" if reading else f"KPress · {view.label}",
-                source_text=text,
-                source_path=view.source_name,
-                logical_path=f"/{view.route}",
-                trust_mode="sanitized",
-            ),
-            view_options,
+        stem = page.route.removesuffix(".html")
+        source_routes = (page.route, f"{stem}-source.html", f"{stem}-html.html")
+        top_pages = (*CORE, Page("Sample Docs", SAMPLES[0].route, SAMPLES[0].source))
+        sample = SAMPLE_LINKS.get(page.route)
+        parent = SAMPLES[0].route if page in SAMPLES else page.route
+        nav = [(p.label, _relative(page.route, p.route), p.route == parent) for p in top_pages]
+        samples = (
+            [(p.label, _relative(page.route, p.route), page == p) for p in SAMPLES]
+            if page in SAMPLES
+            else []
         )
-        _add_page(files, view.route, page)
-        if reading:
-            sources[view.route] = page.html
-
-    files["explainer.md"] = markdown.encode()
-    files["explainer.css"] = (HERE / "explainer.css").read_bytes()
-    files[".nojekyll"] = b""
+        options = replace(
+            defaults,
+            asset_url_prefix=f"./{_relative(page.route, ASSET_DIR)}/",
+            head_extra_html=head.render(stylesheet=_relative(page.route, "explainer.css")),
+        )
+        sources = (markdown, "")
+        for index, route in enumerate(source_routes):
+            formats = [
+                (label, _relative(page.route, dest), i == index)
+                for i, (label, dest) in enumerate(
+                    zip(("Rendered", "Source", "HTML"), source_routes, strict=True)
+                )
+            ]
+            view_options = replace(
+                options,
+                header_html=header.render(
+                    nav=nav,
+                    samples=samples,
+                    formats=formats,
+                    example=(_relative(page.route, sample.route) if sample else None),
+                ),
+            )
+            if index == 0:
+                rendered = render_page(
+                    DocumentInput(
+                        title=title,
+                        source_text=markdown,
+                        body_markdown=doc.body,
+                        source_path=page.source,
+                        logical_path=f"/{route}",
+                        trust_mode="sanitized",
+                        frontmatter=doc.frontmatter,
+                        sidematter=doc.sidematter,
+                    ),
+                    replace(
+                        view_options,
+                        modules=config.format.modules if page in SAMPLES else (),
+                        transform_tree=partial(_rebase_links, page=page),
+                    ),
+                )
+                sources = (markdown, rendered.html)
+            else:
+                source_name = page.source if index == 1 else page.route
+                rendered = render_page(
+                    DocumentInput(
+                        title=title,
+                        source_text=SOURCE_MARKER,
+                        source_path=source_name,
+                        logical_path=f"/{route}",
+                        trust_mode="sanitized",
+                    ),
+                    replace(view_options, print_profile="source"),
+                )
+                rendered = _highlight_source(
+                    rendered, sources[index - 1], "markdown" if index == 1 else "html"
+                )
+            _add_page(files, route, rendered)
     return files
 
 
@@ -244,8 +269,6 @@ def serve(port: int) -> None:
                 return
             data = files[route]
             media = guess_type(route)[0] or "application/octet-stream"
-            if route.endswith(".md"):
-                media = "text/plain; charset=utf-8"
             self.send_response(200)
             self.send_header("Content-Type", media)
             self.send_header("Content-Length", str(len(data)))
@@ -254,9 +277,7 @@ def serve(port: int) -> None:
             self.wfile.write(data)
 
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
-        print(
-            f"KPress Explainer at http://127.0.0.1:{server.server_port}/{READING_URL}", flush=True
-        )
+        print(f"KPress at http://127.0.0.1:{server.server_port}/", flush=True)
         server.serve_forever()
 
 

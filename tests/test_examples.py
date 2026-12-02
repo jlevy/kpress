@@ -173,74 +173,44 @@ def test_wrapped_site_zip_bundles_transitive_assets(tmp_path: Path) -> None:
                     assert "/".join(parts) in names, f"{name} imports unbundled {spec}"
 
 
-def test_module_explainer_wraps_live_sources_and_keeps_the_demo_routes() -> None:
-    example = EXAMPLES / "modules"
-    builder = _load("example_modules_explainer", example / "build.py")
+def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
+    builder = _load("example_modules_explainer", EXAMPLES / "modules" / "build.py")
     files: dict[str, bytes] = builder.render_site()
-
-    reading = files["index.html"].decode()
     assert files[".nojekyll"] == b""
-    assert all(
-        f'id="{anchor}"' in reading
-        for anchor in (
-            "kpress-core",
-            "structural-devices",
-            "definitions",
-            "closed-note",
-            "term-schema-version",
-        )
-    )
-    assert 'href="samples/glossary.html#term-cache-key"' in reading
-    assert "data-kpress-term-previews" in reading
-    assert "kpress-footnote-ref" in reading
-    assert b"/modules/" not in files["samples/plain.html"]
-    assert b"explainer.css" not in files["samples/index.html"]
+    assert b"explainer-yaml.html" not in files["index.html"]
+    assert b"explainer-json.html" not in files["index.html"]
+    assert b'href="samples/plain.html"' in files["index.html"]
     assert b'href="index.html#worked-example"' in files["samples/glossary.html"]
+    assert b'href="glossary.html#term-cache-key"' in files["samples/combined.html"]
+    assert b"data-kpress-term-previews" in files["samples/combined.html"]
+    assert b"closed-note" in files["samples/index.html"]
+    assert b"kpress-footnote-ref" in files["samples/plain.html"]
+    assert b"<math" in files["samples/math.html"]
 
-    markdown = files["explainer.md"].decode()
-    doc_sources = {
-        "getting-started.md": EXAMPLES.parent / "README.md",
-        "kpress-design.md": EXAMPLES.parent / "docs/kpress-design.md",
-        "kpress-block-language.md": EXAMPLES.parent / "docs/kpress-block-language.md",
-        "kpress-static-publish.runbook.md": EXAMPLES.parent
-        / "docs/kpress-static-publish.runbook.md",
-        "kpress-operations-and-host-integration.md": (
-            EXAMPLES.parent / "docs/kpress-operations-and-host-integration.md"
-        ),
-        "design-publication-system.md": EXAMPLES.parent / "docs/design-publication-system.md",
-        "modules.md": EXAMPLES.parent / "docs/modules/README.md",
-        "design-devices-module.md": (
-            EXAMPLES.parent / "src/kpress/devices/design-devices-module.md"
-        ),
-        "design-definitions-module.md": (
-            EXAMPLES.parent / "src/kpress/definitions/design-definitions-module.md"
-        ),
+    original_paths = {
+        "index": "README.md",
+        "design": "docs/kpress-design.md",
+        "block-language": "docs/kpress-block-language.md",
+        "devices": "src/kpress/devices/design-devices-module.md",
+        "definitions": "src/kpress/definitions/design-definitions-module.md",
+        "samples/combined": "examples/modules/content/combined.md",
+        "samples/math": "examples/modules/content/math.md",
     }
-    for name, path in doc_sources.items():
-        assert files[f"reference/{name}"] == path.read_bytes()
-        assert f'href="reference/{name}"' in reading
-    for phrase in (
-        "KPress owns document presentation.",
-        "A structural device tells readers",
-        "Define a technical term once",
-    ):
-        assert phrase in markdown
-    for route in ("index.html", "plain.html", "icons.html", "glossary.html", "combined.html"):
-        assert f"samples/{route}" in files and f'href="samples/{route}"' in reading
+    for stem, path in original_paths.items():
+        reading = files[f"{stem}.html"]
+        assert b'data-kpress-profile="document"' in reading
+        assert b'class="explainer-tabs"' in reading
+        original = (EXAMPLES.parent / path).read_bytes()
+        for suffix, content in (("source", original), ("html", reading)):
+            view = files[f"{stem}-{suffix}.html"].decode()
+            assert "kpress-source-truncation-warning" not in view
+            visible = re.search(r'<pre class="kpress-code"><code[^>]*>(.*?)</code>', view, re.S)
+            assert visible and "kpress-token-" in visible[1]
+            text = re.sub(r"</?span[^>]*>", "", visible[1])
+            assert unescape(text).encode() == content
 
-    originals = {
-        "markdown": files["explainer.md"],
-        "html": files["index.html"],
-        "yaml": (example / "kpress.yml").read_bytes(),
-        "json": (example / "glossary.json").read_bytes(),
-    }
-    for label, original in originals.items():
-        source_route = f"explainer-{label}.html"
-        view = files[source_route].decode()
-        assert f'href="{source_route}" aria-current="page"' in view
-        visible_source = re.search(r'<pre class="kpress-code"><code[^>]*>(.*?)</code>', view, re.S)
-        assert visible_source and unescape(visible_source[1]).encode() == original
-        assert "/modules/" not in view.partition('<article class="kpress kpress-source')[0]
+    assert b'href="block-language.html"' in files["devices.html"]
+    assert b'href="samples/index.html">Live example' in files["devices.html"]
 
 
 @contextlib.contextmanager

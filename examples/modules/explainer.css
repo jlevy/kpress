@@ -46,11 +46,91 @@
 }
 
 /* Squares joined page links, as used by the Thinking reading views. */
-.kpress-page-main > .kpress-site-header {
+.kpress-page-main > .kpress-site-header:has(> .explainer-header) {
   border-block-end: 0;
+  margin-inline: auto;
+  max-inline-size: none;
+  padding-inline: min(2.7rem, 4vw);
 }
 
+@media screen {
+  @container kpress-doc (width >= 70rem) {
+    .kpress-doc-layout.kpress-content-with-toc:has(> .kpress-toc) {
+      grid-template-columns:
+        minmax(0, 1fr)
+        min(100%, calc(var(--kpress-measure) + 2 * var(--kpress-column-inset)))
+        minmax(0, 1fr);
+      column-gap: 0;
+    }
+
+    .kpress-doc-layout.kpress-content-with-toc > .kpress-toc {
+      justify-self: end;
+      inline-size: min(22rem, calc(100% - 0.75rem));
+      min-inline-size: 0;
+      margin-inline-end: 0.75rem;
+    }
+  }
+
+  @container kpress-doc (width < 70rem) {
+    .kpress-toc-toggle {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+}
+
+/* Supporting links and format chips follow the Thinking publication toolbar. */
+.explainer-samples,
 .explainer-formats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-block-start: 0.7rem;
+}
+
+.kpress-site-header :is(.explainer-samples, .explainer-formats) a {
+  color: var(--kpress-doc-muted);
+  font-size: calc(var(--publication-sans-base) * 0.85);
+  padding: 0.11rem 0.5rem;
+  text-decoration: none;
+}
+
+.kpress-site-header .explainer-formats a {
+  border: 1px solid var(--kpress-doc-border);
+  border-radius: var(--kpress-radius-sm);
+}
+
+.kpress-site-header :is(.explainer-samples, .explainer-formats) a[aria-current] {
+  color: var(--kpress-doc-text);
+  background: color-mix(in srgb, var(--kpress-doc-accent) 16%, var(--kpress-doc-bg));
+}
+
+.kpress-site-header :is(.explainer-samples, .explainer-formats) a:hover {
+  color: var(--kpress-doc-accent);
+  text-decoration: none;
+}
+
+.kpress-site-header :is(.explainer-samples, .explainer-formats) a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.kpress-settings-btn svg {
+  display: none;
+}
+
+.kpress-settings-btn::before {
+  content: "";
+  display: block;
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  background: currentColor;
+  mask: url("./contrast-icon.svg") center / contain no-repeat;
+  forced-color-adjust: none;
+}
+
+.explainer-tabs {
   background: var(--kpress-doc-border);
   border: 1px solid var(--kpress-doc-border);
   box-sizing: border-box;
@@ -63,7 +143,7 @@
   max-inline-size: 100%;
 }
 
-.kpress-site-header .explainer-formats a {
+.kpress-site-header .explainer-tabs a {
   background: var(--kpress-doc-bg);
   box-sizing: border-box;
   color: var(--kpress-doc-muted);
@@ -78,23 +158,23 @@
   text-transform: uppercase;
 }
 
-.kpress-site-header .explainer-formats a:is(:hover, :focus-visible) {
+.kpress-site-header .explainer-tabs a:is(:hover, :focus-visible) {
   color: var(--kpress-doc-accent);
   text-decoration: none;
 }
 
-.kpress-site-header .explainer-formats a:focus-visible {
+.kpress-site-header .explainer-tabs a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
 
-.kpress-site-header .explainer-formats a[aria-current="page"] {
+.kpress-site-header .explainer-tabs a[aria-current] {
   background: color-mix(in srgb, var(--kpress-doc-accent) 16%, var(--kpress-doc-bg));
   color: var(--kpress-doc-text);
 }
 
 @media (forced-colors: active) {
-  .kpress-site-header .explainer-formats a[aria-current="page"] {
+  .kpress-site-header :is(.explainer-tabs, .explainer-formats, .explainer-samples) a[aria-current] {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;

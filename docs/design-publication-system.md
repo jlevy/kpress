@@ -24,15 +24,18 @@ meaning.
 
 ## Navigation and Formats
 
-Use the Squares joined strip for alternate pages, with a tinted selection and
-`aria-current="page"`. Use the KPress contents rail or drawer for in-page sections.
-Keep hover styling and a visible keyboard focus ring on the format links.
-Reserve text underlines for prose links when they help readers identify a destination.
-Let the controls wrap into additional rows when space is limited.
+Use the Squares joined strip for document navigation, with a tinted selection and
+`aria-current` for the selected destination.
+Use equal side tracks at wide widths to center the article under the tabs while the
+KPress contents rail stays to its left.
+Use the native drawer at narrow widths.
+Keep the format chooser separate and give both sets of links a visible keyboard focus
+ring. Reserve text underlines for prose links when they help readers identify a
+destination. Let the controls wrap into additional rows when space is limited.
 
 Offer only the formats the page can actually provide.
-Link to readable sources and any static data the examples use.
-KPress’s source profile displays literal text and provides copyable code.
+Show the literal Markdown and HTML with syntax highlighting and a simple file name for
+context. Use a contrast glyph for the theme control.
 Use the reader’s print action for a local PDF, or link a generated PDF for a publication
 with a checked print edition.
 Hide screen navigation in print.
@@ -50,10 +53,10 @@ Both need a useful reading path without JavaScript.
 ## Design Sources
 
 The [explainer stylesheet](../examples/modules/explainer.css) loads after KPress’s
-reader CSS on the homepage and source pages.
+reader CSS on the documentation site.
 It carries the title, section, and tab roles from the source stylesheets below.
-The fixture pages use the base KPress styles.
-Browser tests exercise the typography, narrow layout, and format controls.
+A direct build of the sample site uses the base KPress styles.
+Browser tests cover the wide geometry, narrow layout, and controls.
 
 - Squares defines the serif and sans roles, centered sheet, accent, and joined
   navigation geometry.
@@ -61,6 +64,9 @@ Browser tests exercise the typography, narrow layout, and format controls.
 - Thinking applies those roles to a real KPress publication, with a narrower measure,
   source actions, tinted reading tabs, and print guidance.
   [Paper 1 publication design](https://github.com/jlevy/thinking/blob/d64afb04c9b19d17dd9a7bb9a98b93c99688c2c0/explorations/homotopical-encryption/design-system.md)
+- Metabrowser keeps file information secondary to the source text and applies a
+  consistent syntax role across formats and themes.
+  [Metabrowser source view styles](https://github.com/jlevy/metabrowser/blob/0047ed0abd7037421d2295b3165a7b24de5b912f/src/metabrowser/static/styles.css)
 - Ultimate Explainer packages the publication pattern into a repeatable process for
   producing reading editions, source views, and related materials.
   [Ultimate Explainer publication profile](https://github.com/jlevy/ultimate-explainer/blob/e9b2fa510e8067a2b01fdf963549956ce87d5c71/skills/ultimate-explainer/references/publication-profile.md)
