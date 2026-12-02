@@ -121,6 +121,19 @@ describe("definition previews", () => {
     expect(document.activeElement).toBe(link);
   });
 
+  it("dismisses a hover preview on Escape without moving focus from another link", async () => {
+    const { link, panel, dispose, PREVIEW_OPEN_DELAY_MS } = await setup();
+    const outside = document.getElementById("after-link");
+    outside.focus();
+    link.dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(PREVIEW_OPEN_DELAY_MS);
+    expect(panel.hidden).toBe(false);
+    outside.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(panel.hidden).toBe(true);
+    expect(document.activeElement).toBe(outside);
+    dispose();
+  });
+
   it("opens on keyboard focus but not when focus is returned to the link", async () => {
     const { link, panel } = await setup();
     vi.spyOn(link, "matches").mockReturnValue(true);
@@ -215,5 +228,29 @@ describe("definition previews", () => {
     document.querySelector("button").click();
     expect(panel.hidden).toBe(true);
     disposeSecond();
+  });
+
+  it("uses each document's own default preview pool and link destination", async () => {
+    const { initDefinitionPreviews } = await importPreview();
+    document.body.innerHTML = `
+      <article class="kpress"><a class="kpress-term-link" data-kpress-term="dag"
+        href="graphs.html#term-dag">Graph</a>${POOL}</article>
+      <article class="kpress"><a class="kpress-term-link" data-kpress-term="dag"
+        href="glossary.html#dag">Dag</a>
+        <template data-kpress-term-previews><div data-kpress-term-preview="dag"
+          data-kpress-term-href="source.html#dag">A sandy hill.</div></template></article>
+      <article class="kpress"><a class="kpress-term-link" data-kpress-term="dag"
+        href="notes.html#dag">Link without preview</a></article>`;
+    const dispose = initDefinitionPreviews(document);
+    const [first, second, third] = document.querySelectorAll("article");
+    const firstPanel = first.querySelector(".kpress-term-preview");
+    const secondPanel = second.querySelector(".kpress-term-preview");
+
+    expect(firstPanel.textContent).toContain("has no cycle");
+    expect(firstPanel.querySelector("a").getAttribute("href")).toBe("graphs.html#term-dag");
+    expect(secondPanel.textContent).toContain("A sandy hill.");
+    expect(secondPanel.querySelector("a").getAttribute("href")).toBe("glossary.html#dag");
+    expect(third.querySelector(".kpress-term-preview")).toBeNull();
+    dispose();
   });
 });

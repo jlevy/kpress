@@ -7,7 +7,8 @@ Enable it per render::
 
     page = render_page(document, RenderOptions(modules=(DevicesModule(),)))
 
-See ``docs/modules/devices.md``. The surface is pinned in ``kpress.devices.contract``.
+See ``docs/modules/design-devices-module.md``. The surface is pinned in
+``kpress.devices.contract``.
 """
 
 from __future__ import annotations

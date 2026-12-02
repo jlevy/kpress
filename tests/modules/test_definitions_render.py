@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -160,15 +161,25 @@ def test_glossary_group_selection_has_no_group_heading() -> None:
     assert "<h2" not in body
 
 
-def test_term_links_resolve_locally_then_to_the_glossary_page() -> None:
+@pytest.mark.parametrize(
+    "glossary_href",
+    [
+        "glossary.html",
+        "../glossary.html",
+        "/guide/glossary.html",
+        "https://glossary.example:8443/terms?lang=en",
+    ],
+)
+def test_term_links_resolve_locally_then_to_the_glossary_page(glossary_href: str) -> None:
     markdown = (
         "A [DAG](term:directed-acyclic-graph) and a [](term:vertex).\n\n::: term vertex\n:::\n"
     )
-    body = _body(_render(markdown, glossary_href="glossary.html").html)
-    assert (
-        '<a href="glossary.html#term-directed-acyclic-graph" class="kpress-term-link" '
-        'data-kpress-term="directed-acyclic-graph">DAG</a>'
-    ) in body
+    body = _body(_render(markdown, glossary_href=glossary_href).html)
+    assert re.search(
+        rf'<a href="{re.escape(glossary_href)}#term-directed-acyclic-graph" '
+        r'class="kpress-term-link" data-kpress-term="directed-acyclic-graph"[^>]*>DAG</a>',
+        body,
+    )
     assert (
         '<a href="#term-vertex" class="kpress-term-link" data-kpress-term="vertex">vertex</a>'
         in body
@@ -197,6 +208,11 @@ def test_bare_anchor_prefix_keeps_published_ids_and_moves_same_named_headings() 
 def test_anchor_collision_with_a_non_heading_id_is_reported() -> None:
     rendered = _render('<div id="term-vertex">Raw.</div>\n\n::: term vertex\n:::\n')
     assert [d["type"] for d in rendered.diagnostics] == ["term_anchor_collision"]
+
+
+def test_data_id_is_not_an_entry_anchor() -> None:
+    rendered = _render('<div data-id="term-vertex">Raw.</div>\n\n::: term vertex\n:::\n')
+    assert rendered.diagnostics == []
 
 
 def test_sanitized_mode_keeps_entries_and_links() -> None:
@@ -241,6 +257,37 @@ def test_previews_emit_one_sanitized_pool_and_select_the_behavior() -> None:
     preview = next(a for a in rendered.assets.assets if a.path == "modules/definitions/preview.js")
     assert preview.entry_point
     assert preview.loading == "module"
+
+
+@pytest.mark.parametrize("trust_mode", ["trusted", "sanitized"])
+def test_preview_term_links_resolve_to_local_and_glossary_entries(trust_mode: TrustMode) -> None:
+    definitions = _defs()
+    dag, vertex, order = definitions.entries
+    dag = replace(
+        dag,
+        short_definition="See [](term:vertex) and [order](term:topological-order).",
+    )
+    rendered = render_fragment(
+        _doc(
+            "A [DAG](term:directed-acyclic-graph).\n\n::: term vertex\n:::\n", trust_mode=trust_mode
+        ),
+        RenderOptions(
+            modules=(
+                DefinitionsModule(
+                    definitions=replace(definitions, entries=(dag, vertex, order)),
+                    glossary_href="glossary.html",
+                    previews=True,
+                ),
+            )
+        ),
+    )
+    pool = rendered.html[rendered.html.index("<template") :]
+    assert 'href="#term-vertex"' in pool
+    assert ">vertex</a>" in pool
+    assert 'href="glossary.html#term-topological-order"' in pool
+    assert ">order</a>" in pool
+    assert pool.count("data-kpress-term-preview=") == 1
+    assert rendered.diagnostics == []
 
 
 def test_math_only_in_a_preview_selects_math_assets() -> None:
@@ -297,6 +344,11 @@ def test_hashed_preview_gets_import_map_entries(mode: AssetMode) -> None:
         ({"glossary_href": "javascript:alert(1)"}, "glossary_href"),
         ({"glossary_href": "glossary.html#x"}, "glossary_href"),
         ({"glossary_href": "//evil.example/g.html"}, "glossary_href"),
+        ({"glossary_href": "https://[::1"}, "glossary_href"),
+        ({"glossary_href": "https://glossary.example:invalid/terms"}, "glossary_href"),
+        ({"glossary_href": "https://:443/terms"}, "glossary_href"),
+        ({"glossary_href": "docs\\glossary.html"}, "glossary_href"),
+        ({"glossary_href": "glossary\u200b.html"}, "glossary_href"),
     ],
 )
 def test_module_option_validation(kwargs: dict[str, object], message: str) -> None:
@@ -342,6 +394,7 @@ def test_config_factory_fails_the_build_on_checker_errors(tmp_path: Path) -> Non
         ({"file": "g.json", "previews": "yes"}, "previews must be a boolean"),
         ({"file": "g.json", "heading_level": "3"}, "heading_level must be an integer"),
         ({"file": "g.json", "glossary_href": 3}, "glossary_href must be a string"),
+        ({"file": "g.json", "glossary_href": "https://[::1"}, "Invalid glossary_href"),
     ],
 )
 def test_config_factory_rejects_invalid_settings(

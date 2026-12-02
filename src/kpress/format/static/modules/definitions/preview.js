@@ -29,6 +29,8 @@ export const DEFINITION_PREVIEW_BEHAVIOR_ID = "definition-preview";
 export const PREVIEW_OPEN_DELAY_MS = 250;
 export const PREVIEW_CLOSE_DELAY_MS = 300;
 
+const DOCUMENT_SELECTOR = "article.kpress";
+
 /** @typedef {{ html: DocumentFragment, href: string, label: string }} PreviewData */
 /** @typedef {{ link: HTMLAnchorElement, panel: HTMLElement, wrapper: HTMLElement }} Preview */
 
@@ -54,13 +56,17 @@ function cancelPending() {
  * Read every preview pool under `root` into a map keyed by record id.
  *
  * @param {ParentNode} root
+ * @param {Element | null} [owner] when set, read only pools belonging to that document
  * @returns {Map<string, PreviewData>}
  */
-export function readPreviewPool(root) {
+export function readPreviewPool(root, owner) {
   /** @type {Map<string, PreviewData>} */
   const pool = new Map();
   for (const template of root.querySelectorAll("template[data-kpress-term-previews]")) {
     if (!(template instanceof HTMLTemplateElement)) {
+      continue;
+    }
+    if (owner !== undefined && template.closest(DOCUMENT_SELECTOR) !== owner) {
       continue;
     }
     for (const item of template.content.querySelectorAll("[data-kpress-term-preview]")) {
@@ -221,7 +227,7 @@ function enhanceLink(link, data, signal) {
   const actions = document.createElement("span");
   actions.className = "kpress-term-preview-actions";
   const full = document.createElement("a");
-  full.href = data.href || link.href;
+  full.href = link.getAttribute("href") ?? data.href;
   full.textContent = "Full entry";
   actions.append(full);
   panel.append(text, actions);
@@ -315,7 +321,8 @@ function closeOnOutsideClick(event) {
  * @returns {() => void} disposer that removes the added panels and listeners
  */
 export function initDefinitionPreviews(root = document) {
-  const pool = readPreviewPool(root);
+  /** @type {Map<ParentNode, Map<string, PreviewData>>} */
+  const pools = new Map();
   const controller = new AbortController();
   const { signal } = controller;
   /** @type {Preview[]} */
@@ -324,6 +331,13 @@ export function initDefinitionPreviews(root = document) {
     if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("aria-describedby")) {
       continue;
     }
+    const owner = link.closest(DOCUMENT_SELECTOR);
+    const scope = owner ?? root;
+    let pool = pools.get(scope);
+    if (!pool) {
+      pool = readPreviewPool(scope, owner);
+      pools.set(scope, pool);
+    }
     const data = pool.get(link.getAttribute("data-kpress-term") ?? "");
     if (data) {
       added.push(enhanceLink(link, data, signal));
@@ -331,6 +345,16 @@ export function initDefinitionPreviews(root = document) {
   }
   if (added.length > 0) {
     document.addEventListener("click", (event) => closeOnOutsideClick(event), { signal });
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        // Pointer hover can open the panel while focus remains elsewhere on the page.
+        if (event.key === "Escape" && openPreview && added.includes(openPreview)) {
+          closeDefinitionPreview({ restoreFocus: true });
+        }
+      },
+      { signal },
+    );
   }
   return () => {
     if (signal.aborted) {

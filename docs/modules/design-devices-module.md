@@ -76,6 +76,8 @@ a heading.
 
 Add `+` to start a fold open or `-` to start it closed.
 The title serves as the button label alongside the kind.
+If the title contains a link or other interactive content, the browser leaves the body
+expanded so readers can use the title controls.
 Without scripts and in print, the complete body is visible.
 
 ```markdown
@@ -210,6 +212,8 @@ A block device renders the kind, separator, title, and body in reading order.
   renders every body expanded.
   The browser moves the complete label into a native button, sets `aria-controls` and
   `aria-expanded`, and applies the initial state.
+  Labels with interactive content keep their original markup and expanded body.
+  A link to a heading inside a folded device opens the containing folds.
   The existing body ID is preserved when present.
   Print expands all bodies and hides the chevrons.
   Disposing the behavior restores the server markup.

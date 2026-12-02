@@ -206,7 +206,7 @@ Enable the module wherever a document uses them.
 
 ## Previews
 
-With `previews: true`, a page with at least one eligible term link carries:
+With `previews: true`, a document with at least one eligible term link carries:
 
 - one `<template data-kpress-term-previews>` pool holding each eligible term’s short
   definition once, processed under the document’s trust policy
@@ -216,8 +216,10 @@ With `previews: true`, a page with at least one eligible term link carries:
 Term links always have a dotted underline.
 With previews on, hovering a term link opens a panel with its short definition and a
 **Full entry** link, and keyboard focus on the link opens it too.
-Tab reaches **Full entry**. Escape closes the panel and returns focus to the term link
-when focus is inside.
+Tab can reach **Full entry**, which uses the same destination as the term link.
+A `term:` link within the short definition resolves to its entry and opens no further
+preview. Escape closes the panel even when focus is elsewhere on the page.
+When focus is inside the panel, Escape returns it to the term link.
 A click elsewhere or Tab past the panel also closes it.
 Click, Enter, and touch can follow the native link.
 Screen readers hear the short definition as the link’s description.
@@ -225,6 +227,8 @@ Preview-eligible links skip the generic same-page tooltip.
 Print keeps the term link and excludes the panel.
 
 Preview-only math selects the page’s math assets and typesets on first open.
+Each rendered document or embedded KPress article supplies its own pool, so fragments
+can use the same record ID independently.
 Disposing a binding cancels queued hover and removes its description, listeners, and
 panels. Other fragment roots keep their bindings.
 
@@ -254,8 +258,8 @@ the output. The browser behavior ID is `definition-preview`.
 
 ## What the Adopters Exercised
 
-The [device glossary](https://ojoshe.com/devices/glossary/) combines checked JSON, local
-and cross-page term links, previews, and devices.
+The Ojoshe device glossary adoption combines checked JSON, local and cross-page term
+links, previews, and devices.
 Its build checks every emitted term destination and rejects module diagnostics.
 It exercises the module without a custom term schema or a local preview engine.
 

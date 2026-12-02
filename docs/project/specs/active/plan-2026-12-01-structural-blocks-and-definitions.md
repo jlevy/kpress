@@ -14,6 +14,30 @@ The maintained designs own the syntax, rendering, and integration contracts.
 See [Structural Devices Design](../../../modules/design-devices-module.md) and
 [Definitions Design](../../../modules/design-definitions-module.md).
 
+## Design History
+
+Holloway used leading symbols to identify editorial roles, such as a caution or a
+technical passage. It also designated one defining passage for a term and surfaced
+definitions at the point of reading.
+[Holloway Editorial Style](https://www.holloway.com/g/editorial-style) and
+[Holloway Reader](https://www.holloway.com/g/equity-compensation/sections/the-holloway-reader)
+
+Ojoshe translated those roles through a catalog for glyphs, GitHub alerts, portable
+callouts, and Obsidian callouts.
+The gallery tested labeled blocks, inline icons, tone and theme behavior, and nested
+source. The reading-edition pilot exercised stable term anchors, reusable definition
+records, and previews in long technical works.
+[Device gallery](https://ojoshe.com/devices/) and
+[reading-edition pilot plan](https://github.com/jlevy/thinking/blob/dbb9522/explorations/homotopical-encryption/glossary-annotations.plan.md)
+
+KPress already supported `:::` containers for tabs and other blocks through the Markdown
+parser’s container plugin.
+The modules reuse that syntax for explicit block boundaries and ordinary Markdown
+bodies. Source dialects stay with their publishing adapters.
+[Initial KPress parser](https://github.com/jlevy/kpress/blob/5f2d466/src/kpress/format/markdown.py)
+and
+[container plugin](https://mdit-py-plugins.readthedocs.io/en/stable/index.html#containers)
+
 ## Delivery Order
 
 | Layer | Scope | Review |
@@ -51,8 +75,8 @@ tags, and request URLs.
 
 - The [device gallery](https://ojoshe.com/devices/) verifies dialect mapping, layout,
   anchors, native fallbacks, and conditional device assets.
-  The [device glossary](https://ojoshe.com/devices/glossary/) also checks the
-  definitions path from JSON to term destination.
+  The Ojoshe device glossary adoption also checks the definitions path from JSON to term
+  destination.
 - The [reading editions](https://github.com/jlevy/thinking/pull/15) exercise a separate
   source adapter, 93 published glossary IDs, linked previews, generated Markdown, PDF,
   and script-free editions.

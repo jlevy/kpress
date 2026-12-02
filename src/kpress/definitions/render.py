@@ -23,16 +23,18 @@ from __future__ import annotations
 
 import os
 import re
+from collections import Counter
 from collections.abc import Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
-from urllib.parse import urlsplit
 
 from markdown_it.token import Token
 from mdit_py_plugins.container import container_plugin
 
+from kpress.definitions.check import url_problem
 from kpress.definitions.contract import DEFINITIONS_STYLESHEET, MODULE_ID, PREVIEW_SCRIPT
 from kpress.definitions.records import DefinitionEntry, DefinitionSet
 from kpress.format.markdown import HEADING_ID_META
@@ -56,6 +58,7 @@ if TYPE_CHECKING:
 _PREVIEW_CORE_MODULES = ("js/runtime.js", "js/overlay.js", "js/viewport.js")
 
 _SNIPPET_ENV_KEY = "kpress_definitions_snippet"
+_PREVIEW_ENV_KEY = "kpress_definitions_preview_document_env"
 _RENDERED_ENV_KEY = "kpress_definitions_rendered"
 _TERM_SCHEME = "term:"
 _ANCHOR_PREFIX_RE = re.compile(r"(?:[a-z][a-z0-9-]*)?")
@@ -94,10 +97,13 @@ class DefinitionsModule:
         if not 2 <= self.heading_level <= 6:
             msg = f"Invalid heading_level {self.heading_level!r}; expected 2 through 6"
             raise KPressInvalidRequestError(msg)
-        if self.glossary_href is not None and not _is_safe_page_href(self.glossary_href):
+        if self.glossary_href is not None and (
+            "#" in self.glossary_href
+            or url_problem(self.glossary_href, allow_relative=True) is not None
+        ):
             msg = (
-                f"Invalid glossary_href {self.glossary_href!r}; expected a relative path or an "
-                "http(s) URL without a fragment"
+                f"Invalid glossary_href {self.glossary_href!r}. Use a relative path, site-root "
+                "path, or HTTP(S) URL without a fragment."
             )
             raise KPressInvalidRequestError(msg)
 
@@ -304,9 +310,11 @@ class DefinitionsModule:
         by_id = self.definitions.by_id()
 
         def rule(state: StateCore) -> None:
-            if state.env.get(_SNIPPET_ENV_KEY):
+            preview_env = cast("MutableMapping[str, Any] | None", state.env.get(_PREVIEW_ENV_KEY))
+            if preview_env is None and state.env.get(_SNIPPET_ENV_KEY):
                 return
-            rendered = set(cast("list[str]", state.env.get(_RENDERED_ENV_KEY, [])))
+            env = state.env if preview_env is None else preview_env
+            rendered = set(cast("list[str]", env.get(_RENDERED_ENV_KEY, [])))
             for block in state.tokens:
                 if block.type != "inline" or not block.children:
                     continue
@@ -316,7 +324,16 @@ class DefinitionsModule:
                     token = children[index]
                     href = str(token.attrGet("href") or "")
                     if token.type == "link_open" and href.startswith(_TERM_SCHEME):
-                        self._resolve_link(md, children, index, by_id, rendered, state.env, block)
+                        self._resolve_link(
+                            md,
+                            children,
+                            index,
+                            by_id,
+                            rendered,
+                            env,
+                            block,
+                            collect_usage=preview_env is None,
+                        )
                     index += 1
 
         return rule
@@ -330,6 +347,8 @@ class DefinitionsModule:
         rendered: set[str],
         env: MutableMapping[str, Any],
         block: Token,
+        *,
+        collect_usage: bool,
     ) -> None:
         token = children[index]
         entry_id = str(token.attrGet("href"))[len(_TERM_SCHEME) :]
@@ -364,6 +383,9 @@ class DefinitionsModule:
             "class", " ".join(filter(None, (str(token.attrGet("class") or ""), "kpress-term-link")))
         )
         token.attrSet("data-kpress-term", entry.id)
+        # Preview links use the same destinations, but do not make more previews.
+        if not collect_usage:
+            return
         usage = module_usage(env, MODULE_ID)
         usage.add("links", entry.id)
         if self.previews and (self.preview_ids is None or entry.id in self.preview_ids):
@@ -380,20 +402,25 @@ class DefinitionsModule:
 
     def finalize_html(self, html: str, usage: Any, context: ModuleRenderContext) -> str:
         facts = cast("ModuleUsage", usage)
-        for entry_id in facts.values("entries"):
-            anchor = self.anchor(entry_id)
-            count = html.count(f'id="{escape(anchor, quote=True)}"')
-            if count > 1:
-                facts.diagnostics.append(
-                    Diagnostic(
-                        type="term_anchor_collision",
-                        message=(
-                            f"The entry anchor #{anchor} appears {count} times on this page; "
-                            "rename the colliding heading or id, or set anchor_prefix."
-                        ),
-                        location=f"#{anchor}",
+        entries = facts.values("entries")
+        if entries:
+            parser = _IdAttributeCounter()
+            parser.feed(html)
+            parser.close()
+            for entry_id in entries:
+                anchor = self.anchor(entry_id)
+                count = parser.ids[anchor]
+                if count > 1:
+                    facts.diagnostics.append(
+                        Diagnostic(
+                            type="term_anchor_collision",
+                            message=(
+                                f"The entry anchor #{anchor} appears {count} times on this page; "
+                                "rename the colliding heading or id, or set anchor_prefix."
+                            ),
+                            location=f"#{anchor}",
+                        )
                     )
-                )
         previews = cast("dict[str, dict[str, str]]", facts.facts.get("previews", {}))
         if not self.previews or not previews:
             return html
@@ -513,15 +540,6 @@ def _str_setting(value: object, key: str) -> str:
     return value
 
 
-def _is_safe_page_href(value: str) -> bool:
-    if not value or any(char.isspace() or ord(char) < 32 for char in value) or "#" in value:
-        return False
-    parts = urlsplit(value)
-    if parts.scheme:
-        return parts.scheme in {"http", "https"} and bool(parts.netloc)
-    return not value.startswith("//")
-
-
 def _escape_md(text: str) -> str:
     """Escape every ASCII punctuation character so record text renders literally."""
 
@@ -541,10 +559,22 @@ def _parse_snippet(md: MarkdownIt, markdown: str) -> list[Token]:
 
 
 def _render_inline(md: MarkdownIt, markdown: str, env: MutableMapping[str, Any]) -> str:
-    parsed = md.parseInline(markdown, {_SNIPPET_ENV_KEY: True})
+    parsed = md.parseInline(markdown, {_SNIPPET_ENV_KEY: True, _PREVIEW_ENV_KEY: env})
     children = parsed[0].children if parsed else None
     renderer = cast("RendererHTML", md.renderer)
     return renderer.renderInline(children or [], md.options, env).strip()
+
+
+class _IdAttributeCounter(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.ids: Counter[str] = Counter()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        for name, value in attrs:
+            if name == "id" and value is not None:
+                self.ids[value] += 1
+                break
 
 
 def _matching_close(tokens: list[Token], idx: int) -> int:

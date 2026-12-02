@@ -25,7 +25,7 @@ _HTTP_SCHEMES = frozenset({"http", "https"})
 _UNSAFE_URL_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp", "Zs"})
 
 
-def _url_problem(value: str, *, allow_relative: bool) -> str | None:
+def url_problem(value: str, *, allow_relative: bool) -> str | None:
     """Why ``value`` is not an acceptable link target, or ``None`` when it is.
 
     Only http(s) URLs with a host pass, plus, when ``allow_relative`` is set, a
@@ -105,7 +105,7 @@ class _Checker:
     ) -> None:
         if value is None:
             return
-        problem = _url_problem(value, allow_relative=allow_relative)
+        problem = url_problem(value, allow_relative=allow_relative)
         if problem is not None:
             self.report("invalid-url", f"{field.rsplit('.', 1)[-1]} {problem}", field, entry)
 
