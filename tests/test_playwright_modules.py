@@ -272,6 +272,9 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                 assert box["x"] == pytest.approx(starting_box["x"], abs=1)
                 assert box["y"] == pytest.approx(starting_box["y"], abs=1)
             formats.get_by_role("link", name="Rendered", exact=True).click()
-            sync_api.expect(static.locator(".kpress-math-display")).to_be_visible()
+            equations = static.locator(".kpress-math-display .kpress-math-semantic math")
+            sync_api.expect(equations).to_have_count(3)
+            for equation in equations.all():
+                sync_api.expect(equation).to_be_visible()
         finally:
             browser.close()
