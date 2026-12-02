@@ -174,19 +174,22 @@ def test_agent_hooks_are_wired_for_both_agents() -> None:
     for relative in (".codex/hooks.json", ".claude/settings.json"):
         payload = json.loads((ROOT / relative).read_text())
         commands = [
-            hook["command"]
+            hook[key]
             for groups in payload["hooks"].values()
             for group in groups
             for hook in group["hooks"]
+            for key in ("command", "commandWindows")
+            if key in hook
         ]
         assert commands, f"{relative} declares no hook commands"
         for command in commands:
-            assert any(script in command for script in known_scripts), (
-                f"{relative} runs an unrecognised hook command: {command!r}"
+            scripts = set(re.findall(r"\.(?:claude|codex)/[\w/-]+\.sh", command))
+            assert len(scripts) == 1, f"{relative} should reference one hook script: {command!r}"
+            (script,) = scripts
+            assert Path(script).name in known_scripts, (
+                f"{relative} runs an unrecognised hook script: {script}"
             )
-            script = command.split()[-1] if command.endswith(".sh") else command.split()[1]
-            path = ROOT / script.replace('"$CLAUDE_PROJECT_DIR"/', "").lstrip("/")
-            assert path.exists(), f"{relative} points at a missing script: {script}"
+            assert (ROOT / script).is_file(), f"{relative} points at a missing script: {script}"
 
 
 def test_third_party_skill_runners_use_exact_versions() -> None:
