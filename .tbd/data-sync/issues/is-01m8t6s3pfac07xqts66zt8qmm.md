@@ -1,0 +1,27 @@
+---
+type: is
+id: is-01m8t6s3pfac07xqts66zt8qmm
+title: "KPress v0.4.0: opt-in alpha modules for devices and definitions"
+kind: epic
+status: open
+priority: 1
+version: 13
+labels: []
+dependencies: []
+child_order_hints:
+  - is-01m8t6sck8zgf0searmc1keeda
+  - is-01m8t6sd71fsp76xbfxkh8af2t
+  - is-01m8t6sdqtmz63ddj68hnv1wpr
+  - is-01m8t6se86wd6q341gnzvtsy8x
+  - is-01m8t6sere2d46xfmktjncwgaa
+  - is-01m8t6sf83nv2w4amz19wma6fa
+  - is-01m8t6sfrgxr2h10vdw248pp66
+  - is-01m8t6sg861wx3mjfp09axbwc7
+  - is-01m8t6sgv6gp7ptw286xh9t6sk
+  - is-01m8t97sp3ns3g0t8kzbwvvnpn
+  - is-01m8t97tapy0mwetv2ysazg9tj
+  - is-01m8t97tw2wcg6bdb09y3nwfp3
+created_at: 2026-12-02T01:44:19.407Z
+updated_at: 2026-12-02T02:27:19.042Z
+---
+Implement kpress.devices (labeled structural blocks + icons) and kpress.definitions (records, checker, native entries, term links, alpha previews) as self-contained opt-in alpha modules behind a small module seam, per the v0.4.0 handoff and design PR #93. Each module owns its package, assets, contract, docs and tests so it can be reviewed and released separately. Validate end to end with ojoshe (devices) and a Paper 1 glossary fixture (definitions).
