@@ -10,13 +10,13 @@ from typing import Any
 import pytest
 
 from kpress.publish import BuildOptions, build_site
-from tests.test_examples import EXAMPLES, _serve
+from tests.test_examples import EXAMPLES, serve_example
 
 
 @pytest.fixture
 def module_demo(tmp_path: Path) -> Iterator[str]:
     build_site(EXAMPLES / "modules" / "kpress.yml", BuildOptions(output_dir=tmp_path))
-    with _serve(tmp_path) as url:
+    with serve_example(tmp_path) as url:
         yield url
 
 
