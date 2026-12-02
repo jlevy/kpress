@@ -15,11 +15,10 @@ export UV_EXCLUDE_NEWER
 UV := uv --config-file $(CURDIR)/uv.toml
 UVX := uvx --config-file $(CURDIR)/uv.toml
 UV_RUN := $(UV) run --frozen
-# First-party exception reviewed in SUPPLY-CHAIN-SECURITY.md. The cutoff is
-# package-scoped and only admits the exact formatter release pinned here.
-FLOWMARK_VERSION := 0.3.2
-FLOWMARK_EXCEPTION := 2026-07-16T00:00:00Z
-FLOWMARK := $(UVX) --exclude-newer-package 'flowmark-rs=$(FLOWMARK_EXCEPTION)' flowmark-rs@$(FLOWMARK_VERSION)
+# Use the Python reference while the Rust port changes nested HTML containers.
+# Keep the first-party exemption scoped to Flowmark itself.
+FLOWMARK_VERSION := 0.8.0
+FLOWMARK := $(UVX) --exclude-newer-package flowmark=false --constraints devtools/flowmark-constraints.txt flowmark@$(FLOWMARK_VERSION)
 
 # Some managed agent environments export pnpm-style npm variables that npm 11
 # treats as unknown configuration. Repository policy lives in .npmrc, so prevent
@@ -78,6 +77,7 @@ lint-check:
 	$(UV_RUN) python -m devtools.subset_quotes --check
 	$(UV_RUN) python -m devtools.subset_mono --check
 	$(FLOWMARK) --auto --check .
+	$(UV_RUN) python -m devtools.check_flowmark_compatibility $(FLOWMARK)
 
 test:
 	$(UV_RUN) pytest

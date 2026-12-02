@@ -1,6 +1,7 @@
 # KPress Explainer and Module Demo
 
-The explainer renders the maintained KPress README, designs, and language spec.
+The explainer renders the maintained KPress README and designs, including the block
+language in the core design.
 Open **Sample Docs** to try the renderer, modules, and math on runnable fixtures.
 Run it from the repository root with KPress installed.
 
@@ -45,7 +46,7 @@ Open `http://127.0.0.1:8000/`.
 | [Iconic devices](content/icons.md) | Alert and explainer kinds, mask and tone selection, and the visible labels that carry their meaning. |
 | [Demo glossary](content/glossary.md) | A glossary compiled from checked records, a native same-page term link, and a teaching link to the worked example. |
 | [Combined example](content/combined.md) | A worked example containing a term entry, a collapsed device and a definition link, with a base Markdown footnote. Follow the cross-page and local term links. |
-| [Mathematics](content/math.md) | Inline and display TeX, with a square-packing area bound adapted from Squares’ notation. |
+| [Mathematics](content/math.md) | Inline and display TeX, with the separating-axis argument and an exact bound for packing 51 squares. |
 
 On the combined page, hover over **cache key** or focus it with the keyboard for a
 preview. Tab to **Full entry** or press Escape to close the preview and return focus.

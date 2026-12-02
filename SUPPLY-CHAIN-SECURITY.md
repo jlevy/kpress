@@ -59,6 +59,7 @@ Current first-party dependencies (all `github.com/jlevy/*`):
 | Package | Repository | Runner / install |
 | --- | --- | --- |
 | get-tbd (`tbd`) | <https://github.com/jlevy/tbd> | `npx get-tbd@<ver>` |
+| flowmark (Python reference) | <https://github.com/jlevy/flowmark> | `uvx flowmark@<ver>` |
 | flowmark-rs (`flowmark`) | <https://github.com/jlevy/flowmark-rs> | `uvx flowmark-rs@<ver>` |
 | repren | <https://github.com/jlevy/repren> | `uvx repren@<ver>` |
 | pprose (Practical Prose) | <https://github.com/jlevy/practical-prose> | `uvx pprose@<ver>` |

@@ -7,7 +7,7 @@ author: Claude (agent), for samanthadrakova@gmail.com
 
 **Date:** 2026-09-07 (last updated 2026-09-07)
 
-**Author:** Claude (agent), for samanthadrakova@gmail.com
+**Author:** Claude (agent), for mailto:samanthadrakova@gmail.com
 
 **Status:** Complete; the change it recommends ships as
 [Print Sans Faces](../../kpress-design.md#print-sans-faces).

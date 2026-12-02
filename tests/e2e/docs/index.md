@@ -189,6 +189,7 @@ A summary block in the reader's compact sans treatment.
 - Alpha
 - Beta
 - Gamma
+
 :::
 
 :::: annotated-para

@@ -7,7 +7,7 @@ author: Claude (agent), for samanthadrakova@gmail.com
 
 **Date:** 2026-09-07 (last updated 2026-09-07)
 
-**Author:** Claude (agent), for samanthadrakova@gmail.com
+**Author:** Claude (agent), for mailto:samanthadrakova@gmail.com
 
 **Status:** Complete; the feature it recommends is planned and shipped in
 [Math Text Face](../../math-text-face.plan.md).
@@ -291,9 +291,10 @@ restore the long text italic `f`.
 arbitrary text font:
 
 - `mathastext` (Burnol) takes `a–z A–Z 0–9` and, by default, the punctuation and the
-  base-size operators
-  `! ? , . : ; + - = ( ) [ ] / < > | { } \`, using the en dash for minus. It leaves the prime, big operators and any delimiter above base size to the math fonts, and has `noplusnominus`, `noequal`, `noparenthesis`and`basic`
-  (letters and digits only) to narrow the take.
+  base-size operators `! ? , . : ; + - = ( ) [ ] / < > | { } \`, using the en dash for
+  minus. It leaves the prime, big operators and any delimiter above base size to the math
+  fonts, and has `noplusnominus`, `noequal`, `noparenthesis`and`basic` (letters and
+  digits only) to narrow the take.
   Its README opens: “Optimal typographical results for documents containing mathematical
   symbols can only be hoped for with math fonts specifically designed to match a given
   text typeface”, and promises output “perhaps not of the highest typographical quality,

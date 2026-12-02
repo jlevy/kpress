@@ -695,7 +695,7 @@ embedded surface:
 | `kpress:ready` | `{ id?, height }` | First paint settled; the host can size the iframe |
 | `kpress:resize` | `{ id?, height }` | Reader content size changed (DOM mutation, font swap, viewport change) |
 | `kpress:expand` | `{ id?, expanded: bool }` | User toggled the standalone expand control |
-| `kpress:close` | `{ id?, reason: “control” | “escape” }` |
+| `kpress:close` | `{ id?, reason: “control” | “escape” }` |  |
 
 The host opts into Escape-to-close behavior; KPress does not assume it.
 All messages include the document id when one was provided.

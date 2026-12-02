@@ -7,7 +7,7 @@ author: Claude (agent), for samanthadrakova@gmail.com
 
 **Date:** 2026-09-07 (last updated 2026-09-07)
 
-**Author:** Claude (agent), for samanthadrakova@gmail.com
+**Author:** Claude (agent), for mailto:samanthadrakova@gmail.com
 
 **Status:** Implemented on `squares/page-fixes` (2026-09-07), with the sans composite on
 `squares/sans-math`; Safari and Firefox checks by hand remain.

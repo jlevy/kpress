@@ -76,11 +76,15 @@ The attic checkout pins the release branch.
    Build the same directory with `index.html` and `.nojekyll` in CI and upload the
    static review archive.
    Enable Pages publishing separately after review.
+5. Format all maintained examples with the pinned Flowmark reference implementation.
+   The lint gate compares KPress output before and after formatting a document with a
+   quoted device, a glossary, a core container, math, and a footnote.
 
 Epic `kpr-xlsf` tracks assembly (`kpr-8ald`), verification (`kpr-n57r`), publication
 design and navigation (`kpr-fj2i`), first paint and asset delivery (`kpr-uno6`), and the
-homepage (`kpr-k4uq`). Follow-ups cover upstream document organization (`kpr-db5f`),
-basic metadata presentation (`kpr-fvrm`), and a possible shared chooser (`kpr-ev9n`).
+homepage (`kpr-k4uq`). Formatter compatibility is tracked in `kpr-w9i7`. Follow-ups
+cover upstream document organization (`kpr-db5f`), basic metadata presentation
+(`kpr-fvrm`), and a possible shared chooser (`kpr-ev9n`).
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

@@ -8,7 +8,8 @@ Before adding, upgrading, or running any dependency—including zero-install run
 
 - **14-day cool-off** on all third-party packages; pin exact versions; never `@latest`.
 - **First-party exemption:** packages we publish from `github.com/jlevy/*` (tbd,
-  flowmark-rs, repren, pprose) skip the cool-off but are still pinned to exact versions.
+  flowmark, flowmark-rs, repren, pprose) skip the cool-off but are still pinned to exact
+  versions.
 - Full policy: `tbd guidelines supply-chain-hardening`.
 
 <!-- BEGIN TBD INTEGRATION format=f101 surface=agents-md -->
@@ -62,6 +63,7 @@ or working-tree copy is a proposal, and `tbd policy show` reports the effective 
 
 Recorded 2026-12-02.
 <!-- END TBD POLICY GRANTS -->
+
 <!-- END TBD INTEGRATION -->
 
 ## Build and Test
@@ -105,8 +107,11 @@ is the architecture and public-contract reference.
 - Browser assets are source-first native ESM with no build step; do not add a bundler or
   host build requirement (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - Docs follow `tbd guidelines common-doc-guidelines` and carry its footer comment.
+- Use `make format-markdown` for KPress docs and examples.
+  It uses the pinned Python Flowmark reference, which preserves nested HTML and Markdown
+  containers.
 
-<!-- BEGIN FLOWMARK INTEGRATION format=f02 surface=agents-md -->
+<!-- BEGIN FLOWMARK INTEGRATION format=f03 surface=agents-md -->
 ## flowmark
 
 Auto-format Markdown with `flowmark` for clean, semantic git diffs.
@@ -114,8 +119,8 @@ Auto-format Markdown with `flowmark` for clean, semantic git diffs.
 - Run `flowmark --auto <files>` on Markdown you create or edit.
 - Run `flowmark --docs` for full usage and `flowmark --skill` for the skill.
 - If `flowmark` is not on `PATH`, use a pinned `uvx` runner (never `@latest`).
-- Fast Rust port (recommended): `uvx --from flowmark-rs==0.3.2 flowmark`.
-- Python build (library / newest patch): `uvx --from flowmark==0.7.2 flowmark`.
+- Fast Rust port (recommended): `uvx --from flowmark-rs==0.4.0 flowmark`.
+- Python build (library / newest patch): `uvx --from flowmark==0.8.0 flowmark`.
 
 <!-- END FLOWMARK INTEGRATION -->
 
