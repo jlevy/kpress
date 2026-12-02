@@ -21,6 +21,7 @@ and each entry heading carries the record's authored id as its stable anchor.
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
@@ -99,6 +100,29 @@ class DefinitionsModule:
                 "http(s) URL without a fragment"
             )
             raise KPressInvalidRequestError(msg)
+
+    @classmethod
+    def from_file(
+        cls, path: str | os.PathLike[str], *, check: bool = True, **options: Any
+    ) -> DefinitionsModule:
+        """Load records from a JSON file and, by default, check them first.
+
+        ``path`` is a filesystem path (a ``str`` here is a path, unlike
+        ``load_definitions``, which reads a ``str`` as JSON text). With ``check`` on,
+        any error-severity diagnostic raises ``KPressDefinitionsError`` carrying the
+        checker's diagnostics, the same gate a ``kpress.yml`` build applies.
+        ``options`` are the module's other settings.
+        """
+
+        from kpress.definitions.check import check_definitions
+        from kpress.definitions.records import KPressDefinitionsError, load_definitions
+
+        definitions = load_definitions(Path(path))
+        if check:
+            errors = [d for d in check_definitions(definitions) if d.severity == "error"]
+            if errors:
+                raise KPressDefinitionsError(errors)
+        return cls(definitions=definitions, **options)
 
     @property
     def module_id(self) -> str:
@@ -411,8 +435,7 @@ def definitions_module_from_config(
     build with the checker's diagnostics.
     """
 
-    from kpress.definitions.check import check_definitions_file
-    from kpress.definitions.records import load_definitions
+    from kpress.definitions.records import KPressDefinitionsError
     from kpress.errors import KPressPublishError
 
     allowed = {
@@ -437,13 +460,18 @@ def definitions_module_from_config(
     path = Path(raw_file)
     if not path.is_absolute() and base_dir is not None:
         path = base_dir / path
-    errors = [d for d in check_definitions_file(path) if d.severity == "error"]
-    if errors:
+    try:
+        definitions = DefinitionsModule.from_file(path).definitions
+    except KPressDefinitionsError as exc:
         lines = "\n".join(
-            f"  {d.location or d.entry_id or path.name}: {d.code}: {d.message}" for d in errors
+            f"  {d.location or d.entry_id or path.name}: {d.code}: {d.message}"
+            for d in exc.diagnostics
         )
         msg = f"Definitions file {path} failed its check:\n{lines}"
-        raise KPressPublishError(msg)
+        raise KPressPublishError(msg) from exc
+    except OSError as exc:
+        msg = f"Cannot read definitions file {path}: {exc}"
+        raise KPressPublishError(msg) from exc
     options: dict[str, Any] = {}
     for key in ("glossary_href", "anchor_prefix", "related_label", "sources_label"):
         if key in settings:
@@ -471,7 +499,7 @@ def definitions_module_from_config(
             raise KPressPublishError(msg)
         options["preview_ids"] = frozenset(cast("list[str]", raw_ids))
     try:
-        return DefinitionsModule(definitions=load_definitions(path), **options)
+        return DefinitionsModule(definitions=definitions, **options)
     except ValueError as exc:
         raise KPressPublishError(str(exc)) from exc
 

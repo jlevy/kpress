@@ -403,3 +403,28 @@ def test_preview_ids_limit_previews_to_selected_records() -> None:
     dag = re.search(r'<a [^>]*data-kpress-term="directed-acyclic-graph"[^>]*>', rendered.html)
     assert dag is not None
     assert "data-kpress-no-tooltip" not in dag.group(0)
+
+
+def test_from_file_loads_and_checks_records(tmp_path: Path) -> None:
+    from kpress.definitions import KPressDefinitionsError
+
+    good = _write_records(tmp_path / "good.json")
+    module = DefinitionsModule.from_file(str(good), glossary_href="g.html")
+    assert module.glossary_href == "g.html"
+    assert set(module.definitions.by_id()) == {
+        "directed-acyclic-graph",
+        "vertex",
+        "topological-order",
+    }
+    broken = json.loads(json.dumps(RECORDS))
+    broken["entries"][1]["short_definition"] = "A vertex is a point."
+    bad = _write_records(tmp_path / "bad.json", broken)
+    with pytest.raises(KPressDefinitionsError) as caught:
+        DefinitionsModule.from_file(bad)
+    assert [d.code for d in caught.value.diagnostics] == ["emphasis-missing"]
+    assert DefinitionsModule.from_file(bad, check=False).definitions.by_id()["vertex"]
+
+
+def test_config_factory_reports_a_missing_file(tmp_path: Path) -> None:
+    with pytest.raises(KPressPublishError, match="Cannot read definitions file"):
+        definitions_module_from_config({"file": "missing.json"}, base_dir=tmp_path)

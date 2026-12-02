@@ -111,16 +111,20 @@ The site build checks the file first and stops with the checker’s diagnostics 
 errors.
 
 ```python
-from kpress.definitions import DefinitionsModule, load_definitions
+from kpress.definitions import DefinitionsModule
 from kpress.format import RenderOptions
 
-module = DefinitionsModule(
-    definitions=load_definitions("glossary.json"),
-    glossary_href="glossary.html",
-    previews=True,
+module = DefinitionsModule.from_file(
+    "glossary.json", glossary_href="glossary.html", previews=True
 )
 options = RenderOptions(modules=(module,))
 ```
+
+`from_file` runs the same check and raises `KPressDefinitionsError` with its
+diagnostics; pass `check=False` to skip it.
+To build records in code, use `parse_definitions(mapping)` or
+`load_definitions(Path(...))` (a plain `str` there is JSON text, not a path) and pass
+`DefinitionsModule(definitions=...)`; run `check_definitions` yourself in that case.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -139,6 +143,7 @@ A whole glossary, with each group under its own heading, in the group order of t
 ## Glossary
 
 ::: glossary
+
 :::
 ```
 
@@ -146,12 +151,17 @@ One group without its heading, or one entry:
 
 ```markdown
 ::: glossary graphs
+
 :::
 
 ::: term directed-acyclic-graph
+
 :::
 ```
 
+Keep a blank line between an opening and a closing fence, and around fence lines in
+general: Markdown formatters that rewrap paragraphs, such as Flowmark, otherwise join
+`::: glossary` and `:::` into one line, which no longer closes.
 Text inside a `glossary` fence renders before the entries; text inside a `term` fence
 renders at the end of that entry.
 Each entry is a `section` whose heading carries the anchor `#term-<id>`, followed by the
