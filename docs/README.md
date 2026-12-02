@@ -46,12 +46,12 @@ Use this index for implementation, maintenance, and release work.
 
 ## Structural Devices and Definitions (Alpha Modules)
 
-- [Structural Blocks](project/architecture/arch-2026-12-01-structural-blocks.md)
-  describes labeled content, host adapters, and page-scoped optional assets.
-- [Definitions and Previews](project/architecture/arch-2026-12-01-definitions.md)
-  describes term validation, native links, and optional interactive previews.
-- [Delivery Plan](project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md)
-  sets the PR order, acceptance criteria, and adopter checks.
+- [Structural Devices Design](modules/devices-design.md): labeled blocks, kinds, icons,
+  tones, folds, inline devices, assets, and the adapter API
+- [Definitions Design](modules/definitions-design.md): term records and checking,
+  glossary entries and anchors, term links, and previews
+- [Delivery Plan](project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md):
+  PR order, acceptance criteria, and adopter checks
 
 ## Setup and Maintenance
 

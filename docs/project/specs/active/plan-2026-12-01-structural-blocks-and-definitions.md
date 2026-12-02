@@ -7,8 +7,8 @@ author: KPress contributors (with Codex)
 
 **Date:** 2026-12-01
 
-**Status:** Accepted with revisions (2026-12-02); see
-[Opt-In Alpha Modules](#revision-opt-in-alpha-modules)
+**Status:** Accepted; implemented as opt-in alpha modules (see
+[Opt-In Alpha Modules](#opt-in-alpha-modules))
 
 **Design tracking:** `kpr-j1rl`
 
@@ -20,15 +20,11 @@ This plan brings the shared rendering and validation into KPress in independent 
 A KPress client should be able to render labeled blocks, check a glossary, or add
 reading-time previews without adopting the other features.
 
-The
-[structural-block architecture](../../architecture/arch-2026-12-01-structural-blocks.md)
-defines the render and asset contract.
-The [definitions architecture](../../architecture/arch-2026-12-01-definitions.md)
+The [Structural Devices Design](../../../modules/devices-design.md) defines the render
+and asset contract. The [Definitions Design](../../../modules/definitions-design.md)
 defines term records, native links, and optional interaction.
 
-## Revision: Opt-In Alpha Modules
-
-*Added 2026-12-02 after review against KPress v0.3.13 (`174bfb1`).*
+## Opt-In Alpha Modules
 
 The features ship as two opt-in **alpha modules** rather than as additions to the stable
 core. Each module has its own package, static assets under
