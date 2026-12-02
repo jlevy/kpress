@@ -921,8 +921,12 @@ def sanitize_raw_html(
             # Standard tags keep their fixed policy: a host-declared extra attribute
             # rides only on whitelist-only tags, never widens standard HTML (unless
             # the name is independently allowed for this element anyway).
-            if attribute in extra_attrs and attribute not in _ALLOWED_ATTRIBUTES.get(
-                element, _GLOBAL_ATTRIBUTES
+            # A `data-*` name is allowed on every tag by prefix, so declaring it as an
+            # extra attribute must not take it away from standard tags.
+            if (
+                attribute in extra_attrs
+                and attribute not in _ALLOWED_ATTRIBUTES.get(element, _GLOBAL_ATTRIBUTES)
+                and not attribute.startswith(tuple(_GENERIC_ATTRIBUTE_PREFIXES))
             ):
                 return None
             return value

@@ -14,8 +14,11 @@ PUBLIC_API = (
     "DEFAULT_DEVICE_KINDS",
     "DEVICE_ICONS",
     "DEVICE_TONES",
+    "DeviceBlock",
     "DeviceKind",
     "DevicesModule",
+    "device_attribute_line",
+    "device_blocks",
     "device_markdown",
 )
 
@@ -44,7 +47,7 @@ PUBLIC_DATA_ATTRIBUTES = (
     "data-kpress-device-tone",
 )
 
-PUBLIC_DIAGNOSTIC_TYPES = ("invalid_device", "unknown_device_kind")
+PUBLIC_DIAGNOSTIC_TYPES = ("invalid_device", "invalid_device_attributes", "unknown_device_kind")
 
 __all__ = [
     "DEVICE_ICONS_STYLESHEET",

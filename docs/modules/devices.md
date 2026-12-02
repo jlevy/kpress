@@ -144,7 +144,9 @@ render labels without icons and skip the icon stylesheet.
 
 An unknown kind renders as a plain labeled block with its content intact and reports an
 `unknown_device_kind` diagnostic with its line.
-A fence with no kind reports `invalid_device`.
+A fence with no kind reports `invalid_device`. An attribute line before a fence that
+cannot be parsed reports `invalid_device_attributes` instead of silently rendering as
+text.
 
 ## Markup and Styling
 
@@ -181,6 +183,12 @@ from kpress.devices import device_markdown
 device_markdown("tip", "Cache the parsed catalog.", title="A **faster** path")
 # '::: device tip A **faster** path\nCache the parsed catalog.\n:::\n'
 ```
+
+Pass `anchor`, `classes`, and host `data-*` `attrs` to put them on the attribute line; a
+value that line cannot carry (a quote, brace, backslash, or line break) raises
+`ValueError` instead of producing a line that renders as text.
+`device_blocks(markdown)` lists the devices KPress would render, with zero-based line
+spans and nesting depth, so an adapter can leave existing devices alone.
 
 The host keeps its source dialects, aliases, and vocabulary.
 Ojoshe’s
