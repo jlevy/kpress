@@ -52,6 +52,7 @@ Validate the same records through the Python API and the CLI.
 | `short_definition` | Required standalone defining sentence in inline Markdown. This is the single source for entry, preview, print, and raw Markdown. |
 | `alternates` | Optional ordered forms typed as an alias or abbreviation. Initially one form per parenthetical group. |
 | `co_definitions` | Optional additional defined forms, in order of first appearance, where one sentence genuinely defines several terms. |
+| `defined_form` | Optional primary bold form when it differs from `term`. Added after the Paper 1 pilot: six of its 93 entries are titled for a pair (“Kernel and Image”) whose sentence bolds each member. |
 | `sources` | Optional ordered resolved references with a label, URL and locator where available. Hosts can enforce a source requirement. |
 | `notation`, `detail` | Optional Markdown for the full entry. Include notation in the preview only by explicit selection. |
 | `related`, `teaching_href` | Optional related record IDs and a link back to the teaching passage. Resolve source keys in the adapter before validation. |
@@ -124,10 +125,14 @@ Grammatical independence and technical correctness require review.
 
 ## Native Entries and Routes
 
-Use the authored ID for the entry wrapper and the existing heading slugger for its
-visible heading.
-The first built-in rendering can use a `term-` prefix for entry anchors.
-A converting host that has already published IDs may supply its existing route and
+*Revised 2026-12-02 (implemented):* the entry heading carries the authored ID. The
+renderer reserves every authored ID before it slugs ordinary headings, so a same-named
+heading gets a numbered suffix instead of a duplicate, the TOC links to the stable
+anchor, and renaming a term never moves it.
+Putting the ID on a wrapper beside a slugged heading produced duplicate IDs whenever the
+key equaled the term’s slug, which was 91 of Paper 1’s 93 entries.
+The built-in rendering uses a `term-` prefix; `anchor_prefix=""` keeps bare published
+IDs. A converting host that has already published IDs may supply its existing route and
 fragment explicitly.
 Validate each actual fragment against the rendered page, including term entries,
 headings, footnotes, and KPress chrome.
@@ -150,11 +155,15 @@ targets.
 
 ## Optional Preview Interaction
 
-Start by comparing a native term link paired with a separate preview button against a
-direct link enhancement on representative pages.
-Prefer the separate button if it keeps full-entry navigation available while satisfying
-the keyboard, pointer and touch requirements without duplicate overlays or excessive tab
-stops. The original term remains a native link.
+*Revised 2026-12-02 (implemented, alpha):* both patterns were tried.
+A separate button after each link added a visible control to running prose; the owner
+preferred a dotted underline on term links, so the alpha enhances the link directly.
+Pointer hover opens the panel after a delay, keyboard focus (`:focus-visible`) opens it,
+the panel follows the link in the DOM so Tab reaches its full-entry link, Escape closes
+and returns focus without reopening, touch keeps native navigation, and
+`aria-describedby` gives screen readers the short definition.
+Graduation still requires the second-host and real-browser evidence below.
+The original term remains a native link.
 Keep modified activation, link context menus and Back/Forward.
 If the enhancement is absent, fails, or has no matching payload, readers can follow the
 link. A focusable link inside a popup needs a nonmodal surface with a clear name and
