@@ -10,7 +10,8 @@ The `kpress.devices` module renders devices with a visible label, an optional ic
 a tone color. The label is real text, so a device keeps its meaning in print, in PDF,
 without CSS or JavaScript, and to assistive technology.
 
-**Stability:** alpha, since 0.4.0. See [KPress Modules](README.md) for what that means.
+**Stability:** alpha.
+See [KPress Modules](README.md) for what that means.
 
 ## Enable It
 

@@ -13,7 +13,8 @@ small preview of a term’s short definition next to its links.
 Everything works without JavaScript and in print: entries are static HTML and term links
 are native links. The preview is an optional enhancement.
 
-**Stability:** alpha, since 0.4.0. See [KPress Modules](README.md) for what that means.
+**Stability:** alpha.
+See [KPress Modules](README.md) for what that means.
 
 ## Write the Records
 
