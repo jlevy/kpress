@@ -5,7 +5,7 @@ title: Record the KPress module language and composition decisions
 kind: task
 status: in_progress
 priority: 1
-version: 4
+version: 5
 spec_path: docs/project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md
 delegate: codex@spud10
 labels: []
@@ -16,10 +16,10 @@ hold_until: null
 review: pending
 review_changed_at: 2026-12-02T07:05:26.352Z
 created_at: 2026-12-02T07:04:35.065Z
-updated_at: 2026-12-02T07:09:24.023Z
+updated_at: 2026-12-02T07:10:52.638Z
 started_at: 2026-12-02T07:05:21.689Z
 ---
-Accepted for the alpha: use one paired <k-block> source grammar for new modules; reserve k-*; retire the module colon fences and device spans; keep the existing core Markdown containers outside this migration. Reserve term and glossary for Definitions. Claim cataloged device kinds; explicit raw k-block admission preserves host-owned uncataloged controls. Keep file-to-file source adapters, one renderer and per-page asset selection. Use stable authored IDs, normal HTML fallback for unpaired source, a 32-level structural bound and HTML line-ending normalization. Evidence: KPress #98 at 1e7de36, Ojoshe #14 at 97f6a4d and Thinking #15 at c2846d0. Reopen a choice only if a new supported case requires it. The separate graduation bead owns public-contract promotion.
+The alpha uses one paired <k-block> grammar for new modules and reserves k-* for future specs. The tag replaces the module colon fences and attributed device spans. Existing core Markdown containers were outside this migration. Reserve term and glossary for Definitions. The device module claims cataloged kinds, while explicit raw k-block admission preserves host-owned uncataloged controls. Use file-to-file source adapters, one renderer, per-page asset selection, and stable authored IDs. Unpaired source follows normal HTML fallback. Bound structural nesting to 32 levels and document HTML line-ending normalization. The verified runtime is KPress #98 at 1e7de36, with Ojoshe #14 at 97f6a4d and Thinking #15 at c2846d0. Reopen a choice only when a supported case requires it. Track stable-contract promotion separately.
 
 ## Notes
 
