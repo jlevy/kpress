@@ -173,7 +173,7 @@ def test_wrapped_site_zip_bundles_transitive_assets(tmp_path: Path) -> None:
 
 
 @contextlib.contextmanager
-def _serve(directory: Path) -> Generator[str, None, None]:
+def serve_example(directory: Path) -> Generator[str, None, None]:
     """Serve ``directory`` on an ephemeral port for the duration of the block."""
 
     handler = functools.partial(SimpleHTTPRequestHandler, directory=str(directory))
@@ -208,7 +208,7 @@ def test_built_site_is_navigable_over_http(
     build_mod = _load(module_name, build_path)
     build_mod.build(tmp_path)
 
-    with _serve(tmp_path) as base_url:
+    with serve_example(tmp_path) as base_url:
         status, home = _get(base_url, "/")
         assert status == 200
         assert b'class="kpress' in home, "home page is missing the rendered document"
