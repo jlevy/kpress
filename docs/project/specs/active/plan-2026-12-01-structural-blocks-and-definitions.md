@@ -111,10 +111,10 @@ A checker candidate needs two real normalized input examples, which could come f
 different publication formats or hosts.
 A preview candidate needs two independent host integrations of the same reader task.
 
-Icons or authoring syntax merit separate proposals only where real adopters share the
-same mapping or grammar.
-An icon increment needs exact license and notice review and a zero-cost unused
-comparison. A new author syntax should show what code both adapters can remove.
+More icons, or more authoring syntax (for example native GitHub alerts), belong in the
+alpha modules only where real adopters share the same mapping or grammar.
+Each added icon needs exact license and notice review and a zero-cost unused comparison.
+A new author syntax should show what code both adapters can remove.
 
 ## Verification by Failure Mode
 
