@@ -5,7 +5,7 @@ title: Stabilize publication tab navigation and remove the TOC frame
 kind: task
 status: in_progress
 priority: 1
-version: 4
+version: 5
 spec_path: docs/project/specs/active/plan-2026-12-02-kpress-explainer.md
 delegate: codex@spud10
 labels: []
@@ -16,11 +16,11 @@ hold_until: null
 review: pending
 review_changed_at: 2026-12-02T21:57:27.159Z
 created_at: 2026-12-02T21:28:18.903Z
-updated_at: 2026-12-02T21:57:27.159Z
+updated_at: 2026-12-02T22:08:33.458Z
 started_at: 2026-12-02T21:39:13.857Z
 ---
 Use stable server-rendered chrome and Squares-style navigation prerendering, center the chooser, and keep TOC framing optional through CSS. Verify desktop and narrow layouts and no-script navigation.
 
 ## Notes
 
-PR #101 uses server-rendered native navigation, versioned blocking publication CSS, revalidated stable asset names, a prepaint canvas, and font-independent header tracks. Astra reviewed Squares and Metabrowser, found the fallback wrap thresholds, and checked GET/HEAD/304 behavior. Local Chrome warm CSS and font bodies 407069 to 102200 bytes, CLS .0168 to 0 on the asset-delivery revision. The publication design explains static, fragment, and SSR boundaries. Validate the public host and CDN separately when Pages is enabled. Squares review found no related actionable defect. Metabrowser tracked its distinct system-font hint issue in #1019.
+PR #101 applies complete server-rendered navigation, versioned blocking CSS, revalidated stable URLs, a prepaint canvas, and measured container-width tracks. Astra traced Squares and Metabrowser, verified GET/HEAD/304 and measured enough text width for fallback and platform fonts. Two local Chrome desktop comparisons reduced warm CSS and font response bodies from 407069 to 102200 bytes. At 539px with a 500ms UI-font delay, baseline chooser y changed 140 to 108px, whereas the final chooser stayed at y=140px and warm-navigation CLS fell from .383 to 0. Timings are local and the target host needs its own measurement once Pages is enabled. Static, fragment, and SSR host practices are documented. Squares had no confirmed related defect. Metabrowser’s distinct System-mode preload defect is addressed in #1019.
