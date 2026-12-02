@@ -9,9 +9,9 @@ public contract, docs, and tests.
 A site enables only the modules it wants.
 A page that does not use an enabled module renders byte for byte as it would without it.
 
-| Module | Package | What it adds | Stability | Since |
-| --- | --- | --- | --- | --- |
-| [Devices](devices.md) | `kpress.devices` | Labeled structural blocks such as notes, warnings, and worked examples, with optional icons | Alpha | 0.4.0 |
+| Module | Package | What it adds | Stability |
+| --- | --- | --- | --- |
+| [Devices](devices.md) | `kpress.devices` | Labeled structural blocks such as notes, warnings, and worked examples, with optional icons | Alpha |
 
 ## Enabling a Module
 
