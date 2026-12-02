@@ -184,7 +184,7 @@ release ships. The broader sequencing stays with the
    already work in that mode?
    Keep full entries usable across modes while the interactive contract is established.
 
-## Evidence for This Proposal
+## Evidence for This Plan
 
 The baseline review inspected KPress main at
 [`8b1ec3e`](https://github.com/jlevy/kpress/tree/8b1ec3ee036598c75cfb1d61cd11ba9bf8ad2e89)
@@ -194,7 +194,7 @@ the public [Ojoshe device gallery](https://ojoshe.com/devices/) and
 [Squares Part I](https://squaremath.org/papers/n11-lower-bounds-explainer.html), and the
 local Paper 1 glossary pilot described in the
 [Ultimate Explainer plan](https://github.com/jlevy/thinking/pull/9). The pilot and
-existing code inform the proposal.
+existing code inform the plan.
 Implementation, the second preview consumer, and the browser and transfer-byte checks
 remain future gates.
 
