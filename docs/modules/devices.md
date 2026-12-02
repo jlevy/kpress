@@ -11,7 +11,8 @@ a tone color. The label is real text, so a device keeps its meaning in print, in
 without CSS or JavaScript, and to assistive technology.
 
 **Stability:** alpha.
-See [KPress Modules](README.md) for what that means.
+See [KPress Modules](README.md) for what that means, and
+[Structural Devices Design](devices-design.md) for the design.
 
 ## Enable It
 
