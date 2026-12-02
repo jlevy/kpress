@@ -1266,7 +1266,10 @@ def parse_markdown(
     # out-of-contract trust_mode value can never skip sanitization.
     if trust_mode != "trusted":
         html, html_diagnostics = sanitize_raw_html(
-            html, trust_mode, extra_tags=extra_tags, extra_attributes=extra_attributes
+            html,
+            trust_mode,
+            extra_tags=module_context.extra_tags,
+            extra_attributes=module_context.extra_attributes,
         )
         diagnostics.extend(html_diagnostics)
         # Each note is rendered again apart from the body, so it is sanitized the same
@@ -1277,8 +1280,8 @@ def parse_markdown(
                 html=sanitize_raw_html(
                     note.html,
                     trust_mode,
-                    extra_tags=extra_tags,
-                    extra_attributes=extra_attributes,
+                    extra_tags=module_context.extra_tags,
+                    extra_attributes=module_context.extra_attributes,
                 )[0],
             )
             for note in footnotes

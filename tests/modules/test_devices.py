@@ -498,6 +498,26 @@ def test_inline_device_with_unknown_kind_keeps_plain_text() -> None:
     assert _module_assets(rendered) == []
 
 
+def test_inline_devices_keep_catalog_attributes_and_respect_icon_policy() -> None:
+    markdown = (
+        "[Do this]{device=tip .wide data-source=portable DATA-KPRESS-DEVICE=warning "
+        "data-kpress-device-tone=red data-kpress-device-icon=skull}"
+    )
+    rendered = render_fragment(
+        _doc(markdown, trust_mode="sanitized"),
+        RenderOptions(modules=(DevicesModule(icons=False),)),
+    )
+    body = _body(rendered.html)
+
+    assert 'class="kpress-device-inline wide"' in body
+    assert 'data-source="portable"' in body
+    assert 'data-kpress-device="tip"' in body
+    assert 'data-kpress-device-tone="green"' in body
+    assert 'data-kpress-device="warning"' not in body
+    assert "data-kpress-device-icon" not in body
+    assert _module_assets(rendered) == ["modules/devices/devices.css"]
+
+
 def test_plain_attribute_spans_are_not_devices() -> None:
     document = _doc("A [span]{.wide} here.\n")
     baseline = render_fragment(document, RenderOptions())

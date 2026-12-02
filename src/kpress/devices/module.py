@@ -135,8 +135,11 @@ class DevicesModule:
         self, token: Token, env: MutableMapping[str, Any], block: Token
     ) -> Token | None:
         kind_id = str(token.attrGet("device") or "")
-        attrs = dict(token.attrs or {})
-        attrs.pop("device", None)
+        attrs = {
+            name: value
+            for name, value in token.attrs.items()
+            if name != "device" and not name.lower().startswith("data-kpress")
+        }
         kind = self._resolved.get(kind_id)
         line = block.map[0] + 1 if block.map else None
         if kind is None:
