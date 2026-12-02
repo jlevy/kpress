@@ -190,10 +190,17 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
 
             # A larger fallback must not add a row or move the chooser while the
             # upright UI face loads, including immediately around the breakpoint.
+            held: list[Any] = []
+
+            def hold_font(route: Any) -> None:
+                held.append(route)
+
+            tabs_fit = """(node) => Array.from(node.querySelectorAll('.explainer-tabs a'))
+                .every((link) => link.scrollWidth <= link.clientWidth)"""
             for width in (390, 767, 768, 1440):
                 probe = browser.new_page(viewport={"width": width, "height": 780})
-                held: list[Any] = []
-                probe.route("**/source-sans-3-latin-wght-normal.woff2", held.append)
+                held.clear()
+                probe.route("**/source-sans-3-latin-wght-normal.woff2", hold_font)
                 probe.goto(home, wait_until="domcontentloaded")
                 probe.wait_for_function("document.fonts.status === 'loading'")
                 (font_request,) = held
@@ -201,14 +208,12 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                 before = header.bounding_box()
                 chooser_before = probe.locator(".explainer-formats").bounding_box()
                 assert before and chooser_before
+                assert header.evaluate(tabs_fit)
                 font_request.continue_()
                 probe.evaluate("document.fonts.ready.then(() => null)")
                 assert header.bounding_box() == before
                 assert probe.locator(".explainer-formats").bounding_box() == chooser_before
-                assert header.evaluate(
-                    """(node) => Array.from(node.querySelectorAll('.explainer-tabs a'))
-                        .every((link) => link.scrollWidth <= link.clientWidth)"""
-                )
+                assert header.evaluate(tabs_fit)
                 probe.close()
 
             page = browser.new_page(viewport={"width": 390, "height": 780})
