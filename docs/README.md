@@ -44,6 +44,15 @@ Use this index for implementation, maintenance, and release work.
 - [Backlog and Status](../TODO.md): current capability evidence, release gates, and
   tracked follow-up work
 
+## Proposed Structural Formatting and Definitions
+
+- [Structural Blocks](project/architecture/arch-2026-12-01-structural-blocks.md)
+  describes labeled content, host adapters, and page-scoped optional assets.
+- [Definitions and Previews](project/architecture/arch-2026-12-01-definitions.md)
+  describes term validation, native links, and optional interactive previews.
+- [Delivery Plan](project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md)
+  sets the PR order, acceptance criteria, and adopter checks.
+
 ## Setup and Maintenance
 
 - [Installation](installation.md): supported platforms and installing uv and Python
