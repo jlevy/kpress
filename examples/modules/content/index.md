@@ -9,6 +9,8 @@ title: Structural Devices
 A structural device labels the role of a passage.
 This page uses the devices module for block, nested, collapsible and inline passages.
 
+## Devices in Use
+
 <k-block kind="worked-example" id="worked-example" data-example="calculation" title="Choose a cache key before storing a rendered page">
 
 Include the schema version and the locale.

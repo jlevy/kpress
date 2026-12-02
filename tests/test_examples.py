@@ -16,6 +16,7 @@ import threading
 import urllib.request
 import zipfile
 from collections.abc import Generator
+from html import unescape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
 from types import ModuleType
@@ -170,6 +171,63 @@ def test_wrapped_site_zip_bundles_transitive_assets(tmp_path: Path) -> None:
                         elif segment != ".":
                             parts.append(segment)
                     assert "/".join(parts) in names, f"{name} imports unbundled {spec}"
+
+
+def test_module_explainer_wraps_live_sources_and_keeps_the_demo_routes() -> None:
+    example = EXAMPLES / "modules"
+    builder = _load("example_modules_explainer", example / "build.py")
+    files: dict[str, bytes] = builder.render_site()
+
+    reading = files["explainer.html"].decode()
+    assert all(
+        f'id="{anchor}"' in reading
+        for anchor in (
+            "kpress-core",
+            "structural-devices",
+            "definitions",
+            "closed-note",
+            "term-schema-version",
+        )
+    )
+    assert 'href="glossary.html#term-cache-key"' in reading
+    assert "data-kpress-term-previews" in reading
+    assert "kpress-footnote-ref" in reading
+    assert b"/modules/" not in files["plain.html"]
+
+    markdown = files["explainer.md"].decode()
+    doc_sources = {
+        "kpress-design.md": EXAMPLES.parent / "docs/kpress-design.md",
+        "design-devices-module.md": (
+            EXAMPLES.parent / "src/kpress/devices/design-devices-module.md"
+        ),
+        "design-definitions-module.md": (
+            EXAMPLES.parent / "src/kpress/definitions/design-definitions-module.md"
+        ),
+    }
+    for name, path in doc_sources.items():
+        assert files[f"reference/{name}"] == path.read_bytes()
+    for phrase in (
+        "KPress owns document presentation.",
+        "A structural device tells readers",
+        "Define a technical term once",
+    ):
+        assert phrase in markdown
+    for route in ("index.html", "plain.html", "icons.html", "glossary.html", "combined.html"):
+        assert route in files and f'href="{route}"' in reading
+
+    originals = {
+        "markdown": files["explainer.md"],
+        "html": files["explainer.html"],
+        "yaml": (example / "kpress.yml").read_bytes(),
+        "json": (example / "glossary.json").read_bytes(),
+    }
+    for label, original in originals.items():
+        source_route = f"explainer-{label}.html"
+        view = files[source_route].decode()
+        assert f'href="{source_route}" aria-current="page"' in view
+        visible_source = re.search(r'<pre class="kpress-code"><code[^>]*>(.*?)</code>', view, re.S)
+        assert visible_source and unescape(visible_source[1]).encode() == original
+        assert "/modules/" not in view.partition('<article class="kpress kpress-source')[0]
 
 
 @contextlib.contextmanager

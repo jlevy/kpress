@@ -7,6 +7,8 @@ Use this index for implementation, maintenance, and release work.
 
 ## Architecture and Public Contracts
 
+- [KPress Explainer](../examples/modules/README.md): a runnable reading edition for core
+  Markdown, structural devices, and definitions, with a source-format chooser
 - [KPress Design](kpress-design.md): architecture, public contracts, extension seams,
   static publishing, assets, icons, and optimization
 - [KPress Modules](modules/README.md) explains opt-in configuration, asset selection,

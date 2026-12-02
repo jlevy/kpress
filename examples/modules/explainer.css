@@ -1,0 +1,38 @@
+/* Reading and format navigation follow the Ultimate Explainer publication profile. */
+.explainer-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  max-inline-size: 70rem;
+  margin-inline: auto;
+  padding: 0.75rem clamp(0.75rem, 3vw, 2rem);
+  font-family: var(--kpress-font-sans);
+  font-size: 0.875rem;
+}
+
+.explainer-header nav {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+}
+
+.explainer-header a {
+  color: var(--kpress-doc-text);
+  text-decoration-color: var(--kpress-doc-accent);
+  text-underline-offset: 0.22em;
+}
+
+.explainer-formats a {
+  border: 1px solid var(--kpress-doc-border-hairline);
+  padding: 0.1em 0.4em;
+  text-decoration: none;
+}
+
+.explainer-formats [aria-current="page"] {
+  border-color: currentColor;
+  font-weight: 700;
+  text-decoration: underline;
+}

@@ -79,8 +79,8 @@ The runnable examples cover different integration paths:
   fragments and serves the asset closure.
 - [`examples/single-doc/`](examples/single-doc/): a typed, programmatic build with no
   YAML config.
-- [Module demo](examples/modules/README.md) – a site with structural devices, icons, and
-  a glossary, for builds that include the opt-in modules.
+- [KPress explainer and module demo](examples/modules/README.md) – one reading edition
+  with live examples for core Markdown, structural devices, and checked definitions.
 
 See [`examples/README.md`](examples/README.md) for commands and
 [`docs/kpress-static-publish.runbook.md`](docs/kpress-static-publish.runbook.md) for the

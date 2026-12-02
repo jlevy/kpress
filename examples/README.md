@@ -19,7 +19,7 @@ object storage, a Netlify drop, GitHub Pages, or a plain web server.
 | `static-site/` | Full static generator | **KPress:** the whole page, theme, and nav |
 | `wrapped-site/` | Inner rendering library | **Your** outer template, CMS, or SSG |
 | `single-doc/` | Typed Python library | **KPress:** one standalone document page |
-| [`modules/`](modules/README.md) | Module demo site | **KPress:** devices, icon catalog, checked glossary, and term previews |
+| [`modules/`](modules/README.md) | Source-backed explainer and module demo site | **KPress:** reading and source views, devices, checked definitions, and term previews |
 
 The [build tests](../tests/test_examples.py) exercise the scripted examples.
 The [browser tests](../tests/test_playwright_modules.py) build and serve the module

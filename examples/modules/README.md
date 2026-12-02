@@ -1,6 +1,24 @@
-# KPress Module Demo
+# KPress Explainer and Module Demo
 
-Validate the glossary records, build the fixture site, and serve the generated pages.
+The explainer combines short excerpts from the maintained KPress designs with live
+examples for core Markdown, devices, and definitions.
+Run it from the repository root with KPress installed.
+
+```bash
+python examples/modules/build.py --serve
+```
+
+Open the printed URL. The **Source format** control switches between the reading
+edition, its Markdown and HTML, the site YAML, and the checked glossary JSON. Use
+`python examples/modules/build.py OUTPUT_DIR` for a static copy, with `explainer.html`
+as its entry point. Serve the output directory over HTTP. The wrapper reads the current
+source files at build time.
+Edit the design docs or demo fixtures to change their excerpts.
+The reading and format navigation follows Ultimate Explainer’s
+[publication profile](https://github.com/jlevy/ultimate-explainer/blob/e9b2fa510e8067a2b01fdf963549956ce87d5c71/skills/ultimate-explainer/references/publication-profile.md)
+and uses KPress theme and type tokens.
+
+## Build the Sample Site
 
 ```bash
 cd examples/modules
