@@ -10,11 +10,9 @@ The `kpress.devices` module renders devices as labeled blocks with a visible lab
 optional icon, and a tone color, and keeps their meaning when CSS, color, icons, or
 scripts are unavailable.
 
-The module is **alpha** and opt-in.
-Its public surface is pinned in `kpress.devices.contract`, apart from the stable
-`kpress.contract`; see the module overview (`docs/modules/README.md`) for what alpha
-means and how a module graduates.
-The author guide is `docs/modules/devices.md`.
+The authoring guide covers configuration, examples, and the built-in catalog.
+The `kpress.devices.contract` module pins the Python API, browser behavior ID, styles,
+attributes, and diagnostics for the alpha release.
 
 ## Responsibilities
 
@@ -22,29 +20,23 @@ The author guide is `docs/modules/devices.md`.
 | --- | --- | --- |
 | Meaning of a passage | Renders the kind’s label as real text | Chooses the kind |
 | Vocabulary | A general catalog of kinds | Adds or replaces kinds as data |
-| Source syntax | One native syntax (`::: device`) | Translates its own dialects (GitHub alerts, Obsidian callouts, glyph markers) |
+| Source syntax | Block containers and inline device spans | Selects a dialect profile and translates its callouts |
 | Presentation | Markup, tones, icons, print, dark mode, folds | Theme tokens and any site-specific styling |
 | Publication policy | None | What is published, hidden, or editorial |
 
-KPress never parses a host dialect.
-A host adapter rewrites its spellings to the native syntax before rendering, which keeps
-every dialect’s aliases, profiles, and compatibility rules in the host and gives every
-host the same rendered output.
+An adapter resolves the source spelling to a catalog kind before KPress parses the
+document. The resolved ID is the presentation identity.
+The original spelling, title, and opaque metadata can travel separately when the host
+needs them for round-tripping or diagnostics.
 
-## Module Boundary
+## Parser and Asset Boundary
 
-The module reaches the renderer only through the module seam (`RenderOptions.modules`,
-`kpress.format.modules`), which gives it four hooks:
-
-1. It registers its syntax on the per-render Markdown parser.
-2. It records *usage facts* (kinds, icons, folds) from syntax it parsed.
-3. It may add trusted markup after sanitization (devices add none).
-4. It returns page-scoped assets for a document that has usage facts.
-
-A document that never opens a device renders byte for byte as it would without the
-module, under every asset policy and asset mode.
-Words that look like device syntax in prose, code, comments, or author-written HTML
-record no usage and select no assets.
+The module registers its rules on the per-render Markdown parser.
+Recognized blocks and inline spans record the kinds, icons, and folds actually rendered.
+The site publisher consumes that manifest after rendering.
+Literal markers in code, comments, raw HTML, and ordinary prose leave the manifest
+unchanged. The usual document trust policy applies to the generated label, title, body,
+and author attributes.
 
 ## Authoring Syntax
 
@@ -62,10 +54,12 @@ Put a dot at $(0,2)$ and read the class.
 - **Body.** Ordinary KPress Markdown: links, math, footnotes, code, quotations, lists,
   tables, and headings.
   Headings inside a body keep their normal ids and TOC entries.
-- **Anchor, classes, host data.** An attribute line before the fence, directly above it
-  or one blank line above it: `{#key-rotation .wide data-source=obsidian}`. Host
-  `data-*` attributes ride through to the device element; `data-kpress-*` names are
-  reserved.
+- **Anchor, classes, host data.** Place `{#key-rotation .wide data-source=obsidian}`
+  immediately before the fence or leave one blank line between them.
+  The ID and classes belong to the outer element.
+  Host `data-*` values survive sanitization, including names explicitly admitted in the
+  document’s extra attributes.
+  KPress owns the `data-kpress-*` namespace.
 - **Nesting.** The outer fence is longer than the inner one (`::::` around `:::`).
 - **Folds.** A `+` or `-` after the kind (`::: device note- Details`) makes the device
   collapsible, starting open or closed.
@@ -86,14 +80,12 @@ A kind is data: `DeviceKind(id, label, icon, tone, element)`.
 - `element` is `aside` for supplementary content and `div` for content the surrounding
   text depends on.
 
-The built-in catalog covers GitHub’s five alert names (note, tip, important, warning,
-caution), common callouts (danger, info, abstract, to do, success, question, failure,
-bug, example, quote, common confusion, controversy, technical, scientific, new, story,
-resources, under construction), and explainer devices (pitfall, worked example,
-definition, notation, key point).
-Hosts add kinds or replace built-in kinds by id, and can limit documents to their own
-kinds. A host never supplies CSS, SVG, or HTML for a kind, so every kind renders through
-the same stylesheet.
+The 28 built-in kinds share the same visual grammar.
+Choose `aside` only for supplementary content.
+A warning, definition, or worked example that carries the argument belongs in a `div`. A
+host can replace a builtin by ID or supply only its own catalog.
+The configuration validates icon keys, tones, and elements against the module’s
+vocabulary.
 
 ## Rendering Contract
 
@@ -108,31 +100,41 @@ A block device renders as:
 </aside>
 ```
 
-- **The kind label always shows.** A title follows it rather than replacing it, so the
-  role survives print, PDF, copy, and assistive technology after the decorative icon is
-  gone. The label is a paragraph, not a heading, and adds no TOC entry.
+- **Block label and title.** The label is a paragraph with the kind, a real text
+  separator, and the optional title.
+  The kind stays legible in print, plain text, and assistive technology.
+  Headings in the body keep their TOC entries.
 - **Inline devices** render as
   `<span class="kpress-device-inline" data-kpress-device=…>` that keeps the span’s
   inline Markdown and begins with a visually hidden kind label.
-- **Folds** add `data-kpress-device-fold="open|closed"`. The server renders every body
-  expanded. A small behavior moves the label into a native toggle button with
-  `aria-expanded` and `aria-controls` and hides a closed body; print shows it again.
-- **Trust.** Device markup uses standard elements and `data-*` attributes, so it passes
-  the sanitizer unchanged.
-  Titles are inline Markdown rendered with the document; labels and ids are escaped
-  data.
+- **Folds.** The server marks the initial state with `data-kpress-device-fold` and
+  renders every body expanded.
+  The browser moves the complete label into a native button, sets `aria-controls` and
+  `aria-expanded`, and applies the initial state.
+  The existing body ID is preserved when present.
+  Print expands all bodies and hides the chevrons.
+  Disposing the behavior restores the server markup.
+- **Trust.** Titles use the document’s inline Markdown and trust rules.
+  KPress escapes catalog labels, IDs, and attribute values as data.
+  Host metadata has no effect on style selection.
 
 ## Presentation
 
-Every rule is scoped below `.kpress` and reads the document’s theme tokens, so palettes,
-dark mode, and print apply without extra work.
-Tones are OKLCH hues at one lightness and chroma, flipped for dark mode, with `neutral`
-using the document border and muted text.
-Icons are Lucide glyphs used as CSS masks from data URIs, so they take the tone’s
-accent, need no markup or request of their own, and work in every asset mode, offline
-and across origins. In forced-colors mode they paint in `CanvasText`. Labels are sans
-caps; a title keeps sentence case and wraps under the kind on narrow screens, and the
-icon stays on the first line.
+The styles are scoped below `.kpress`. Tones share an OKLCH lightness and chroma with
+theme-aware values. `neutral` uses the document border and muted text.
+The kind is set in sans caps while the title keeps its case and inline emphasis.
+A narrow measure can wrap the title while the icon stays with the first line of the
+kind. A device may span pages in print, with the label kept with the first lines of its
+body.
+
+The 28 Lucide glyphs are vendored from a pinned commit.
+The generator embeds the reviewed geometry as CSS masks, using the device accent for
+their fill and `CanvasText` in forced colors.
+A mask adds no separate fetch, accessibility node, or author-supplied SVG. With the
+stylesheet available it works across origins and offline.
+The visible block label and the inline span’s accessible text carry the meaning if a
+mask fails or the host disables icons.
+[Asset notices](../../NOTICE.md)
 
 ## Assets
 
@@ -170,11 +172,35 @@ Each diagnostic carries the source line.
 - `kpress.yml` configures the module under `format.modules.devices` (`icons`,
   `include_default_kinds`, `kinds`).
 
-## Known Limits
+## What the Callout Gallery Exercised
 
-- KPress has no native syntax for GitHub alerts or other dialects; hosts translate them.
-- Inline devices have no title or fold.
-- Folds need the behavior script for interaction; without it, devices stay expanded.
+The [public device gallery](https://ojoshe.com/devices/) provides real examples of how
+the same presentation serves several source formats.
+The adopter fixtures distinguish the following cases.
+The module receives the resolved result of each case.
+
+| Input case | Adapter decision |
+| --- | --- |
+| GitHub alert names | Keep the five alert names distinct, including `caution`. The strict profile leaves custom titles, metadata, folds, and nesting literal. |
+| Portable callouts and glyphs | Allow an inline Markdown title with a known kind. A title that repeats the kind label can be omitted. Keep an unrecognized marker literal. |
+| Obsidian callouts | Resolve aliases before selecting presentation. For example, `caution` maps to `warning` in this profile. Keep source spelling for a derived title and preserve metadata as opaque data. |
+| Unknown Obsidian type | Use note presentation while retaining the normalized source spelling. Preserve malformed or over-limit markers literally with a host diagnostic. |
+| Nested blocks and list items | Preserve the body and its list or quote structure. Convert nested blocks inside out and keep the established heading, TOC, and body IDs. Use inline presentation when the list item is the unit of meaning. |
+| Metadata that cannot be emitted | Keep the original source and report a diagnostic. Double quotes, braces, backslashes, and line breaks cannot round-trip through an attribute value. |
+| Local control devices | Keep editorial notes, hidden content, alignment, and other publication controls in the host. An anonymous labeled definition can use a device without creating a glossary record. |
+
+The adoption exercised marker profiles, aliases, nested callouts, byte savings from
+replacing duplicated icon CSS, unchanged headings and TOC anchors, light and dark
+rendering, narrow fold controls, Enter to toggle, and expanded print and script-free
+output. The native fold owns the complete label so a host no longer needs a script that
+reparents its internal spans.
+An adopter’s existing evidence for its own controller is distinct from a browser check
+of KPress’s native fold after repinning.
+
+Inline devices carry a kind and inline content.
+Use a block for titles and disclosure.
+See the
+[delivery evidence and remaining checks](../project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md).
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.
