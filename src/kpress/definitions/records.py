@@ -81,6 +81,7 @@ class DefinitionEntry:
     detail: str | None = None
     related: tuple[str, ...] = ()
     teaching_href: str | None = None
+    teaching_label: str | None = None
     group: str | None = None
     location: str | None = None
 
@@ -98,6 +99,7 @@ class DefinitionEntry:
                 "detail": self.detail,
                 "related": list(self.related),
                 "teaching_href": self.teaching_href,
+                "teaching_label": self.teaching_label,
                 "group": self.group,
                 "location": self.location,
             }
@@ -486,6 +488,7 @@ class _ShapeReader:
         _, notation = self.optional_string(obj, "notation", path, where)
         _, detail = self.optional_string(obj, "detail", path, where)
         _, teaching_href = self.optional_string(obj, "teaching_href", path, where)
+        _, teaching_label = self.optional_string(obj, "teaching_label", path, where)
         _, group = self.optional_string(obj, "group", path, where)
         _, location = self.optional_string(obj, "location", path, where)
 
@@ -510,6 +513,7 @@ class _ShapeReader:
             detail=detail,
             related=related,
             teaching_href=teaching_href,
+            teaching_label=teaching_label,
             group=group,
             location=location,
         )

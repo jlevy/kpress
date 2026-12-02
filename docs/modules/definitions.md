@@ -54,6 +54,7 @@ shape in its own adapter.
 | `related` | No | Ids of related entries, rendered as term links. |
 | `sources` | No | `{label, url, locator}` references, rendered under the entry. |
 | `teaching_href` | No | A link back to the passage that teaches the term. |
+| `teaching_label` | No | The text of that link for this entry, such as “See this in Paper 2”, instead of the module’s `teaching_label`. |
 | `group` | No | A group id from `groups`, for grouped glossaries. |
 | `location` | No | Where the record came from (`glossary.yaml:87`), shown in diagnostics. |
 

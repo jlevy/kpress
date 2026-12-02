@@ -13,6 +13,10 @@
   margin-block: 1.4rem;
   margin-inline-start: -0.85rem;
   padding-inline-start: calc(0.85rem - 2px);
+}
+
+/* The anchor is on the entry heading, so the landing offset belongs there too. */
+.kpress .kpress-term > :is(h2, h3, h4, h5, h6) {
   scroll-margin-block-start: 1.5rem;
 }
 
@@ -57,6 +61,14 @@
 /* --- The preview panel ------------------------------------------------------------------ */
 
 .kpress .kpress-term-preview {
+  /* The panel sits inside the term's inline context (bold, italic, small caps, a
+     heading); start from the document's own text style instead. */
+  font-style: normal;
+  font-variant-caps: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  text-decoration: none;
+  text-transform: none;
   background: var(--kpress-doc-bg);
   border: 1px solid var(--kpress-doc-border);
   box-shadow: var(--kpress-card-shadow, 0 6px 24px rgb(0 0 0 / 0.16));

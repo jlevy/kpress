@@ -428,3 +428,13 @@ def test_from_file_loads_and_checks_records(tmp_path: Path) -> None:
 def test_config_factory_reports_a_missing_file(tmp_path: Path) -> None:
     with pytest.raises(KPressPublishError, match="Cannot read definitions file"):
         definitions_module_from_config({"file": "missing.json"}, base_dir=tmp_path)
+
+
+def test_a_record_can_name_its_own_teaching_link() -> None:
+    records = json.loads(json.dumps(RECORDS))
+    records["entries"][0]["teaching_label"] = "See this in Paper 2"
+    module = DefinitionsModule(definitions=parse_definitions(records))
+    html = render_fragment(
+        _doc("::: term directed-acyclic-graph\n:::\n"), RenderOptions(modules=(module,))
+    ).html
+    assert '<a href="graphs.html#dependencies">See this in Paper 2</a>' in html

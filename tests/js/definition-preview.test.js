@@ -148,6 +148,33 @@ describe("definition previews", () => {
     expect(panel.hidden).toBe(true);
   });
 
+  it("typesets preview math with KaTeX on first open", async () => {
+    const calls = [];
+    globalThis.renderMathInElement = (node) => calls.push(node);
+    try {
+      const preview = await importPreview();
+      document.body.innerHTML = `
+        <article class="kpress"><p><a class="kpress-term-link" data-kpress-term="m" href="#term-m">m</a></p>
+        <template data-kpress-term-previews><div data-kpress-term-preview="m" data-kpress-term-href="#term-m"
+          data-kpress-term-label="m"><span class="kpress-math" data-kpress-math="inline"><span
+          class="kpress-math-render" aria-hidden="true">\\(x\\)</span></span></div></template></article>`;
+      preview.initDefinitionPreviews(document);
+      const link = document.querySelector("a.kpress-term-link");
+      link.dispatchEvent(pointer("pointerenter"));
+      vi.advanceTimersByTime(preview.PREVIEW_OPEN_DELAY_MS);
+      const panel = link.nextElementSibling.querySelector(".kpress-term-preview");
+      expect(panel.hidden).toBe(false);
+      expect(calls).toHaveLength(1);
+      expect(panel.querySelector("[data-kpress-math]").dataset.kpressMathRendered).toBe("true");
+      preview.closeDefinitionPreview();
+      link.dispatchEvent(pointer("pointerenter"));
+      vi.advanceTimersByTime(preview.PREVIEW_OPEN_DELAY_MS);
+      expect(calls).toHaveLength(1);
+    } finally {
+      delete globalThis.renderMathInElement;
+    }
+  });
+
   it("disposes everything it added", async () => {
     const { dispose, link, initDefinitionPreviews } = await setup();
     dispose();

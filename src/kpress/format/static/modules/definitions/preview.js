@@ -132,6 +132,44 @@ function placePanel({ link, panel, wrapper }) {
   panel.style.translate = `${Math.round(shift)}px 0`;
 }
 
+/** KaTeX auto-render options, matching katex/katex-init.js. */
+const MATH_OPTIONS = {
+  delimiters: [
+    { left: "\\[", right: "\\]", display: true },
+    { left: "\\(", right: "\\)", display: false },
+  ],
+  throwOnError: false,
+  ignoredClasses: ["kpress-math-semantic"],
+};
+
+/**
+ * Typeset math in a preview the first time it opens. The pool lives in a `<template>`,
+ * which the page's KaTeX pass never reaches; until KaTeX is loaded the semantic MathML
+ * stays readable, as on the page.
+ *
+ * @param {HTMLElement} panel
+ */
+export function typesetPreviewMath(panel) {
+  const render = /** @type {((node: Element, options: object) => void) | undefined} */ (
+    /** @type {Record<string, unknown>} */ (globalThis).renderMathInElement
+  );
+  if (typeof render !== "function") {
+    return;
+  }
+  for (const node of panel.querySelectorAll(".kpress-math-render")) {
+    const host = node.closest("[data-kpress-math]");
+    if (!(host instanceof HTMLElement) || host.dataset.kpressMathRendered === "true") {
+      continue;
+    }
+    try {
+      render(node, MATH_OPTIONS);
+      host.dataset.kpressMathRendered = "true";
+    } catch {
+      // The semantic MathML remains readable if enhancement fails.
+    }
+  }
+}
+
 /** @param {Preview} preview */
 function openDefinitionPreview(preview) {
   cancelPending();
@@ -139,6 +177,7 @@ function openDefinitionPreview(preview) {
     closeDefinitionPreview();
   }
   preview.panel.hidden = false;
+  typesetPreviewMath(preview.panel);
   openPreview = preview;
   placePanel(preview);
 }

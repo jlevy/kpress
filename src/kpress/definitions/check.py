@@ -168,6 +168,8 @@ class _Checker:
                     entry,
                 )
 
+        if entry.teaching_label is not None:
+            self.check_text(entry.teaching_label, f"{path}.teaching_label", "teaching label", entry)
         if entry.defined_form is not None:
             self.check_text(entry.defined_form, f"{path}.defined_form", "defined form", entry)
 

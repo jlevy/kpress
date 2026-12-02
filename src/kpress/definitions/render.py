@@ -295,7 +295,7 @@ class DefinitionsModule:
             blocks.append(f"{{.kpress-term-sources}}\n{self.sources_label}: {'; '.join(parts)}.")
         if entry.teaching_href:
             blocks.append(
-                f"{{.kpress-term-teaching}}\n[{_escape_md(self.teaching_label)}]"
+                f"{{.kpress-term-teaching}}\n[{_escape_md(entry.teaching_label or self.teaching_label)}]"
                 f"(<{entry.teaching_href}>)"
             )
         return "\n\n".join(blocks) + "\n"
