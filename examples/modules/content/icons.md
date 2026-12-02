@@ -3,8 +3,6 @@ title: Iconic Devices
 ---
 # Iconic Devices
 
-[Structural devices](index.html) · [Plain Markdown](plain.html)
-
 Each glyph reinforces a visible kind label.
 The following alert and explainer kinds use the same icon and tone system.
 

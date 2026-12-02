@@ -37,11 +37,15 @@ encryption explainer.
 Center the article and the tabs on wide screens with equal side tracks and the native
 KPress contents rail on the left.
 Use the native contents drawer at narrow widths.
-Include the standard expand and collapse control for nested tables of contents.
+Default to the adaptive table of contents, with open entries for the current section.
+The standard button switches between adaptive and fully expanded.
+Hosts can also configure a fully collapsed initial outline.
 Keep the same serif reading role from the opening paragraph through the body.
-Use the Thinking contrast glyph for the KPress settings control and position it using
-the reading measure and the host inset tokens.
-Center the rounded format chooser below the tabs and leave the contents rail unframed.
+Use the Thinking contrast glyph for the KPress settings control.
+Keep the theme and PDF controls slightly inset from the viewport edge using the host
+inset tokens. Center the rounded format chooser below each document title and leave the
+contents rail unframed.
+Use the shared sans navigation for sample links.
 Size primary links, sample links, and format choices to their text.
 Use the optional navigation font to prevent a late font from reflowing the header.
 Send the complete reading layout and resolve the saved theme in the generated page.
@@ -54,7 +58,13 @@ Mark text links to mounted documents with the shared document icon and keep the 
 with the opening word when a link wraps.
 Follow Metabrowser’s layout for copying code.
 The code scrolls inside the frame that anchors its copy button.
-Load this stylesheet only on the documentation site.
+Load the publication stylesheet only on the documentation site, after the KPress reader
+styles. Inherit the core canvas, hover and selected fills, prose, widgets, and print.
+Keep the publication’s typography, layout, navigation geometry, and icon choices in the
+publication stylesheet.
+Use the core accent for focus and the active contents edge.
+Keep the site entry point, chrome template, and publication stylesheet together in
+`examples/modules/`. Document each layer’s rules alongside the declarations.
 [Suggested Publication Design](../../../design-publication-system.md)
 
 Ultimate Explainer’s active design reference is `claude/ue-release` at `e9b2fa5`

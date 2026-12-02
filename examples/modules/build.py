@@ -32,6 +32,8 @@ UI_FONT = "fonts/source-sans-3-latin-wght-normal.woff2"
 REPO_URL = "https://github.com/jlevy/kpress"
 SOURCE_MARKER = "KPRESS_EXPLAINER_SOURCE_CONTENT"
 DOCUMENT_LINK = re.compile(r'(<(?P<kind>a|img)\b[^>]*?\s(?:href|src)=")([^"]+)("[^>]*>)')
+DOCUMENT_TITLE = re.compile(r"<h1\b[^>]*>.*?</h1>", re.DOTALL)
+SOURCE_HEADER = '<header class="kpress-source-header">'
 SOURCE_FORMATTER: Any = cast(Any, HtmlFormatter(nowrap=True, classprefix="kpress-token-"))
 
 
@@ -159,6 +161,23 @@ def _highlight_source(page: RenderedPage, source: str, language: str) -> Rendere
     )
 
 
+def _add_publication_title(page: RenderedPage, chooser: str) -> RenderedPage:
+    """Give the rendered heading and chooser one layout above the article body."""
+    shell, article, remainder = page.html.partition('<article class="kpress ')
+    attributes, close, content = remainder.partition(">")
+    heading = DOCUMENT_TITLE.search(content)
+    if heading is None:
+        raise ValueError("The KPress publication requires a visible document title")
+    before, after = content[: heading.start()], content[heading.end() :]
+    # The explainer's source views omit the pathname, so this header holds only
+    # the heading. Reading views retain the body heading's rendered text and id.
+    if before.endswith(SOURCE_HEADER) and after.startswith("</header>"):
+        before = before.removesuffix(SOURCE_HEADER)
+        after = after.removeprefix("</header>")
+    title = f'<header class="explainer-title">{heading[0]}{chooser}</header>'
+    return replace(page, html=f"{shell}{article}{attributes}{close}{title}{before}{after}")
+
+
 def render_site() -> dict[str, bytes]:
     """Render original Markdown, its exact source, HTML, and the package asset closure."""
     templates = Environment(
@@ -182,8 +201,7 @@ def render_site() -> dict[str, bytes]:
     )
     files, stylesheet = _publication_assets()
     files[".nojekyll"] = b""
-    header = templates.get_template("explainer-header.html")
-    head = templates.get_template("explainer-head.html")
+    chrome = templates.get_template("explainer.html")
     ui_font = f"{ASSET_DIR}/{package_asset_output_path(UI_FONT, mode=defaults.asset_mode)}"
     for page in PAGES:
         doc = read_document_source(REPO / page.source)
@@ -222,15 +240,16 @@ def render_site() -> dict[str, bytes]:
             ]
             view_options = replace(
                 options,
-                head_extra_html=head.render(
+                head_extra_html=chrome.render(
+                    part="head",
                     stylesheet=_relative(route, stylesheet),
                     ui_font=_relative(route, ui_font),
                     source_view=index != 0,
                 ),
-                header_html=header.render(
+                header_html=chrome.render(
+                    part="navigation",
                     nav=nav,
                     samples=samples,
-                    formats=formats,
                     reading=index == 0,
                 ),
             )
@@ -252,7 +271,6 @@ def render_site() -> dict[str, bytes]:
                         transform_tree=partial(_rebase_links, page=page),
                     ),
                 )
-                sources = (markdown, rendered.html)
             else:
                 rendered = render_page(
                     DocumentInput(
@@ -267,6 +285,10 @@ def render_site() -> dict[str, bytes]:
                 rendered = _highlight_source(
                     rendered, sources[index - 1], "markdown" if index == 1 else "html"
                 )
+            chooser = chrome.render(part="formats", formats=formats)
+            rendered = _add_publication_title(rendered, chooser)
+            if index == 0:
+                sources = (markdown, rendered.html)
             _add_page(files, route, rendered)
     if ui_font not in files:
         raise ValueError(f"KPress publication UI font is missing: {ui_font}")

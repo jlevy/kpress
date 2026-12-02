@@ -3,8 +3,6 @@ title: Packing Unit Squares
 ---
 # Packing Unit Squares
 
-[Plain Markdown](plain.html) · [Combined example](combined.html)
-
 [Squares](https://squaremath.org/) denotes by $s(n)$ the smallest side length of a
 square that can contain $n$ unit squares with disjoint interiors.
 Area gives the quick lower bound $s(n)\ge\sqrt n$. An upper bound takes an arrangement

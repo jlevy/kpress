@@ -457,7 +457,7 @@
 }
 
 .kpress summary:focus-visible {
-  outline: 3px solid var(--kpress-doc-link);
+  outline: 3px solid var(--kpress-doc-accent);
   outline-offset: 2px;
 }
 

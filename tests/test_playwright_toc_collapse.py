@@ -94,6 +94,18 @@ def test_toc_collapse_expand_all_and_scroll_follow_in_real_browser(tmp_path: Pat
         collapsed = "kpress-toc-collapsed"
         expect = sync_api.expect
 
+        # Without scripting a narrow reader gets the full inline outline.
+        no_script = browser.new_page(
+            java_script_enabled=False, viewport={"width": 390, "height": 700}
+        )
+        no_script.goto(f"http://127.0.0.1:{server.server_address[1]}/")
+        plain_toc = no_script.get_by_role("navigation", name="Table of contents")
+        expect(plain_toc).to_be_visible()
+        expect(plain_toc.locator("[data-kpress-toc-expand-all]")).to_be_hidden()
+        plain_toc.locator('a[href="#sub-31"]').click()
+        expect(no_script).to_have_url(re.compile(r"#sub-31$"))
+        no_script.close()
+
         # Initial state: at the top the scroll-spy activates Part 1, so its
         # group rides scroll-follow while the other groups start collapsed.
         expect(row("#sub-11")).not_to_have_class(_class_pattern(collapsed))

@@ -90,7 +90,7 @@ afterEach(() => {
 });
 
 describe("collapsible TOC", () => {
-  it("binds an expanded server outline without hiding any entries", async () => {
+  it("opens a configured expanded outline and returns to adaptive on collapse", async () => {
     const { initKpressToc } = await importFresh("toc.js");
     collapsibleTocMarkup();
     const button = expandAllButton();
@@ -105,7 +105,7 @@ describe("collapsible TOC", () => {
     settle();
     expect(document.querySelectorAll(".kpress-toc-collapsed")).toHaveLength(0);
     button.click();
-    expect(isCollapsed("#a1")).toBe(true);
+    expect(isCollapsed("#a1")).toBe(false);
     expect(isCollapsed("#b1")).toBe(true);
     expect(button.getAttribute("aria-label")).toBe("Expand TOC");
     button.click();
@@ -121,6 +121,25 @@ describe("collapsible TOC", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(button.getAttribute("aria-label")).toBe("Collapse TOC");
     expect(button.disabled).toBe(true);
+  });
+
+  it("opens the first group immediately and returns to the current group after expand all", async () => {
+    const { initKpressToc } = await importFresh("toc.js");
+    collapsibleTocMarkup();
+    rowFor("#pre").remove();
+    initKpressToc(document);
+    expect(isCollapsed("#a1")).toBe(false);
+    expect(isCollapsed("#b1")).toBe(true);
+
+    const button = expandAllButton();
+    button.click();
+    clickLink("#b");
+    expect(isCollapsed("#a1")).toBe(false);
+    expect(isCollapsed("#b1")).toBe(false);
+    // A manual collapse also honors a new active section before scrolling settles.
+    button.click();
+    expect(isCollapsed("#a1")).toBe(true);
+    expect(isCollapsed("#b1")).toBe(false);
   });
 
   it("starts with deep entries collapsed, spine and pre-spine head visible", async () => {

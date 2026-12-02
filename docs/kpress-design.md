@@ -288,9 +288,9 @@ feature guarantees); the sections named in the table carry the architecture deta
   answering a hover the way the document’s other small controls do (link colour,
   link-coloured border, the shared hover wash), so a host restyles them by setting the
   link and surface tokens rather than by matching selectors.
-- **Footnote tooltips.** Hover, focus, and touch previews with truncation, a navigation
-  link, delayed hide, and a trigger-to-tooltip hover bridge; accidental footnote
-  navigation is prevented.
+- **Footnote tooltips.** Close and Go to footnote share one aligned action row.
+  Hover, focus, and touch previews support truncation, a navigation link, delayed hide,
+  and a trigger-to-tooltip hover bridge; accidental footnote navigation is prevented.
   The proposed replacement for this current alpha behavior is specified in
   [Interactive Footnote Popovers](interactive-footnote-popovers.plan.md): transient
   previews remain descriptive, while deliberate activation pins an accessible surface
@@ -619,7 +619,8 @@ The contract module also declares:
 
 - `PUBLIC_PACKAGE_API`: top-level importable names from `kpress`
 - `PUBLIC_FORMAT_API`: names from `kpress.format`, including `AssetMode`, `MathMode`,
-  `RenderOptions`, `FontSpec`, `TocMode`, `TrustMode`, and `DiagramMode`
+  `RenderOptions`, `FontSpec`, `TocMode`, `TocOutlineMode`, `TrustMode`, and
+  `DiagramMode`
 - `PUBLIC_PUBLISH_API`: names from `kpress.publish`, including `BuildOptions`,
   `BuildReport`, `OptimizerOptions`, `PublishConfig`, `get_optimizer`, and
   `optimize_text`
@@ -697,7 +698,34 @@ Design rules live close to their implementation: CSS owns token values and surfa
 rules, while this document explains their boundaries and rationale without copying every
 declaration.
 
-Two sources of truth:
+### Stylesheet Order
+
+The standalone page emits
+[`page-reset.css`](../src/kpress/format/static/css/page-reset.css) in the head.
+It owns the root canvas, native color scheme, and scroll reset.
+An embedded fragment starts with the reader styles and takes its shell from its host.
+
+The [asset manifest](../src/kpress/format/assets.py) loads the reader styles in this
+order:
+
+1. `style-tokens.css` defines palette, type, measure, shape, and motion on the document
+   scopes. Semantic roles derive from those values on each scope.
+2. `syntax.css` and `document.css` style highlighted code tokens and Markdown prose.
+3. `components.css` styles shared components, including the contents rail and drawer,
+   settings, and document actions.
+   Components read the semantic roles.
+4. `print.css` and `print-fonts.css` apply print rules and declare print faces.
+   Opt-in modules append styles for the markup they own through the same manifest.
+
+The host stylesheet follows the manifest links.
+This order keeps the same document styles available to standalone and embedded readers
+and lets hosts use their existing cascade.
+The documentation site applies one small
+[publication layer](design-publication-system.md) for its layout and navigation.
+
+### Tokens and Icons
+
+The CSS and icon sprite hold the design values and glyphs:
 
 - **Tokens:** `format/static/css/style-tokens.css`. The `--kpress-*` token tree:
   typography (families/sizes/weights/caps), color and a shared `--kpress-doc-surface-bg`
@@ -721,6 +749,26 @@ It consumes KPress’s document-level CSS, icons, and `--kpress-*` / `data-kpres
 contracts instead of copying their implementation.
 The standalone page, static publisher, and host embed therefore share one document
 layer.
+
+### Theme Overrides
+
+A theme pairs a light palette and a dark palette with a shared set of type and spacing
+choices. Set start values on the KPress scopes described in
+[Host Integration](kpress-operations-and-host-integration.md).
+Most hosts can keep the shipped defaults and change only the roles below that apply to
+their design.
+
+| Group | Set together | Derived or shared roles |
+| --- | --- | --- |
+| Reading surfaces | `--kpress-doc-bg`, `--kpress-doc-text`, `--kpress-doc-muted`, `--kpress-doc-border` | Canvas, text, and borders across the page, menus, and forms |
+| Quiet insets | `--kpress-doc-code-bg` with the reading surfaces | Code, table headings, and metadata share `--kpress-doc-surface-bg` |
+| Interaction | `--kpress-doc-accent` for controls, `--kpress-doc-link` for prose links | The accent drives the active TOC edge, control focus rings, and hover and selected canvas tints |
+| Type and measure | `--kpress-host-font-size-base`, optional `--kpress-host-font-prose` and `--kpress-host-font-sans` | The type ramp and default reading measure derive from the base. Navigation and widgets use the sans face. |
+
+Check text and links on the canvas and insets, and check the accent against the canvas
+and selected fill, in each theme.
+Keep success and danger colors for their named states.
+Use system colors for interactive states in forced-colors mode.
 
 ## Icon System
 
@@ -992,11 +1040,13 @@ enforce “always use CSS vars”).
 - **Motion:** `--kpress-ease` plus `--kpress-transition-fast | -med | -slow | -fade`.
   `-fast` is the default for hovers and size/shape changes; `-fade` is for overlay
   opacity/visibility. The `prefers-reduced-motion` block suppresses them.
-- **Surface fill:** `--kpress-doc-surface-bg` is the single subtle fill shared by code
-  blocks, table headers, and (where applicable) metadata/shaded surfaces.
-  `--kpress-doc-surface-hover` and `--kpress-doc-surface-selected` extend the family for
-  interaction highlights (TOC hover/active, hovered controls), deepening with
-  interaction strength.
+- **Surface fill:** `--kpress-doc-surface-bg` is the shared fill for quiet insets such
+  as code blocks, table headers, and metadata.
+  Use `--kpress-doc-surface-hover` for transient interaction and
+  `--kpress-doc-surface-selected` for the current section, selected value, or open
+  control. Both interaction fills tint the page canvas with `--kpress-doc-accent`, so a
+  state looks the same in the TOC, settings, and host navigation.
+  The palette still supplies the canvas, foreground, and code fill.
   All three are public document variables, so a host can override them directly on the
   KPress document scope.
   The neutral preset takes its light and dark code fills from Metabrowser.
@@ -1041,14 +1091,12 @@ than re-styling:
   Glyphs come from the shared [Icon System](#icon-system).
 - **Icon-button hover contract:** every icon-only control that performs an operation
   (settings gear, chooser segments, TOC drawer toggle, TOC expand-all, code copy, video
-  close) hovers identically: the light hover fill (`--color-hover-bg`) plus slight text
-  darkening (`--kpress-doc-text`), on the fast motion token — and **never a border
-  introduced or recolored on hover**. Resting borders that exist for layout or
-  legibility (the code-copy outline, the drawer toggle’s transparent border) stay
-  untouched; selected/checked state uses `--color-bg-selected` + the link color, and
-  state feedback (code-copy copied/error) may recolor its border — those are states, not
-  hover. Enforced by `tests/test_icon_button_hover.py`, which pins the control list; a
-  new icon control joins that list when added.
+  close) uses the shared hover fill (`--kpress-doc-surface-hover`) and text color
+  (`--kpress-doc-text`), with the fast motion token.
+  The resting border stays in place on hover.
+  A checked choice uses the selected fill and accent.
+  Code-copy success and error can recolor their own border.
+  `tests/test_icon_button_hover.py` checks hover on each icon control.
 
 These primitives and tokens live in the KPress static layer deliberately: an embedding
 host app consumes the same design (sharing the Lucide icon set) rather than
@@ -2485,26 +2533,33 @@ A host that wants the historical count-only behavior sets `toc_min_words: 0` and
 
 ### Collapsible TOC
 
-A nested TOC opens fully expanded.
-Its **Collapse TOC** button reduces the outline to its shallowest emitted heading level.
-**Expand TOC** restores every entry.
-A flat outline has no disclosure button.
-The server renders the button beside Contents and includes every link in the HTML. The
-button remains disabled until the behavior binds, so the header and rows retain their
-initial size and all links work without JavaScript.
+Nested TOCs default to **adaptive** mode.
+The TOC shows its top-level sections and the subsections of the section currently being
+read. **Expand TOC** shows every entry and keeps them open as the reader scrolls.
+**Collapse TOC** returns to the current section.
+A flat outline needs no disclosure button.
+The server renders the button beside Contents with space for both icon states; it
+remains disabled until the behavior binds.
+Every link works without JavaScript.
 
-Set `format.toc_collapse_depth` to a positive integer to start a document with its
-deeper entries collapsed when JavaScript binds.
-Static YAML, `RenderOptions`, and `KPressRenderRequest` accept the same setting.
-The value uses normalized TOC depth.
-In a document with one H1 title, depth 1 usually shows the H2 sections and depth 2
-includes their H3 subsections.
+`format.toc_mode`, `RenderOptions.toc_mode`, and `KPressRenderRequest.toc_mode` accept
+three initial outline modes:
+
+| Mode | Initial outline | After expanding and collapsing |
+| --- | --- | --- |
+| `adaptive` | Current section and its subsections, plus the other top-level sections | Follow the current section |
+| `collapsed` | Top-level sections only | Return to top-level sections only |
+| `expanded` | Every entry | Follow the current section |
+
+With no explicit mode, `toc_expand_on_scroll` selects the baseline: its default `true`
+enables adaptive mode, and `false` selects collapsed mode.
+
+`toc_collapse_depth` sets the deepest level that always stays visible.
+The default is the shallowest emitted level.
+Positive integers use normalized TOC depth.
+In a document with one H1 title, depth 1 usually shows the H2 sections; depth 2 keeps
+their H3 subsections visible, too.
 An explicit depth that includes every entry needs no disclosure button.
-
-For a pre-collapsed TOC, `format.toc_expand_on_scroll` defaults to `true`. The group
-containing the active heading stays open when the reader collapses the outline.
-Set it to `false` to keep all deeper rows closed until the reader selects **Expand
-TOC**.
 
 The server renders both chevron glyphs in `kpress-toc-expand-all`. CSS selects the
 visible glyph from `aria-expanded`. The nav carries `data-kpress-toc-collapse-depth` and

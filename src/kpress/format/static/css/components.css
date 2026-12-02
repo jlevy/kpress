@@ -250,10 +250,9 @@
   margin-top: 1.5rem;
 }
 
-/* Settings menu: a gear button that opens a popover of segmented icon
-   choosers (theme today; more can be added). Ported from the original host
-   app's settings control, re-tokenized onto KPress document tokens so it
-   themes with the document. The wrapper's `aria-expanded` drives menu visibility. */
+/* Settings uses the page canvas for the menu and the shared interaction
+   roles for its trigger and choices. `aria-expanded` marks the persistent
+   state of the trigger and controls menu visibility. */
 .kpress-settings {
   inset-block-start: var(--kpress-settings-inset-block);
   inset-inline-end: var(--kpress-settings-inset-inline);
@@ -278,14 +277,18 @@
   width: 28px;
 }
 
-.kpress-settings-btn:hover,
+.kpress-settings-btn:is(:hover, :focus-visible) {
+  background: var(--kpress-doc-surface-hover);
+  color: var(--kpress-doc-text);
+}
+
 .kpress-settings[aria-expanded="true"] .kpress-settings-btn {
-  background: var(--color-hover-bg);
+  background: var(--kpress-doc-surface-selected);
   color: var(--kpress-doc-text);
 }
 
 .kpress-settings-btn:focus-visible {
-  outline: 3px solid var(--color-primary-light);
+  outline: 2px solid var(--kpress-doc-accent);
   outline-offset: 2px;
 }
 
@@ -363,8 +366,8 @@
     background var(--kpress-transition-fast);
 }
 
-.kpress-doc-actions-btn:hover {
-  background: var(--color-hover-bg);
+.kpress-doc-actions-btn:is(:hover, :focus-visible) {
+  background: var(--kpress-doc-surface-hover);
   color: var(--kpress-doc-text);
 }
 
@@ -387,13 +390,13 @@
   text-decoration: none;
 }
 
-.kpress a.kpress-doc-actions-btn:hover {
+.kpress a.kpress-doc-actions-btn:is(:hover, :focus-visible) {
   color: var(--kpress-doc-text);
   text-decoration: none;
 }
 
 .kpress-doc-actions-btn:focus-visible {
-  outline: 3px solid var(--color-primary-light);
+  outline: 2px solid var(--kpress-doc-accent);
   outline-offset: 2px;
 }
 
@@ -459,16 +462,19 @@
     background var(--kpress-transition-fast);
 }
 
-.kpress-menu-seg:hover,
-.kpress-menu-seg:focus-visible {
-  background: var(--color-hover-bg);
+.kpress-menu-seg:is(:hover, :focus-visible) {
+  background: var(--kpress-doc-surface-hover);
   color: var(--kpress-doc-text);
-  outline: none;
+}
+
+.kpress-menu-seg:focus-visible {
+  outline: 2px solid var(--kpress-doc-accent);
+  outline-offset: -2px;
 }
 
 .kpress-menu-seg[aria-checked="true"] {
-  background: var(--color-bg-selected);
-  color: var(--kpress-doc-link);
+  background: var(--kpress-doc-surface-selected);
+  color: var(--kpress-doc-accent);
 }
 
 .kpress-menu-seg svg {
@@ -510,21 +516,21 @@
     border-color var(--kpress-transition-fast);
 }
 
-/* Hover and active both shift the text to the secondary tone; the colored
-   inline-start indicator (plus the selected background) marks the active
+/* Hover and active both shift to the document text color; the colored
+   inline-start indicator and the selected background mark the active
    section. The 2px transparent border above keeps text from shifting when
    active. */
 .kpress-toc a:hover {
-  background-color: var(--color-hover-bg);
-  color: var(--color-secondary);
+  background-color: var(--kpress-doc-surface-hover);
+  color: var(--kpress-doc-text);
   text-decoration: none;
 }
 
 .kpress-toc a[data-active="true"],
 .kpress-toc a.active {
-  background-color: var(--color-bg-selected);
-  border-inline-start-color: var(--kpress-doc-link);
-  color: var(--color-secondary);
+  background-color: var(--kpress-doc-surface-selected);
+  border-inline-start-color: var(--kpress-doc-accent);
+  color: var(--kpress-doc-text);
   text-decoration: none;
 }
 
@@ -602,7 +608,7 @@
 }
 
 .kpress-toc-toggle:hover {
-  background-color: var(--color-hover-bg);
+  background-color: var(--kpress-doc-surface-hover);
   color: var(--kpress-doc-text);
 }
 
@@ -622,6 +628,13 @@
   line-height: var(--kpress-caps-heading-line-height);
   padding-inline-start: 0.75rem;
   text-transform: var(--kpress-caps-transform);
+}
+
+@media (scripting: none) {
+  .kpress-toc-toggle,
+  .kpress-toc-expand-all:disabled {
+    display: none;
+  }
 }
 
 /* Nested TOC chrome is server-rendered; toc.js binds the button. The
@@ -669,7 +682,7 @@
 }
 
 .kpress-toc-expand-all:hover {
-  background-color: var(--color-hover-bg);
+  background-color: var(--kpress-doc-surface-hover);
   color: var(--kpress-doc-text);
   opacity: 1;
 }
@@ -787,7 +800,7 @@
 .kpress-footnote-ref a:hover,
 .kpress a.kpress-footnote-backref:hover,
 .kpress-tooltip .kpress-footnote-nav-link:hover {
-  background-color: var(--color-hover-bg);
+  background-color: var(--kpress-doc-surface-hover);
   border-color: var(--kpress-doc-link);
   color: var(--kpress-doc-link);
   text-decoration: none;
@@ -861,13 +874,15 @@
 }
 
 .kpress-tooltip-close:hover,
-.kpress-tooltip-close:focus-visible {
-  background: var(--color-hover-bg);
+.kpress-tooltip-close:focus-visible,
+.kpress-footnote-nav-link:focus-visible {
+  background: var(--kpress-doc-surface-hover);
   color: var(--kpress-doc-link);
 }
 
-.kpress-tooltip-close:focus-visible {
-  outline: 1px solid var(--kpress-doc-link);
+.kpress-tooltip-close:focus-visible,
+.kpress-footnote-nav-link:focus-visible {
+  outline: 1px solid var(--kpress-doc-accent);
   outline-offset: 1px;
 }
 
@@ -919,11 +934,46 @@
 }
 
 .kpress-tooltip-footnote {
+  align-items: start;
+  column-gap: 0.5rem;
+  display: grid;
   font-family: var(--kpress-font-footnote);
+  grid-template-columns: minmax(0, 1fr) max-content;
   line-height: 1.5;
   max-width: min(25rem, calc(100vw - 2rem));
   min-width: 12rem;
   text-align: left;
+}
+
+.kpress-tooltip-footnote > .kpress-tooltip-content {
+  grid-area: 1 / 1;
+  padding-inline-end: 0;
+}
+
+.kpress-footnote-nav {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.25rem;
+  grid-area: 1 / 2;
+}
+
+.kpress-footnote-nav :is(.kpress-tooltip-close, .kpress-footnote-nav-link) {
+  align-items: center;
+  block-size: 1.5rem;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  font-family: var(--kpress-font-sans);
+  font-size: 1rem;
+  font-weight: var(--kpress-font-weight-sans-medium);
+  inline-size: 1.5rem;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+}
+
+.kpress-footnote-nav .kpress-tooltip-close {
+  position: static;
 }
 
 .kpress-tooltip-bottom::after {
@@ -1011,11 +1061,6 @@
 
 .kpress-tooltip-mobile-bottom::after {
   display: none;
-}
-
-.kpress-footnote-nav {
-  float: right;
-  margin-inline-start: 0.5rem;
 }
 
 /* Tables: only tables marked wide (data-kpress-table-scale="wide", stamped by
@@ -1274,12 +1319,12 @@
 }
 
 .kpress-code-copy:hover {
-  background: var(--color-hover-bg);
+  background: var(--kpress-doc-surface-hover);
   color: var(--kpress-doc-text);
 }
 
 .kpress-code-copy:focus-visible {
-  outline: 3px solid var(--kpress-doc-link);
+  outline: 3px solid var(--kpress-doc-accent);
   outline-offset: 2px;
 }
 
@@ -1542,12 +1587,12 @@
 }
 
 .kpress-diagram-button:hover {
-  background: var(--color-hover-bg);
+  background: var(--kpress-doc-surface-hover);
   color: var(--kpress-doc-text);
 }
 
 .kpress-diagram-button:focus-visible {
-  outline: 3px solid var(--kpress-doc-link);
+  outline: 3px solid var(--kpress-doc-accent);
   outline-offset: 2px;
 }
 
@@ -1607,7 +1652,7 @@
 }
 
 .kpress-diagram-viewport:focus-visible {
-  outline: 2px solid var(--kpress-doc-link);
+  outline: 2px solid var(--kpress-doc-accent);
   outline-offset: -2px;
 }
 
@@ -1695,7 +1740,7 @@
 }
 
 .kpress .citation:hover {
-  background-color: var(--color-hover-bg);
+  background-color: var(--kpress-doc-surface-hover);
   color: var(--color-primary);
 }
 
@@ -1890,6 +1935,27 @@
    specific still. The disclosure chevron is in the same list for the same
    reason: it is a mask filled with `background-color`. */
 @media (forced-colors: active) {
+  /* Keep persistent states visible in the reader's system palette. */
+  .kpress-settings[aria-expanded="true"] .kpress-settings-btn,
+  .kpress-menu-seg[aria-checked="true"],
+  .kpress-toc a:is([data-active="true"], .active) {
+    background-color: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .kpress-toc a:is([data-active="true"], .active) {
+    border-inline-start-color: HighlightText;
+  }
+
+  .kpress-menu-seg:focus-visible {
+    outline-color: ButtonText;
+  }
+
+  .kpress-menu-seg[aria-checked="true"]:focus-visible {
+    outline-color: HighlightText;
+  }
+
   .kpress-prose ul > li::before,
   .kpress .concepts ul > li::before,
   .kpress .claim::before,
@@ -2030,7 +2096,7 @@
 }
 
 .kpress .kpress-video-placeholder:focus-visible {
-  outline: 3px solid var(--kpress-doc-link);
+  outline: 3px solid var(--kpress-doc-accent);
   outline-offset: 3px;
 }
 
@@ -2095,14 +2161,15 @@
 }
 
 .kpress-tab-button:focus-visible {
-  outline: 3px solid var(--kpress-doc-link);
+  outline: 3px solid var(--kpress-doc-accent);
   outline-offset: 2px;
 }
 
 .kpress .tab-button-active,
 .kpress-tab-button[aria-selected="true"] {
-  border-color: var(--color-primary-light);
-  color: var(--color-primary);
+  background: var(--kpress-doc-surface-selected);
+  border-color: var(--kpress-doc-accent);
+  color: var(--kpress-doc-text);
 }
 
 .kpress .tab-button-inactive,
@@ -2113,8 +2180,8 @@
 
 .kpress .tab-button-inactive:hover,
 .kpress-tab-button[aria-selected="false"]:hover {
-  border-color: var(--color-hover);
-  color: var(--color-primary);
+  background: var(--kpress-doc-surface-hover);
+  color: var(--kpress-doc-text);
 }
 
 .hidden {
@@ -2191,7 +2258,7 @@
 
 .kpress-video-header [data-kpress-video-close]:hover,
 .kpress-video-header [data-kpress-video-close]:focus-visible {
-  background: var(--color-hover-bg);
+  background: var(--kpress-doc-surface-hover);
   color: var(--kpress-doc-text);
 }
 
@@ -2436,47 +2503,41 @@
     display: block;
   }
 
-  .kpress-toc {
-    -webkit-overflow-scrolling: touch;
-    background: var(--kpress-doc-code-bg);
-    color: var(--color-secondary);
-    left: 1rem;
-    /* dvh, not vh: on phones 100vh includes the area behind the collapsing
-       browser chrome, which pushed the drawer's bottom below the visible
-       viewport and trapped the last entries. The extra block-end padding
-       gives the list scroll room past its final entry so it is always
-       comfortably reachable. */
-    max-height: calc(100dvh - 6rem);
-    opacity: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-block-end: 2.5rem;
-    pointer-events: none;
-    position: fixed;
-    top: 4rem;
-    touch-action: pan-y;
-    transform: translateY(-0.5rem);
-    transition:
-      opacity var(--kpress-transition-fade),
-      transform var(--kpress-transition-fade),
-      visibility var(--kpress-transition-fade);
-    visibility: hidden;
-    width: calc(100cqw - 2rem);
-    z-index: 200;
+  /* Without scripting the full outline remains in the document flow. */
+  @media not (scripting: none) {
+    .kpress-toc {
+      -webkit-overflow-scrolling: touch;
+      background: var(--kpress-doc-code-bg);
+      color: var(--color-secondary);
+      left: 1rem;
+      /* dvh, not vh: on phones 100vh includes the area behind the collapsing
+         browser chrome, which pushed the drawer's bottom below the visible
+         viewport and trapped the last entries. The extra block-end padding
+         gives the list scroll room past its final entry so it is always
+         comfortably reachable. */
+      max-height: calc(100dvh - 6rem);
+      opacity: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-block-end: 2.5rem;
+      pointer-events: none;
+      position: fixed;
+      top: 4rem;
+      touch-action: pan-y;
+      transform: translateY(-0.5rem);
+      transition:
+        opacity var(--kpress-transition-fade),
+        transform var(--kpress-transition-fade),
+        visibility var(--kpress-transition-fade);
+      visibility: hidden;
+      width: calc(100cqw - 2rem);
+      z-index: 200;
+    }
   }
 
   .kpress-toc a {
     color: var(--color-secondary);
-  }
-
-  .kpress-toc a:hover {
-    color: var(--kpress-doc-text);
-  }
-
-  .kpress-toc a[data-active="true"],
-  .kpress-toc a.active {
-    color: var(--kpress-doc-text);
   }
 
   .kpress-toc-title {

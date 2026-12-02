@@ -19,6 +19,7 @@ DocumentProfile = PrintProfile
 # Dialect and Trust Modes" in docs/kpress-design.md for the threat model and the
 # entry-point → mode mapping.
 TrustMode = Literal["trusted", "sanitized"]
+TocOutlineMode = Literal["adaptive", "collapsed", "expanded"]
 TocMode = Literal["off", "auto", "on"]
 # Whether the wide band's TOC sidebar track is a consequence of the TOC or a
 # fixed part of the layout. See RenderOptions.toc_rail.
@@ -279,13 +280,13 @@ class RenderOptions:
     toc_rail: TocRail = "auto"
     # Collapsible TOC: deepest normalized TOC depth (TocEntry.level, 1-based;
     # in the common one-H1-title document depth 1 is H2) that stays visible
-    # when collapsed. None (default) starts a nested TOC fully expanded and
-    # lets the reader collapse it to its root. YAML and dynamic requests
-    # validate explicit depths as integers >= 1. See docs/kpress-design.md "TOC".
+    # when collapsed. None uses the shallowest emitted level. YAML and dynamic
+    # requests validate explicit depths as integers >= 1.
     toc_collapse_depth: int | None = None
-    # Meaningful only when toc_collapse_depth is set: keep the active
-    # top-level TOC group expanded as the reader scrolls (scroll-follow).
+    # Without an explicit toc_mode, True selects adaptive and False selects
+    # collapsed. Expanded starts fully open and returns to adaptive on collapse.
     toc_expand_on_scroll: bool = True
+    toc_mode: TocOutlineMode | None = field(default=None, kw_only=True)
     # The document profile renders an <h1> doc header from the title. Hosts
     # that already show the title in their own chrome (e.g. an embedding app's
     # file header) pass False to suppress it, rather than hiding it with host CSS.

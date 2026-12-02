@@ -440,12 +440,13 @@ def test_format_html_extra_tags_mistyped_value_raises(tmp_path: Path) -> None:
             load_config(config)
 
 
-def test_format_toc_collapse_settings_parse_and_default_off(tmp_path: Path) -> None:
+def test_format_toc_collapse_settings_parse_and_default_to_adaptive(tmp_path: Path) -> None:
     from kpress.publish.config import load_config
 
     default = load_config(tmp_path / "missing.yml")
     assert default.format.toc_collapse_depth is None
     assert default.format.toc_expand_on_scroll is True
+    assert default.format.toc_mode is None
 
     config = tmp_path / "kpress.yml"
     config.write_text(
@@ -455,6 +456,28 @@ def test_format_toc_collapse_settings_parse_and_default_off(tmp_path: Path) -> N
     loaded = load_config(config)
     assert loaded.format.toc_collapse_depth == 2
     assert loaded.format.toc_expand_on_scroll is False
+
+
+def test_yaml_toc_mode_reaches_static_output(tmp_path: Path) -> None:
+    from kpress.errors import KPressPublishError
+    from kpress.publish import build_site
+    from kpress.publish.config import load_config
+
+    (tmp_path / "index.md").write_text("# Doc\n\n## One\n\n### Child\n", encoding="utf-8")
+    config = tmp_path / "kpress.yml"
+    for mode in ("adaptive", "collapsed", "expanded", "typo"):
+        config.write_text(
+            f"sources:\n  - path: .\nformat:\n  toc: 'on'\n  toc_mode: {mode}\n",
+            encoding="utf-8",
+        )
+        if mode == "typo":
+            with pytest.raises(KPressPublishError, match="format.toc_mode"):
+                load_config(config)
+        else:
+            report = build_site(config)
+            html = (report.output_dir / "index.html").read_text(encoding="utf-8")
+            assert ('aria-label="Collapse TOC"' in html) == (mode == "expanded")
+            assert ('data-kpress-toc-expand-on-scroll="false"' in html) == (mode == "collapsed")
 
 
 def test_format_toc_collapse_depth_invalid_raises(tmp_path: Path) -> None:

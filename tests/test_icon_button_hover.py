@@ -1,7 +1,7 @@
 """The icon-button hover contract (kpress-design.md "Icon-Button Hover Contract").
 
 Every icon-only control that performs an operation shares one hover treatment:
-the light hover fill (--color-hover-bg) plus slight text darkening
+the shared hover fill (--kpress-doc-surface-hover) and reading text color
 (--kpress-doc-text), and never a border introduced or recolored on hover.
 Resting borders (layout or legibility) are fine; state feedback such as the
 code-copy copied/error border recoloring is state, not hover, and stays out of
@@ -36,7 +36,7 @@ def _hover_blocks(css: str, control: str) -> list[tuple[str, str]]:
     blocks: list[tuple[str, str]] = []
     for match in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
         selector = match.group(1).strip()
-        if re.search(re.escape(control) + r":hover", selector):
+        if re.search(re.escape(control) + r":(?:hover|is\([^)]*:hover[^)]*\))", selector):
             blocks.append((selector, match.group(2)))
     return blocks
 
@@ -52,9 +52,9 @@ def test_icon_buttons_share_the_hover_treatment() -> None:
                 f"hover contract is hover fill + darkening only"
             )
         combined = "\n".join(body for _, body in blocks)
-        assert "var(--color-hover-bg)" in combined, (
-            f"{control}: hover rules never apply the shared hover fill --color-hover-bg"
+        assert "var(--kpress-doc-surface-hover)" in combined, (
+            f"{control}: hover rules never apply --kpress-doc-surface-hover"
         )
         assert "color: var(--kpress-doc-text)" in combined, (
-            f"{control}: hover rules never darken to --kpress-doc-text"
+            f"{control}: hover rules never apply --kpress-doc-text"
         )

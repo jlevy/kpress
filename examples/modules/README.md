@@ -15,6 +15,8 @@ Use `python examples/modules/build.py OUTPUT_DIR` for a static copy, with `index
 as its entry point. Serve the output directory over HTTP. The wrapper reads the current
 source files at build time.
 Edit the original Markdown to update the site.
+The site-specific code is in [build.py](build.py), the
+[chrome template](templates/explainer.html), and [explainer.css](explainer.css).
 The reading and format navigation implements the
 [suggested publication design](../../docs/design-publication-system.md).
 

@@ -17,13 +17,31 @@ Use a centered 35 em text column on a flat page (`RenderOptions(content_card=Fal
 Let the column and controls reflow on phones.
 
 Use KPress fonts, theme roles, and print styles as the foundation.
-Derive borders and surface tints from the page color and a single accent.
 Verify text contrast in light, dark, and forced-color modes.
 Give status, callouts, and definition links a textual cue where color alone would carry
 meaning.
 
+## Stylesheet Order
+
+The head loads the [reader styles](kpress-design.md#stylesheet-order) and then
+[`explainer.css`](../examples/modules/explainer.css).
+The reader owns the root canvas, theme, prose, code, print, and shared components.
+The explainer sets a few reader hooks for text size and control inset, then styles its
+title, reading measure, centered rail layout, source views, navigation, and glyphs.
+The file groups these rules in the order they apply.
+
+Navigation uses the same `--kpress-doc-surface-hover` and
+`--kpress-doc-surface-selected` roles as the contents rail, settings, and document
+actions. Set the shared color roles on the KPress scopes to theme a publication.
+The explainer inherits the default palette on every route, including literal source
+views. The TOC edge, control focus rings, and both interaction fills follow the same
+accent. [Theme overrides](kpress-design.md#theme-overrides)
+
 ## Navigation and Formats
 
+Use the KPress sans face for navigation.
+Put sample links in the shared site header so each sample opens directly with its
+reading text. Links within prose inherit the reading face.
 Use the Squares joined strip for document navigation, with a tinted selection and
 `aria-current` for the selected destination.
 Size document links, sample links, and format choices to their labels and padding.
@@ -32,10 +50,12 @@ The joined format control can wrap its labels when space is tight.
 Use equal side tracks at wide widths to center the article under the tabs while the
 KPress contents rail stays to its left.
 Use the native drawer at narrow widths.
-The standard contents control expands or collapses nested headings in either layout.
+Adaptive is the default in either layout and opens nested entries for the current
+section. Expand TOC shows every section until the reader returns to Adaptive.
+A host can explicitly select a collapsed outline with only top-level entries.
 Leave the page and contents rail unframed.
 Hosts can set `--publication-toc-border` or use KPress’s card styling for a framed page.
-Center the format chooser below the document tabs.
+Center the format chooser immediately below the document title in each view.
 Use a joined control with rounded outer ends and one green-tinted selection.
 Give the chooser and the document tabs a visible keyboard focus ring.
 Let the toolbar wrap around whole controls.
@@ -56,9 +76,9 @@ Show the literal Markdown and HTML with syntax highlighting under the document t
 Give source a maximum measure of about 100 monospace characters.
 Wrap longer lines visually so selecting and copying still gives the original text.
 Use a contrast glyph for the theme control.
-Base its inset on the reading measure at wide widths and keep a minimum inset at
-narrower widths. Use KPress’s default palette for embedded snippets and the reading
-canvas for full-file source views, as in Metabrowser.
+Keep the theme and PDF controls by the viewport edge with a small shared inset.
+Use KPress’s default palette for embedded snippets and the reading canvas for full-file
+source views, as in Metabrowser.
 Hosts can select the Warm palette.
 Use the reader’s print action for a local PDF, or link a generated PDF for a publication
 with a checked print edition.

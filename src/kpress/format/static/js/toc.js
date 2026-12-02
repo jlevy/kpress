@@ -164,6 +164,32 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
   const ctx = viewportScrollContext(resolveKpressViewport(toc));
   const links = tocContentLinks(toc);
 
+  const linksById = new Map();
+  for (const link of links) {
+    const id = tocLinkId(link);
+    if (id) {
+      linksById.set(id, link);
+    }
+  }
+  const headingTargets = Array.from(linksById.keys())
+    .map((id) => document.getElementById(id))
+    .filter((heading) => heading !== null);
+
+  const linkAtReadingLine = () => {
+    if (ctx.scrollTop() <= TOC_AT_TOP_EPSILON_PX) {
+      return links[0];
+    }
+    const bounds = viewportBounds(ctx.el);
+    const target = targetAtReadingLine(
+      headingTargets,
+      bounds.top + bounds.height * TOC_READING_LINE_RATIO,
+    );
+    return target && linksById.get(target.id);
+  };
+  // Initialize even on history restoration into a long section whose heading
+  // is already above the observer band. Later handoffs wait for scroll to settle.
+  const initialLink = linkAtReadingLine() ?? links[0];
+
   // Collapsible TOC settings: the server stamps them on the nav only when the
   // document has entries deeper than the threshold; JS-channel config
   // (`collapseDepth`/`expandOnScroll`) overrides the attributes, like the
@@ -178,11 +204,10 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
       : null;
   const serverControl = toc.querySelector("[data-kpress-toc-expand-all]");
   const serverExpanded = serverControl?.getAttribute("aria-expanded") === "true";
-  const initiallyExpanded = typeof config.collapseDepth !== "number" && serverExpanded;
   const expandOnScroll =
     typeof config.expandOnScroll === "boolean"
       ? config.expandOnScroll
-      : !initiallyExpanded && toc.getAttribute("data-kpress-toc-expand-on-scroll") !== "false";
+      : toc.getAttribute("data-kpress-toc-expand-on-scroll") !== "false";
 
   // Config-tunable aspects (JS-channel config may carry callbacks): a custom
   // toggle icon and the toggle-visibility policy.
@@ -375,9 +400,9 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
       }
     }
     if (rows.some((row) => row.deep && row.group !== null)) {
-      let allExpanded = initiallyExpanded;
+      let allExpanded = serverExpanded && typeof config.collapseDepth !== "number";
       /** @type {Element | null} */
-      let activeGroup = null;
+      let activeGroup = (initialLink && groupOfLink.get(initialLink)) ?? null;
       const applyCollapseState = () => {
         for (const row of rows) {
           const visible =
@@ -440,11 +465,6 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
       };
       setButtonState(allExpanded);
       expandAllButton.removeAttribute("disabled");
-      on(expandAllButton, "click", () => {
-        allExpanded = !allExpanded;
-        setButtonState(allExpanded);
-        applyCollapseState();
-      });
       // Group handoff waits for the active entry to settle: rapid scrolling
       // (and the smooth glide after a TOC click) sweeps the scroll-spy across
       // every intermediate section, and expanding/collapsing groups mid-sweep
@@ -462,6 +482,15 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
           settleTimer = null;
         }
       };
+      on(expandAllButton, "click", () => {
+        allExpanded = !allExpanded;
+        if (!allExpanded && settleTimer !== null) {
+          cancelSettle();
+          activeGroup = pendingGroup;
+        }
+        setButtonState(allExpanded);
+        applyCollapseState();
+      });
       followActiveGroup = (link) => {
         if (!expandOnScroll) {
           return;
@@ -526,16 +555,7 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     });
   }
 
-  const linksById = new Map();
-  for (const link of links) {
-    const id = tocLinkId(link);
-    if (id) {
-      linksById.set(id, link);
-    }
-  }
-  const headingTargets = Array.from(linksById.keys())
-    .map((id) => document.getElementById(id))
-    .filter((heading) => heading !== null);
+  setActiveLink(initialLink);
 
   const Observer = globalThis.IntersectionObserver;
   if (typeof Observer === "function") {
@@ -578,7 +598,6 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     };
     ctx.onScroll(highlightFirstAtTop);
     cleanups.push(() => ctx.offScroll(highlightFirstAtTop));
-    highlightFirstAtTop();
   } else {
     // Some webviews and DOM-compatible embedding runtimes omit
     // IntersectionObserver. Keep the same reading-line semantics with a
@@ -588,17 +607,9 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     let scheduledFrame = null;
     const updateFallbackScrollSpy = () => {
       scheduledFrame = null;
-      if (ctx.scrollTop() <= TOC_AT_TOP_EPSILON_PX) {
-        setActiveLink(links[0]);
-      } else {
-        const bounds = viewportBounds(ctx.el);
-        const target = targetAtReadingLine(
-          headingTargets,
-          bounds.top + bounds.height * TOC_READING_LINE_RATIO,
-        );
-        if (target) {
-          setActiveLink(linksById.get(target.id));
-        }
+      const link = linkAtReadingLine();
+      if (link) {
+        setActiveLink(link);
       }
     };
     const scheduleFallbackScrollSpy = () => {
@@ -617,7 +628,6 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
         scheduledFrame = null;
       }
     });
-    updateFallbackScrollSpy();
   }
 
   ctx.onScroll(updateToggleVisibility);

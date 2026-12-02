@@ -1,16 +1,16 @@
 files:
-  _kpress/assets/css/components.e0ed56c56d32906d.css:
-    bytes: 90237
-    sha256_16: e0ed56c56d32906d
-  _kpress/assets/css/components.e0ed56c56d32906d.css.gz:
-    bytes: 24519
-    sha256_16: 03086f1efac3fbc9
-  _kpress/assets/css/document.bc14c4d38a7a4d65.css:
-    bytes: 16119
-    sha256_16: bc14c4d38a7a4d65
-  _kpress/assets/css/document.bc14c4d38a7a4d65.css.gz:
-    bytes: 4785
-    sha256_16: 79a68ae592624eec
+  _kpress/assets/css/components.179bb22d561bed4f.css:
+    bytes: 92054
+    sha256_16: 179bb22d561bed4f
+  _kpress/assets/css/components.179bb22d561bed4f.css.gz:
+    bytes: 24789
+    sha256_16: 8a82922347e593f5
+  _kpress/assets/css/document.2e21f183c50d3e96.css:
+    bytes: 16121
+    sha256_16: 2e21f183c50d3e96
+  _kpress/assets/css/document.2e21f183c50d3e96.css.gz:
+    bytes: 4789
+    sha256_16: '2435689351055424'
   _kpress/assets/css/mono-planetaire-400-italic.34bd1d5b7aa5a794.css:
     bytes: 735
     sha256_16: 34bd1d5b7aa5a794
@@ -47,12 +47,12 @@ files:
   _kpress/assets/css/print.8a8f7b928ad6be2f.css.gz:
     bytes: 3663
     sha256_16: 63e4f0af1a9f82df
-  _kpress/assets/css/style-tokens.c4e8b3b86ddc38df.css:
-    bytes: 40578
-    sha256_16: c4e8b3b86ddc38df
-  _kpress/assets/css/style-tokens.c4e8b3b86ddc38df.css.gz:
-    bytes: 12689
-    sha256_16: 4decc41ab5f359dd
+  _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css:
+    bytes: 40530
+    sha256_16: f48bec4d7274f9cf
+  _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css.gz:
+    bytes: 12832
+    sha256_16: 5be1cc38549034da
   _kpress/assets/css/syntax.807cf5be35b5a8dd.css:
     bytes: 7789
     sha256_16: 807cf5be35b5a8dd
@@ -168,29 +168,29 @@ files:
     json:
       files:
       - applied_pipeline: []
-        content_hash: e0ed56c56d32906d
+        content_hash: 179bb22d561bed4f
         kind: css
-        path: _kpress/assets/css/components.e0ed56c56d32906d.css
-        size: 90237
+        path: _kpress/assets/css/components.179bb22d561bed4f.css
+        size: 92054
       - applied_pipeline: []
         compression: gzip
-        content_hash: 03086f1efac3fbc9
+        content_hash: 8a82922347e593f5
         kind: gz
-        path: _kpress/assets/css/components.e0ed56c56d32906d.css.gz
-        size: 24519
-        source_path: _kpress/assets/css/components.e0ed56c56d32906d.css
+        path: _kpress/assets/css/components.179bb22d561bed4f.css.gz
+        size: 24789
+        source_path: _kpress/assets/css/components.179bb22d561bed4f.css
       - applied_pipeline: []
-        content_hash: bc14c4d38a7a4d65
+        content_hash: 2e21f183c50d3e96
         kind: css
-        path: _kpress/assets/css/document.bc14c4d38a7a4d65.css
-        size: 16119
+        path: _kpress/assets/css/document.2e21f183c50d3e96.css
+        size: 16121
       - applied_pipeline: []
         compression: gzip
-        content_hash: 79a68ae592624eec
+        content_hash: '2435689351055424'
         kind: gz
-        path: _kpress/assets/css/document.bc14c4d38a7a4d65.css.gz
-        size: 4785
-        source_path: _kpress/assets/css/document.bc14c4d38a7a4d65.css
+        path: _kpress/assets/css/document.2e21f183c50d3e96.css.gz
+        size: 4789
+        source_path: _kpress/assets/css/document.2e21f183c50d3e96.css
       - applied_pipeline: []
         content_hash: 34bd1d5b7aa5a794
         kind: css
@@ -264,17 +264,17 @@ files:
         size: 3663
         source_path: _kpress/assets/css/print.8a8f7b928ad6be2f.css
       - applied_pipeline: []
-        content_hash: c4e8b3b86ddc38df
+        content_hash: f48bec4d7274f9cf
         kind: css
-        path: _kpress/assets/css/style-tokens.c4e8b3b86ddc38df.css
-        size: 40578
+        path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css
+        size: 40530
       - applied_pipeline: []
         compression: gzip
-        content_hash: 4decc41ab5f359dd
+        content_hash: 5be1cc38549034da
         kind: gz
-        path: _kpress/assets/css/style-tokens.c4e8b3b86ddc38df.css.gz
-        size: 12689
-        source_path: _kpress/assets/css/style-tokens.c4e8b3b86ddc38df.css
+        path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css.gz
+        size: 12832
+        source_path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css
       - applied_pipeline: []
         content_hash: 807cf5be35b5a8dd
         kind: css
@@ -475,16 +475,16 @@ files:
         size: 1722
         source_path: _kpress/assets/js/theme.eef4b6281e1a2cdd.js
       - applied_pipeline: []
-        content_hash: 6b324b28242215ff
+        content_hash: 479198e045a49d2d
         kind: html
         path: about.html
-        size: 11563
+        size: 11798
       - applied_pipeline: []
         compression: gzip
-        content_hash: 4111e806e84f4bbd
+        content_hash: 03132bc1262482ee
         kind: gz
         path: about.html.gz
-        size: 3714
+        size: 3800
         source_path: about.html
       - applied_pipeline: []
         content_hash: 5945811896b61c26
@@ -492,16 +492,16 @@ files:
         path: assets/logo.svg
         size: 133
       - applied_pipeline: []
-        content_hash: 086ac58ffe522e39
+        content_hash: 283c80c8337e856a
         kind: html
         path: index.html
-        size: 11821
+        size: 12056
       - applied_pipeline: []
         compression: gzip
-        content_hash: 8fb6e04c2a203765
+        content_hash: bcedd3d62cc0d3b4
         kind: gz
         path: index.html.gz
-        size: 3810
+        size: 3894
         source_path: index.html
       - applied_pipeline: []
         content_hash: 16ceb5ee3e0dc13a
@@ -509,16 +509,16 @@ files:
         path: robots.txt
         size: 23
       assets:
-      - content_hash: e0ed56c56d32906d
+      - content_hash: 179bb22d561bed4f
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/components.e0ed56c56d32906d.css
+        output_path: _kpress/assets/css/components.179bb22d561bed4f.css
         path: css/components.css
         source: package
-      - content_hash: bc14c4d38a7a4d65
+      - content_hash: 2e21f183c50d3e96
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/document.bc14c4d38a7a4d65.css
+        output_path: _kpress/assets/css/document.2e21f183c50d3e96.css
         path: css/document.css
         source: package
       - content_hash: 34bd1d5b7aa5a794
@@ -557,10 +557,10 @@ files:
         output_path: _kpress/assets/css/print.8a8f7b928ad6be2f.css
         path: css/print.css
         source: package
-      - content_hash: c4e8b3b86ddc38df
+      - content_hash: f48bec4d7274f9cf
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/style-tokens.c4e8b3b86ddc38df.css
+        output_path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css
         path: css/style-tokens.css
         source: package
       - content_hash: 807cf5be35b5a8dd
@@ -764,14 +764,26 @@ files:
         <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
          is the single scroll context (no nested window scrollbar). Inlined render-blocking in
          <head> by render_page only; the embeddable fragment never carries it, so an embedding
-         host's own global styles stay untouched. See kpress-design.md "Standalone scroll model"
-         / Conscious Departures #14/#15. Lives here, in a real CSS file -- not as a Python string. */
+         host's own global styles stay untouched. The root canvas and native controls follow the
+         theme resolved in the head before first paint. KPress's palette roles come from
+         style-tokens.css. See kpress-design.md "Standalone scroll model". */
       html,
       body {
         margin: 0;
         padding: 0;
         height: 100%;
         overflow: hidden;
+      }
+
+      @media screen {
+        :root {
+          background-color: var(--kpress-doc-bg);
+          color-scheme: light;
+        }
+
+        :root[data-kpress-resolved-theme="dark"] {
+          color-scheme: dark;
+        }
       }
       </style>
         <meta property="og:title" content="About">
@@ -833,10 +845,10 @@ files:
       })();
       </script>
         <script type="importmap">{"imports": {"/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js"}}</script>
-      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.c4e8b3b86ddc38df.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/document.bc14c4d38a7a4d65.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/components.e0ed56c56d32906d.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/components.179bb22d561bed4f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
@@ -934,8 +946,8 @@ files:
       </body>
       </html>
   about.html.gz:
-    bytes: 3714
-    sha256_16: 4111e806e84f4bbd
+    bytes: 3800
+    sha256_16: 03132bc1262482ee
   assets/logo.svg:
     text: |
       <svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" role="img" aria-label="KPress"><text x="0" y="15">KPress</text></svg>
@@ -951,14 +963,26 @@ files:
         <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
          is the single scroll context (no nested window scrollbar). Inlined render-blocking in
          <head> by render_page only; the embeddable fragment never carries it, so an embedding
-         host's own global styles stay untouched. See kpress-design.md "Standalone scroll model"
-         / Conscious Departures #14/#15. Lives here, in a real CSS file -- not as a Python string. */
+         host's own global styles stay untouched. The root canvas and native controls follow the
+         theme resolved in the head before first paint. KPress's palette roles come from
+         style-tokens.css. See kpress-design.md "Standalone scroll model". */
       html,
       body {
         margin: 0;
         padding: 0;
         height: 100%;
         overflow: hidden;
+      }
+
+      @media screen {
+        :root {
+          background-color: var(--kpress-doc-bg);
+          color-scheme: light;
+        }
+
+        :root[data-kpress-resolved-theme="dark"] {
+          color-scheme: dark;
+        }
       }
       </style>
         <meta property="og:title" content="Index">
@@ -1020,10 +1044,10 @@ files:
       })();
       </script>
         <script type="importmap">{"imports": {"/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js"}}</script>
-      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.c4e8b3b86ddc38df.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/document.bc14c4d38a7a4d65.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/components.e0ed56c56d32906d.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/components.179bb22d561bed4f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
@@ -1124,8 +1148,8 @@ files:
       </body>
       </html>
   index.html.gz:
-    bytes: 3810
-    sha256_16: 8fb6e04c2a203765
+    bytes: 3894
+    sha256_16: bcedd3d62cc0d3b4
   robots.txt:
     text: |
       User-agent: *

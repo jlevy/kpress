@@ -21,6 +21,7 @@ from kpress.format.model import (
     OptimizerMode,
     ProseFont,
     TocMode,
+    TocOutlineMode,
     TocRail,
     parse_widgets,
 )
@@ -79,11 +80,11 @@ class FormatConfig:
     # for why either alone is the wrong test).
     toc_min_headings: int = 7
     toc_min_words: int = 800
-    # Collapsible TOC depth (see RenderOptions.toc_collapse_depth): None keeps
-    # the fully expanded TOC; an int >= 1 collapses deeper entries.
+    # None groups sections at the shallowest emitted TOC level.
     toc_collapse_depth: int | None = None
     # Scroll-follow expansion (see RenderOptions.toc_expand_on_scroll).
     toc_expand_on_scroll: bool = True
+    toc_mode: TocOutlineMode | None = field(default=None, kw_only=True)
     # Wide-band TOC rail (see RenderOptions.toc_rail). "reserved" keeps every
     # page's reading column in one place across a site whose pages differ in
     # heading count; "auto" keeps the centred fallback on the pages with no TOC.
@@ -242,6 +243,7 @@ def _string_list(value: object, default: list[str]) -> list[str]:
 # dialects accept and reject exactly the same values. Open strings (theme,
 # palette — hosts may ship their own preset CSS) are deliberately absent.
 _TOC_MODES = ("off", "auto", "on")
+_TOC_OUTLINE_MODES = ("adaptive", "collapsed", "expanded")
 _TOC_RAILS = ("auto", "reserved")
 _MATH_MODES = ("off", "auto")
 _DIAGRAM_MODES = ("off", "auto", "mermaid")
@@ -452,6 +454,7 @@ _KNOWN_FORMAT_KEYS = frozenset(
         "toc_min_words",
         "toc_collapse_depth",
         "toc_expand_on_scroll",
+        "toc_mode",
         "toc_rail",
         "math",
         "diagrams",
@@ -543,6 +546,8 @@ def validate_config(config: KPressConfig) -> KPressConfig:
     for method in config.optimizer.precompress:
         _ = _checked_choice("optimizer.precompress method", method, _PRECOMPRESS_METHODS)
     _ = _checked_choice("format.toc", config.format.toc, _TOC_MODES)
+    if config.format.toc_mode is not None:
+        _ = _checked_choice("format.toc_mode", config.format.toc_mode, _TOC_OUTLINE_MODES)
     _ = _checked_choice("format.toc_rail", config.format.toc_rail, _TOC_RAILS)
     _ = _checked_choice("format.math", config.format.math, _MATH_MODES)
     _ = _checked_choice("format.diagrams", config.format.diagrams, _DIAGRAM_MODES)
@@ -635,6 +640,12 @@ def load_config(path: Path | str = "kpress.yml") -> KPressConfig:
     # publishing risk and inconsistent with KPress's elsewhere-strict
     # reserved-path / collision / unsafe-asset stance.
     toc = _checked_choice("format.toc", fmt.get("toc"), _TOC_MODES) if "toc" in fmt else "auto"
+    raw_toc_mode = fmt.get("toc_mode")
+    toc_mode = (
+        _checked_choice("format.toc_mode", raw_toc_mode, _TOC_OUTLINE_MODES)
+        if raw_toc_mode is not None
+        else None
+    )
     toc_rail = (
         _checked_choice("format.toc_rail", fmt.get("toc_rail"), _TOC_RAILS)
         if "toc_rail" in fmt
@@ -707,6 +718,7 @@ def load_config(path: Path | str = "kpress.yml") -> KPressConfig:
             toc_min_words=_int_value(fmt.get("toc_min_words"), 800),
             toc_collapse_depth=_validated_toc_collapse_depth(fmt.get("toc_collapse_depth")),
             toc_expand_on_scroll=_bool_value(fmt.get("toc_expand_on_scroll"), True),
+            toc_mode=cast(TocOutlineMode | None, toc_mode),
             toc_rail=cast(TocRail, toc_rail),
             math=cast(MathMode, math),
             diagrams=diagrams,

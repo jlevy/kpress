@@ -3,9 +3,6 @@ title: Plain Markdown
 ---
 # Plain Markdown
 
-[Structural devices](index.html) · [Glossary](glossary.html) ·
-[Combined example](combined.html)
-
 A project can publish headings, footnotes, lists, tables, and code with the ordinary
 Markdown renderer.
 A site may enable modules for its other pages and leave this page as a

@@ -329,19 +329,21 @@ mismatch the punctuation token exists to prevent.
 
 ### Collapsible TOC
 
-Nested TOCs open fully expanded.
-Readers can collapse the outline to the top level and expand it again using the chevron
-beside Contents. Flat outlines omit the chevron.
+Nested TOCs show all top-level sections and the subsections of the current section.
+The chevron beside Contents opens the full outline; pressing it again resumes following
+the reader. Flat outlines omit the chevron.
 Without JavaScript, all TOC links remain available.
 
-To start a long outline collapsed, set `format.toc_collapse_depth: 1` in `kpress.yml`,
-pass `RenderOptions(toc_collapse_depth=1)` to the Python renderer, or use
-`KPressRenderRequest(toc_collapse_depth=1)` for dynamic rendering.
-The depth counts levels in the emitted outline.
+Set `format.toc_mode` in `kpress.yml`, `RenderOptions(toc_mode=...)` in a Python render,
+or `KPressRenderRequest(toc_mode=...)` in a dynamic request.
+Use `adaptive` for the standard reading behavior, `collapsed` to keep subsections closed
+until the reader expands them, or `expanded` to start with every entry visible.
+The collapsed setting restores the top-level outline after an expand/collapse cycle.
+With no explicit mode, `toc_expand_on_scroll: false` retains that collapsed behavior.
+
+Use `toc_collapse_depth` to keep more levels visible.
 In a document with a single H1 title, depth 1 usually keeps the H2 sections visible and
 depth 2 includes H3 subsections.
-The active section opens as the reader scrolls unless `format.toc_expand_on_scroll` is
-`false`.
 
 An embedding host can configure `kpress.behaviors.configure("toc", { collapseDepth: 2,
 expandOnScroll: false })` before applying behaviors.
@@ -598,8 +600,9 @@ JSON-ready dict. Fields and semantics:
 | `host` | no | Free-form host identifier for diagnostics; KPress never special-cases this value |
 | `asset_url_prefix` | no | URL prefix the host uses to serve `/kpress-static/...`; defaults to `/kpress-static/` |
 | `show_doc_header` | no | Whether a document-profile fragment renders its title header; defaults to `true` |
-| `toc_collapse_depth` | no | Deepest normalized TOC depth left expanded; defaults to `None` (fully expanded) |
-| `toc_expand_on_scroll` | no | Whether scroll-follow expands the active collapsed branch; defaults to `true` |
+| `toc_collapse_depth` | no | Deepest normalized TOC depth always visible; defaults to the shallowest emitted level |
+| `toc_expand_on_scroll` | no | With no explicit mode, follow the active section (default true) |
+| `toc_mode` | no | Initial outline: `adaptive`, `collapsed`, or `expanded` |
 | `toc_rail` | no | `"reserved"` keeps the wide-band reading column in the sidebar layout’s position and measure on documents that earned no TOC; defaults to `"auto"` (centred fallback) |
 | `widgets` | no | Widget presence + opaque config map (same shape as `format.widgets`); defaults to `{}` for fragments and is echoed in the response payload so host-mounted widgets read the same config the standalone page model carries |
 | `extra_tags` | no | Additional inert HTML/XML tags admitted by the sanitized render path |

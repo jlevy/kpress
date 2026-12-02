@@ -29,6 +29,7 @@ from kpress.format.model import (
     RenderResult,
     TocEntry,
     TocMode,
+    TocOutlineMode,
     TocRail,
     TrustMode,
 )
@@ -60,6 +61,7 @@ __all__ = [
     "ThemeSpec",
     "TocEntry",
     "TocMode",
+    "TocOutlineMode",
     "TocRail",
     "TrustMode",
     "materialize_package_assets",

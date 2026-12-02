@@ -449,6 +449,31 @@ def test_runtime_rejects_invalid_toc_collapse_depth(value: object) -> None:
         runtime.render_view(request)
 
 
+def test_toc_mode_reaches_the_dynamic_renderer_and_its_cache() -> None:
+    from dataclasses import replace
+
+    source = "# Doc\n\n## Parent\n\n### Child\n"
+    request = runtime.KPressRenderRequest(
+        source_text=source,
+        source_path="outline.md",
+        kind="markdown",
+        view="rendered",
+        ext=".md",
+        mtime_hash="same-outline",
+        size=len(source),
+        include_toc="on",
+    )
+    adaptive = runtime.render_view(request)["html"]
+    assert 'aria-label="Expand TOC"' in adaptive
+    assert 'data-kpress-toc-expand-on-scroll="false"' not in adaptive
+    collapsed = runtime.render_view(replace(request, toc_mode="collapsed"))["html"]
+    assert 'data-kpress-toc-expand-on-scroll="false"' in collapsed
+    expanded = runtime.render_view(replace(request, toc_mode="expanded"))["html"]
+    assert 'aria-label="Collapse TOC"' in expanded
+    with pytest.raises(runtime.KPressInvalidRequestError, match="toc_mode"):
+        runtime.render_view(replace(request, toc_mode=cast(Any, "typo")))
+
+
 def test_render_cache_distinguishes_presentation_settings() -> None:
     """Requests differing only in presentation flags must not share a cache entry."""
     runtime.clear_render_cache()

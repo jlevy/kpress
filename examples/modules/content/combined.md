@@ -3,9 +3,6 @@ title: A Cache Key Walkthrough
 ---
 # A Cache Key Walkthrough
 
-[Plain Markdown](plain.html) · [Structural devices](index.html) ·
-[Iconic devices](icons.html) · [Glossary](glossary.html)
-
 This page combines normal Markdown, a worked example, an embedded definition entry, and
 a link to a definition on another page.
 

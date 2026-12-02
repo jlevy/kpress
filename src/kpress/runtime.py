@@ -217,10 +217,15 @@ def render_view(request: KPressRenderRequest) -> dict[str, Any]:
     ):
         raise KPressInvalidRequestError(
             f"Invalid toc_collapse_depth: {collapse_depth!r}; "
-            f"expected an integer >= 1 (or None to disable collapse)"
+            f"expected an integer >= 1 (or None for the shallowest TOC level)"
         )
     # Closed value set, membership-checked at the boundary for the same reason:
     # a typo must fail loudly here rather than silently render the other layout.
+    toc_mode: Any = request.toc_mode
+    if toc_mode not in (None, "adaptive", "collapsed", "expanded"):
+        raise KPressInvalidRequestError(
+            f"Invalid toc_mode: {toc_mode!r}; expected adaptive, collapsed, or expanded"
+        )
     toc_rail: Any = request.toc_rail
     if toc_rail not in ("auto", "reserved"):
         raise KPressInvalidRequestError(
@@ -278,6 +283,7 @@ def render_view(request: KPressRenderRequest) -> dict[str, Any]:
         request.toc_min_words,
         request.toc_collapse_depth,
         request.toc_expand_on_scroll,
+        request.toc_mode,
         request.toc_rail,
         request.diagrams,
     )
@@ -338,6 +344,7 @@ def render_view(request: KPressRenderRequest) -> dict[str, Any]:
         toc_min_words=request.toc_min_words,
         toc_collapse_depth=request.toc_collapse_depth,
         toc_expand_on_scroll=request.toc_expand_on_scroll,
+        toc_mode=request.toc_mode,
         toc_rail=toc_rail,
         diagrams=diagrams,
         widgets=widgets,

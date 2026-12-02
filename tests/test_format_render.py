@@ -8,6 +8,7 @@ from kpress.format import (
     DocumentInput,
     DocumentTree,
     RenderOptions,
+    TocOutlineMode,
     parse_markdown,
     read_package_text,
     render_fragment,
@@ -695,7 +696,19 @@ def test_resolve_widgets_removes_only_explicit_off_values() -> None:
 _COLLAPSIBLE_DOC = "# One\n\n## Two\n\n### Deep A\n\n## Three\n\n### Deep B\n"
 
 
-def test_nested_toc_defaults_to_an_expanded_control() -> None:
+@pytest.mark.parametrize(
+    ("mode", "follow", "expanded", "collapsed"),
+    [
+        (None, True, False, False),
+        (None, False, False, True),
+        ("adaptive", False, False, False),
+        ("collapsed", True, False, True),
+        ("expanded", False, True, False),
+    ],
+)
+def test_nested_toc_outline_modes(
+    mode: TocOutlineMode | None, follow: bool, expanded: bool, collapsed: bool
+) -> None:
     page = render_page(
         DocumentInput(
             title="Doc",
@@ -703,14 +716,16 @@ def test_nested_toc_defaults_to_an_expanded_control() -> None:
             source_path="doc.md",
             body_markdown=_COLLAPSIBLE_DOC,
         ),
-        RenderOptions(include_toc="on"),
+        RenderOptions(include_toc="on", toc_mode=mode, toc_expand_on_scroll=follow),
     )
     assert 'data-kpress-toc-collapse-depth="1"' in page.html
+    label = "Collapse TOC" if expanded else "Expand TOC"
     assert (
-        'disabled aria-expanded="true" aria-label="Collapse TOC" title="Collapse TOC"' in page.html
+        f'disabled aria-expanded="{str(expanded).lower()}" aria-label="{label}" title="{label}"'
+        in page.html
     )
     assert 'class="kpress-toc-collapsed"' not in page.html
-    assert "data-kpress-toc-expand-on-scroll" not in page.html
+    assert ('data-kpress-toc-expand-on-scroll="false"' in page.html) == collapsed
 
 
 @pytest.mark.parametrize(

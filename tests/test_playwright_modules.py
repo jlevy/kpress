@@ -131,7 +131,7 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                 "aria-current", "page"
             )
             prose = wide.locator(".kpress-prose")
-            sync_api.expect(prose.locator("h1:first-child")).to_have_css("font-size", "28.5px")
+            sync_api.expect(wide.locator(".explainer-title h1")).to_have_css("font-size", "28.5px")
             sync_api.expect(prose.locator("p").first).to_have_css("font-size", "18px")
             sync_api.expect(prose.locator("h2").first).to_have_css("font-style", "italic")
             sync_api.expect(
@@ -158,12 +158,13 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                     return Math.abs((tabs.left + tabs.right) - (box.left + box.right)) < 2;
                 }"""
             )
+            sync_api.expect(wide.get_by_role("button", name="Export PDF")).to_be_visible()
             assert wide.get_by_role("button", name="Settings").evaluate(
                 """(button) => {
                     const bounds = button.getBoundingClientRect();
-                    const prose = document.querySelector('.kpress-prose').getBoundingClientRect();
-                    return bounds.left >= (prose.left + prose.right) / 2
-                        && bounds.right <= prose.right;
+                    const pdf = document.querySelector('.kpress-doc-actions-btn');
+                    return Math.abs(document.documentElement.clientWidth - bounds.right - 24) < 2
+                        && pdf.getBoundingClientRect().right < bounds.left;
                 }"""
             )
 
@@ -200,11 +201,11 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
             )
             navigation.get_by_role("link", name="Design", exact=True).click()
             toc = wide.get_by_role("navigation", name="Table of contents")
-            collapse = toc.get_by_role("button", name="Collapse TOC")
-            collapse.click()
             sync_api.expect(toc.locator(".kpress-toc-collapsed").first).to_be_hidden()
             toc.get_by_role("button", name="Expand TOC").click()
             sync_api.expect(toc.locator(".kpress-toc-collapsed")).to_have_count(0)
+            toc.get_by_role("button", name="Collapse TOC").click()
+            sync_api.expect(toc.locator(".kpress-toc-collapsed").first).to_be_hidden()
 
             # Inspect all three sets while the optional navigation face is still held.
             held: list[Any] = []
@@ -215,7 +216,8 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
             labels_fit = """(header) => {
                 const actions = [...document.querySelectorAll('.kpress-settings, .kpress-doc-actions')]
                     .map((action) => action.getBoundingClientRect());
-                return [...header.querySelectorAll('nav a')].every((link) => {
+                return [...header.querySelectorAll('.explainer-header nav a, .explainer-formats a')]
+                    .every((link) => {
                     const bounds = link.getBoundingClientRect();
                     const text = document.createRange();
                     text.selectNodeContents(link);
@@ -236,15 +238,16 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                 # Let the optional face choose its fallback before its response arrives.
                 probe.evaluate("new Promise((resolve) => setTimeout(resolve, 180))")
                 header = probe.locator(".explainer-header")
+                publication = probe.locator(".kpress-page-main")
                 before = header.bounding_box()
                 chooser_before = probe.locator(".explainer-formats").bounding_box()
                 assert before and chooser_before
-                assert header.evaluate(labels_fit)
+                assert publication.evaluate(labels_fit)
                 font_request.continue_()
                 probe.evaluate("document.fonts.ready.then(() => null)")
                 assert header.bounding_box() == before
                 assert probe.locator(".explainer-formats").bounding_box() == chooser_before
-                assert header.evaluate(labels_fit)
+                assert publication.evaluate(labels_fit)
                 probe.close()
 
             page = browser.new_page(viewport={"width": 390, "height": 780})
@@ -311,5 +314,7 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
             sync_api.expect(equations).to_have_count(3)
             for equation in equations.all():
                 sync_api.expect(equation).to_be_visible()
+            static.emulate_media(media="print")
+            sync_api.expect(formats).to_be_hidden()
         finally:
             browser.close()

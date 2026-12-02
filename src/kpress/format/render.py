@@ -138,7 +138,8 @@ def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
         '<a href="#" class="kpress-toc-title toc-link toc-title" data-kpress-toc-top>Contents</a>'
     )
     if collapsible:
-        expanded = options.toc_collapse_depth is None
+        mode = options.toc_mode or ("adaptive" if options.toc_expand_on_scroll else "collapsed")
+        expanded = mode == "expanded"
         label = "Collapse TOC" if expanded else "Expand TOC"
         # Both state icons render; CSS shows one per the button's aria-expanded
         # state (no innerHTML swapping in the behavior).
@@ -162,7 +163,7 @@ def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
             ]
         )
         nav_settings = f' data-kpress-toc-collapse-depth="{collapse_depth}"'
-        if not options.toc_expand_on_scroll:
+        if mode == "collapsed":
             nav_settings += ' data-kpress-toc-expand-on-scroll="false"'
     else:
         header = title_link

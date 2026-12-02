@@ -116,6 +116,9 @@ def test_footnote_keyboard_activation_navigates_in_real_browser(tmp_path: Path) 
                 assert page.locator(".kpress-tooltip-close").evaluate(
                     "button => document.activeElement === button"
                 )
+                page.keyboard.press("Tab")
+                jump = tooltip.get_by_role("link", name="Go to footnote")
+                assert jump.evaluate("link => document.activeElement === link")
                 page.keyboard.press("Escape")
                 tooltip.wait_for(state="hidden", timeout=1_000)
                 assert ref.evaluate("anchor => document.activeElement === anchor")
@@ -249,7 +252,12 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
                     trigger.tap()
                     tooltip.wait_for(state="visible", timeout=3_000)
                     box = tooltip.bounding_box()
-                    assert box is not None
+                    jump_box = tooltip.get_by_role("link", name="Go to footnote").bounding_box()
+                    close_box = close.bounding_box()
+                    assert box and jump_box and close_box
+                    assert jump_box["x"] < close_box["x"]
+                    for dimension in ("y", "width", "height"):
+                        assert jump_box[dimension] == pytest.approx(close_box[dimension])
                     footprints.append((box["x"], box["width"], box["y"] + box["height"]))
                     tooltip.locator(".kpress-tooltip-close").tap()
                 assert footprints[0] == pytest.approx(footprints[1])
@@ -267,7 +275,7 @@ def test_mobile_footnote_preview_has_explicit_and_tap_dismissal(tmp_path: Path) 
 
                 ref.tap()
                 tooltip.wait_for(state="visible", timeout=3_000)
-                tooltip.get_by_role("link", name="↓").tap()
+                tooltip.get_by_role("link", name="Go to footnote").tap()
                 sync_api.expect(page).to_have_url(
                     f"http://127.0.0.1:{server.server_address[1]}/#fn-1"
                 )

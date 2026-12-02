@@ -1,19 +1,34 @@
 /*
- * Suggested publication design above the KPress reader. The build loads this
- * stylesheet only for the homepage and its source pages.
- * See docs/design-publication-system.md for the pinned source stylesheets.
+ * KPress documentation site. KPress's asset manifest loads the reader
+ * foundation, prose, components, and print CSS before this stylesheet. The
+ * build links this sheet in the head on each documentation and source route.
+ *
+ * 1. Foundations: reader hooks, publication measure and type, navigation face.
+ * 2. Reading layout: title, wide TOC rail, and whole-file source measure.
+ * 3. Navigation: document links, sample links, and the joined format chooser.
+ * 4. Icons: document links and the publication's contrast glyph.
+ *
+ * Use KPress colors, borders, and interaction roles throughout. Keep the
+ * site-specific typography and layout values here, and use shared reader
+ * components for the TOC, settings, code, document actions, and print.
+ * Design sources and rendering checks: docs/design-publication-system.md.
  */
 
-/* Squares paper-type and Thinking reading-edition roles. */
-:root,
+/* 1. Foundations — Squares type scale and Thinking reading measure. */
 .kpress-page-main,
 .kpress {
   --publication-sans-base: calc(var(--kpress-font-size-base) * 19 / 18);
   --publication-measure: calc(var(--kpress-font-size-base) * 35);
   --publication-title-size: calc(var(--publication-sans-base) * 1.5);
   --publication-tab-size: calc(var(--publication-sans-base) * 0.92 * 0.9);
-  --publication-weight-medium: 550;
+  --publication-weight-medium: var(--kpress-font-weight-sans-medium);
   --publication-sans: var(--kpress-font-sans);
+}
+
+.explainer-header,
+.explainer-title {
+  --publication-nav-sans: var(--publication-sans);
+  font-family: var(--publication-nav-sans);
 }
 
 /* Use the preloaded reader face when it is ready before navigation first paints. */
@@ -53,14 +68,12 @@
 @media screen {
   :root {
     --kpress-host-font-size-base: 18px;
-    --kpress-host-settings-inset-block: 1.25rem;
-    --kpress-host-settings-inset-inline: max(1.5rem, calc((100vi - var(--publication-measure)) / 2));
-    background-color: var(--kpress-doc-bg);
-    color-scheme: light;
+    --kpress-host-settings-inset-inline: 1.5rem;
   }
 
   :root:not([data-kpress-font-set="system"])
-    .kpress-page-main:not([data-kpress-fonts="system"]) .explainer-header {
+    :is(.kpress-page-main, .kpress):not([data-kpress-fonts="system"])
+    :is(.explainer-header, .explainer-title) {
     --publication-nav-sans: var(
       --kpress-host-font-sans,
       "Publication Navigation Sans",
@@ -68,10 +81,6 @@
       system-ui,
       sans-serif
     );
-  }
-
-  :root[data-kpress-resolved-theme="dark"] {
-    color-scheme: dark;
   }
 
   :root:not([data-kpress-font-set="system"])
@@ -84,75 +93,25 @@
       sans-serif
     );
   }
+}
 
+/* 2. Reading layout — center the article independently of the left rail. */
+@media screen {
   .kpress-page-main,
   .kpress-doc {
     --kpress-measure: var(--publication-measure);
   }
 
-  .kpress-doc {
-    padding-block-start: 0.65rem;
-  }
-
-  .kpress-prose > h1:first-child {
-    margin-block-start: 0;
+  .kpress-doc,
+  .kpress-source {
+    padding-block-start: 1.65rem;
   }
 
   .kpress-viewport,
   .kpress-viewport:has(.kpress-toc.kpress-mobile-visible) {
     scrollbar-gutter: stable both-edges;
   }
-}
 
-.kpress-toc {
-  border: var(--publication-toc-border, 0);
-}
-
-.kpress-source-header {
-  border: 0;
-  text-align: center;
-}
-
-/* The measure is in the code face; wrapping is visual and preserves copied text. */
-.kpress-source .kpress-code {
-  --kpress-doc-surface-bg: var(--kpress-doc-bg);
-  margin-inline: auto;
-  max-inline-size: calc(100ch + 1rem + 2px);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.kpress-prose > h1:first-child,
-.kpress-source-header h1 {
-  font-family: var(--publication-sans);
-  font-size: var(--publication-title-size);
-  font-weight: var(--publication-weight-medium);
-  letter-spacing: 0.03em;
-  line-height: 1.05;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.kpress-prose > h2 {
-  font-size: calc(var(--kpress-font-size-base) * 1.2);
-  text-align: center;
-}
-
-/* Squares joined page links, as used by the Thinking reading views. */
-.kpress-page-main > .kpress-site-header:has(> .explainer-header) {
-  border-block-end: 0;
-  font-family: var(--publication-sans);
-  margin-inline: auto;
-  max-inline-size: none;
-  padding-inline: min(2.7rem, 4vw);
-}
-
-.explainer-header {
-  --publication-nav-sans: var(--publication-sans);
-  font-family: var(--publication-nav-sans);
-}
-
-@media screen {
   @container kpress-doc (width >= 70rem) {
     .kpress-doc-layout.kpress-content-with-toc:has(> .kpress-toc) {
       grid-template-columns:
@@ -171,7 +130,52 @@
   }
 }
 
-/* Supporting links follow the Thinking publication toolbar. */
+.kpress-toc {
+  border: var(--publication-toc-border, 0);
+}
+
+.explainer-title {
+  margin-inline: auto;
+  max-inline-size: min(var(--publication-measure), calc(100vi - 5rem));
+  text-align: center;
+}
+
+/* Full-file views read on the page canvas. Snippets in articles keep the
+   KPress inset surface. Visual wrapping preserves line breaks when copied. */
+.kpress-source .kpress-code {
+  --kpress-doc-surface-bg: var(--kpress-doc-bg);
+  margin-inline: auto;
+  max-inline-size: calc(100ch + 1rem + 2px);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.explainer-title h1 {
+  font-family: inherit;
+  font-size: var(--publication-title-size);
+  font-weight: var(--publication-weight-medium);
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.kpress-prose > h2 {
+  font-size: calc(var(--kpress-font-size-base) * 1.2);
+  text-align: center;
+}
+
+/* 3. Navigation — Squares page links and Metabrowser's joined format control.
+   Every link follows the same state rules. Group rules below control shape,
+   label size, and content-width padding. */
+.kpress-page-main > .kpress-site-header:has(> .explainer-header) {
+  border-block-end: 0;
+  font-family: var(--publication-sans);
+  margin-inline: auto;
+  max-inline-size: none;
+  padding-inline: min(2.7rem, 4vw);
+}
+
 .explainer-samples {
   display: flex;
   flex-wrap: wrap;
@@ -180,31 +184,24 @@
   margin: 0.7rem auto 0;
 }
 
-.explainer-view-tools {
-  display: flex;
-  justify-content: center;
-  margin: 0.7rem auto 0;
+@media screen {
+  .explainer-view-tools {
+    display: flex;
+    font-weight: var(--kpress-font-weight-sans-regular);
+    justify-content: center;
+    margin: 0.7rem auto 1.2rem;
+  }
 }
 
-.explainer-header nav a {
-  box-sizing: border-box;
-  max-inline-size: 100%;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-  text-align: center;
-  text-decoration: none;
-}
-
-.kpress-site-header :is(.explainer-samples, .explainer-formats) a {
-  color: var(--kpress-doc-muted);
+.explainer-formats a,
+.explainer-samples a {
   font-size: calc(var(--publication-sans-base) * 0.85);
 }
 
-.kpress-site-header .explainer-samples a {
+.explainer-samples a {
   padding: 0.11rem 0.5rem;
 }
 
-/* Metabrowser's joined single-choice shape in KPress's publication palette. */
 .explainer-formats {
   background: var(--kpress-doc-bg);
   border: 1px solid var(--kpress-doc-border);
@@ -213,40 +210,87 @@
   max-inline-size: 100%;
 }
 
-.kpress-site-header .explainer-formats a {
+.explainer-formats a {
   padding: 0.18rem clamp(0.35rem, 2vw, 0.7rem);
 }
 
-.explainer-formats a:first-child {
+.explainer-formats a:where(:first-child) {
   border-start-start-radius: inherit;
   border-end-start-radius: inherit;
 }
 
-.explainer-formats a:last-child {
+.explainer-formats a:where(:last-child) {
   border-start-end-radius: inherit;
   border-end-end-radius: inherit;
+}
+
+.explainer-tabs {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  font:
+    var(--publication-weight-medium) var(--publication-tab-size) / 1.3 var(--publication-nav-sans);
+  gap: 1px;
+  inline-size: fit-content;
+  justify-content: center;
+  margin: 0.7rem auto 0;
+  max-inline-size: 100%;
+  padding: 1px;
+}
+
+.explainer-tabs a {
+  box-shadow: 0 0 0 1px var(--kpress-doc-border);
+  letter-spacing: var(--kpress-caps-spacing);
+  padding: 0.35rem clamp(0.4rem, 1.6vw, 1.1rem);
+  text-transform: uppercase;
 }
 
 .explainer-formats a + a {
   border-inline-start: 1px solid var(--kpress-doc-border);
 }
 
-.kpress-site-header :is(.explainer-samples, .explainer-formats) a[aria-current] {
-  color: var(--kpress-doc-text);
-  background: color-mix(in srgb, var(--kpress-doc-accent) 16%, var(--kpress-doc-bg));
-}
-
-.kpress-site-header :is(.explainer-samples, .explainer-formats) a:hover {
-  color: var(--kpress-doc-accent);
+:is(.explainer-header nav, .explainer-formats) a {
+  background: var(--kpress-doc-bg);
+  box-sizing: border-box;
+  color: var(--kpress-doc-muted);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
   text-decoration: none;
 }
 
-.kpress-site-header :is(.explainer-samples, .explainer-formats) a:focus-visible {
-  outline: 2px solid currentColor;
+:is(.explainer-header nav, .explainer-formats) a:is(:hover, :focus-visible) {
+  background: var(--kpress-doc-surface-hover);
+  color: var(--kpress-doc-text);
+  text-decoration: none;
+}
+
+:is(.explainer-header nav, .explainer-formats) a:focus-visible {
+  outline: 2px solid var(--kpress-doc-accent);
   outline-offset: -3px;
 }
 
-/* Paint in the first inline fragment's padding, without a separate break point. */
+:is(.explainer-header nav, .explainer-formats) a[aria-current] {
+  background: var(--kpress-doc-surface-selected);
+  color: var(--kpress-doc-text);
+}
+
+@media (forced-colors: active) {
+  :is(.explainer-header nav, .explainer-formats) a[aria-current] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  :is(.explainer-header nav, .explainer-formats) a[aria-current]:focus-visible {
+    outline-color: HighlightText;
+  }
+}
+
+/* 4. Icons — use currentColor so the glyph follows link and button states.
+   Paint the document glyph in the first inline fragment's padding, keeping
+   it with the first word while the rest of the label can wrap. */
 a[data-explainer-doc-link] {
   padding-inline-start: 1.2em;
   position: relative;
@@ -276,49 +320,4 @@ a[data-explainer-doc-link]::before {
   background: currentColor;
   mask: url("./contrast-icon.svg") center / contain no-repeat;
   forced-color-adjust: none;
-}
-
-.explainer-tabs {
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  font: var(--publication-weight-medium) var(--publication-tab-size) / 1.3 var(--publication-nav-sans);
-  gap: 1px;
-  inline-size: fit-content;
-  justify-content: center;
-  margin: 0.7rem auto 0;
-  max-inline-size: 100%;
-  padding: 1px;
-}
-
-.kpress-site-header .explainer-tabs a {
-  background: var(--kpress-doc-bg);
-  box-shadow: 0 0 0 1px var(--kpress-doc-border);
-  color: var(--kpress-doc-muted);
-  letter-spacing: var(--kpress-caps-spacing, 0.021em);
-  padding: 0.35rem clamp(0.4rem, 1.6vw, 1.1rem);
-  text-transform: uppercase;
-}
-
-.kpress-site-header .explainer-tabs a:is(:hover, :focus-visible) {
-  color: var(--kpress-doc-accent);
-  text-decoration: none;
-}
-
-.kpress-site-header .explainer-tabs a:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -3px;
-}
-
-.kpress-site-header .explainer-tabs a[aria-current] {
-  background: color-mix(in srgb, var(--kpress-doc-accent) 16%, var(--kpress-doc-bg));
-  color: var(--kpress-doc-text);
-}
-
-@media (forced-colors: active) {
-  .kpress-site-header :is(.explainer-tabs, .explainer-formats, .explainer-samples) a[aria-current] {
-    background: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
-  }
 }

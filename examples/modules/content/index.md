@@ -3,9 +3,6 @@ title: Structural Devices
 ---
 # Structural Devices
 
-[Plain Markdown](plain.html) · [Iconic devices](icons.html) · [Glossary](glossary.html)
-· [Combined example](combined.html)
-
 A structural device labels the role of a passage.
 This page uses the devices module for block, nested, collapsible and inline passages.
 

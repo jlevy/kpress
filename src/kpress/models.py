@@ -13,6 +13,7 @@ ThemeMode = Literal["system", "light", "dark"]
 # PrintProfile and ThemeMode already are; runtime.py membership-checks the
 # values either way.
 TocRail = Literal["auto", "reserved"]
+TocOutlineMode = Literal["adaptive", "collapsed", "expanded"]
 TocMode = Literal["auto", "on", "off"]
 # Mirror format.model.DiagramMode, for the same reason;
 # tests/test_dynamic_diagrams.py asserts the mirror.
@@ -67,10 +68,11 @@ class KPressRenderRequest:
     toc_min_words: int = 800
     # Collapsible TOC — the dynamic-path counterpart of
     # RenderOptions.toc_collapse_depth / toc_expand_on_scroll, so a host's
-    # embeds collapse the same way its static publish does. None keeps the
-    # fully expanded TOC; an int >= 1 collapses deeper entries (validated).
+    # embeds follow the same sections as its static publications. The default
+    # depth is the shallowest emitted level, and the default mode is adaptive.
     toc_collapse_depth: int | None = None
     toc_expand_on_scroll: bool = True
+    toc_mode: TocOutlineMode | None = field(default=None, kw_only=True)
     # Wide-band TOC rail — the dynamic-path counterpart of RenderOptions.toc_rail.
     # "reserved" keeps the reading column in the sidebar layout's position and
     # measure on documents that earned no TOC, which is what a browsing host

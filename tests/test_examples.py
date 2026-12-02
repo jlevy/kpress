@@ -180,7 +180,7 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     files: dict[str, bytes] = builder.render_site()
     assert files[".nojekyll"] == b""
     assert (
-        b'"selector_matches": ".explainer-header nav a[href]:not([aria-current])"'
+        b'"selector_matches": ":is(.explainer-header nav, .explainer-formats) a[href]:not([aria-current])"'
         in files["index.html"]
     )
     stylesheets: set[str] = set()
@@ -207,7 +207,8 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     assert b'href="index.html#worked-example"' in files["samples/glossary.html"]
     assert b'href="glossary.html#term-cache-key"' in files["samples/combined.html"]
     assert b'href="design.html" data-explainer-doc-link' in files["index.html"]
-    assert b'href="plain.html" data-explainer-doc-link' in files["samples/combined.html"]
+    assert b'href="plain.html">Plain Markdown</a>' in files["samples/combined.html"]
+    assert b'href="plain.html" data-explainer-doc-link' not in files["samples/combined.html"]
     assert (
         b'href="glossary.html#term-cache-key" data-explainer-doc-link'
         not in files["samples/combined.html"]
@@ -218,7 +219,9 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     assert b"<mtable" in files["samples/math.html"]
     assert b"<msqrt" in files["samples/math.html"]
     for suffix in ("", "-source", "-html"):
-        assert b"<title>Packing Unit Squares</title>" in files[f"samples/math{suffix}.html"]
+        html = files[f"samples/math{suffix}.html"]
+        assert b"<title>Packing Unit Squares</title>" in html
+        assert re.search(rb"</h1>\s*<div class=\"explainer-view-tools", html)
 
     original_paths = {
         "index": "README.md",
