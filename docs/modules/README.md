@@ -6,7 +6,7 @@ description: How opt-in alpha modules extend KPress without changing documents t
 
 A module is an optional KPress feature with its own semantic kinds, rendered markup,
 styles, scripts, contract, and tests.
-The modules use the same [KPress block language](../kpress-block-language.md).
+The modules use the same [KPress block language](../kpress-design.md#block-language).
 A site enables only the modules it wants.
 A page that does not use an enabled module renders byte for byte as it would without it.
 

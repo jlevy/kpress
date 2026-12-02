@@ -51,8 +51,8 @@ Use this index for implementation, maintenance, and release work.
 
 ## Structural Devices and Definitions Delivery
 
-- [KPress Block Language](kpress-block-language.md): shared paired-tag grammar and
-  portability behavior
+- [KPress Block Language](kpress-design.md#block-language): shared paired-tag grammar
+  and portability behavior
 - [KPress Modules](modules/README.md): how modules compose and where each design lives
 - [Delivery Plan](project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md):
   PR order, acceptance criteria, and adopter checks

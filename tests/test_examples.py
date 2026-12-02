@@ -196,7 +196,6 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     original_paths = {
         "index": "README.md",
         "design": "docs/kpress-design.md",
-        "block-language": "docs/kpress-block-language.md",
         "devices": "src/kpress/devices/design-devices-module.md",
         "definitions": "src/kpress/definitions/design-definitions-module.md",
         "samples/combined": "examples/modules/content/combined.md",
@@ -215,7 +214,9 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
             text = re.sub(r"</?span[^>]*>", "", visible[1])
             assert unescape(text).encode() == content
 
-    assert b'href="block-language.html"' in files["devices.html"]
+    assert b'id="block-language"' in files["design.html"]
+    assert b'href="design.html#block-language" data-explainer-doc-link' in files["devices.html"]
+    assert b'href="design.html#block-language" data-explainer-doc-link' in files["definitions.html"]
     assert b'href="samples/index.html">Live example' in files["devices.html"]
 
 

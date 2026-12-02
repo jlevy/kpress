@@ -44,7 +44,6 @@ class Page:
 CORE = (
     Page("Overview", READING_URL, "README.md"),
     Page("Design", "design.html", "docs/kpress-design.md"),
-    Page("Block Language", "block-language.html", "docs/kpress-block-language.md"),
     Page("Devices", "devices.html", "src/kpress/devices/design-devices-module.md"),
     Page("Definitions", "definitions.html", "src/kpress/definitions/design-definitions-module.md"),
 )

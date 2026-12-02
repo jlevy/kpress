@@ -15,10 +15,10 @@ The module is alpha.
 
 ## Module Boundary and Composition
 
-The shared [KPress Block Language](../../../docs/kpress-block-language.md) defines the
-paired `<k-block>` grammar, attribute escaping, nesting, and the reserved `k-*`
-namespace. This module owns block kinds `term` and `glossary`, the checked record model,
-entry rendering, and term-link previews.
+The shared [KPress Block Language](../../../docs/kpress-design.md#block-language)
+defines the paired `<k-block>` grammar, attribute escaping, nesting, and the reserved
+`k-*` namespace. This module owns block kinds `term` and `glossary`, the checked record
+model, entry rendering, and term-link previews.
 The devices module owns its catalog kinds and can be enabled independently.
 
 Both modules compose in either configuration order.

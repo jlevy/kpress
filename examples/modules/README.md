@@ -52,8 +52,8 @@ preview. Tab to **Full entry** or press Escape to close the preview and return f
 With scripts disabled, follow the link directly and check that the complete device body
 is visible.
 
-KPress uses the same [paired-tag language](../../docs/kpress-block-language.md) in the
-samples and in generated Markdown from host adapters.
+KPress uses the same [paired-tag language](../../docs/kpress-design.md#block-language)
+in the samples and in generated Markdown from host adapters.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

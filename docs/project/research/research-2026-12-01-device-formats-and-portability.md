@@ -6,7 +6,7 @@ description: Earlier design decisions, renderer evidence, and tradeoffs for call
 
 The renderer probes below compare the earlier implementations.
 The subsequent delivery decision selected the paired tag for the alpha modules.
-[Current block language](../../kpress-block-language.md)
+[Current block language](../../kpress-design.md#block-language)
 
 An author can express a warning with a glyph, a Markdown blockquote, a custom tag, or a
 directive. Compare them at three boundaries: what authors write, what an adapter

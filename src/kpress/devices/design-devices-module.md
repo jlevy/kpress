@@ -23,7 +23,7 @@ The language specification defines tag recognition, quoted attributes, character
 references, malformed input and the reserved `k-*` namespace.
 This module interprets the `kind`, `title` and `fold` attributes and passes author IDs,
 classes and permitted host metadata to its output.
-[Language specification](../../../docs/kpress-block-language.md)
+[Language specification](../../../docs/kpress-design.md#block-language)
 
 The definitions module owns the `term` and `glossary` kinds.
 Device catalogs reserve both names.

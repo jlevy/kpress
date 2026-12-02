@@ -55,7 +55,7 @@ Keep the maintained content as the source for the reading, source, and print vie
 Use KPress devices when a visible label or disclosure helps explain a passage.
 Use definitions when readers repeatedly need a stable, checked glossary entry.
 Both need a useful reading path without JavaScript.
-[KPress Block Language](kpress-block-language.md)
+[KPress Block Language](kpress-design.md#block-language)
 
 ## Design Sources
 

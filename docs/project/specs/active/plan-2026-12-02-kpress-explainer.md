@@ -17,8 +17,7 @@ Build the same site into a static review artifact and keep deployment inactive.
 | Navigation | Canonical source | Related pages |
 | --- | --- | --- |
 | Overview | [README](../../../../README.md) | Installation, CLI and typed API examples, and the documentation index |
-| Design | [KPress Design](../../../kpress-design.md) | Suggested publication design, host integration, and static publishing |
-| Block Language | [KPress Block Language](../../../kpress-block-language.md) | Shared syntax and portability for extensions |
+| Design | [KPress Design](../../../kpress-design.md) | Shared [block language](../../../kpress-design.md#block-language), publication design, host integration, and static publishing |
 | Devices | [Devices Module Design](../../../../src/kpress/devices/design-devices-module.md) | Structural devices and icons in their runnable fixtures |
 | Definitions | [Definitions Module Design](../../../../src/kpress/definitions/design-definitions-module.md) | Glossary, checked definitions, and the combined example |
 | Sample Docs | [Module fixtures](../../../../examples/modules/README.md) | Plain Markdown, devices, icons, glossary, combined example, and math inspired by Squares |

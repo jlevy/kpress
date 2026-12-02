@@ -20,8 +20,8 @@ Reserve the `k-*` namespace for future language specs.
 
 The [KPress design](../../../kpress-design.md) describes the platform and public
 boundaries. The [module design](../../../modules/README.md) describes composition and
-ownership. The [language spec](../../../kpress-block-language.md) governs shared source
-syntax. The package-local designs own
+ownership. The [language spec](../../../kpress-design.md#block-language) governs shared
+source syntax. The package-local designs own
 [devices](../../../../src/kpress/devices/design-devices-module.md) and
 [definitions](../../../../src/kpress/definitions/design-definitions-module.md).
 The [research inventory](../../research/README.md) pins the predecessor decisions.
