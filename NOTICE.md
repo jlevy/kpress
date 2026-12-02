@@ -9,7 +9,7 @@ independent of KPress’s license.
 - **Lucide Icons** v1.17.0
   ([ISC and Feather MIT license](src/kpress/licenses/lucide.txt),
   [lucide.dev](https://lucide.dev)). Glyph geometry vendored as an SVG sprite in
-  `src/kpress/format/static/icons/icons.svg`. The opt-in devices module vendors 23
+  `src/kpress/format/static/icons/icons.svg`. The opt-in devices module vendors 28
   Lucide glyphs as individual SVGs under
   `src/kpress/format/static/modules/devices/icons/` (from Lucide commit
   `b442632ee6fe6250bf24fef026e44244a33812c9`, under the same license) and ships them as

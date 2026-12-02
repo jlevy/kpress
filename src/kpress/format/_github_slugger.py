@@ -46,6 +46,11 @@ class GithubSlugger:
     def __init__(self) -> None:
         self._occurrences: dict[str, int] = {}
 
+    def reserve(self, slug: str) -> None:
+        """Mark an authored id as taken, so a later heading slug gets a suffix instead."""
+
+        self._occurrences.setdefault(slug, 0)
+
     def slug(self, value: str) -> str:
         """Return the next collision-free slug for visible heading text."""
 
