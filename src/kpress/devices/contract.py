@@ -1,0 +1,60 @@
+"""The alpha public surface of the ``devices`` module.
+
+``kpress.devices`` is an opt-in module. Its surface is pinned here, apart from the
+stable ``kpress.contract``, and enforced by ``tests/modules/test_devices_contract.py``.
+An alpha surface can change in a minor release; the release notes say how.
+"""
+
+from __future__ import annotations
+
+MODULE_ID = "devices"
+STABILITY = "alpha"
+
+PUBLIC_API = (
+    "DEFAULT_DEVICE_KINDS",
+    "DEVICE_ICONS",
+    "DEVICE_TONES",
+    "DeviceKind",
+    "DevicesModule",
+    "device_markdown",
+)
+
+DEVICE_STYLESHEET = "modules/devices/devices.css"
+DEVICE_ICONS_STYLESHEET = "modules/devices/device-icons.css"
+PUBLIC_ASSETS = (DEVICE_STYLESHEET, DEVICE_ICONS_STYLESHEET)
+
+PUBLIC_CSS_CLASSES = (
+    "kpress-device",
+    "kpress-device-body",
+    "kpress-device-label",
+)
+
+PUBLIC_CSS_VARIABLES = (
+    "--kpress-device-accent",
+    "--kpress-device-chroma",
+    "--kpress-device-hue",
+    "--kpress-device-icon",
+    "--kpress-device-icon-size",
+    "--kpress-device-lightness",
+)
+
+PUBLIC_DATA_ATTRIBUTES = (
+    "data-kpress-device",
+    "data-kpress-device-icon",
+    "data-kpress-device-tone",
+)
+
+PUBLIC_DIAGNOSTIC_TYPES = ("invalid_device", "unknown_device_kind")
+
+__all__ = [
+    "DEVICE_ICONS_STYLESHEET",
+    "DEVICE_STYLESHEET",
+    "MODULE_ID",
+    "PUBLIC_API",
+    "PUBLIC_ASSETS",
+    "PUBLIC_CSS_CLASSES",
+    "PUBLIC_CSS_VARIABLES",
+    "PUBLIC_DATA_ATTRIBUTES",
+    "PUBLIC_DIAGNOSTIC_TYPES",
+    "STABILITY",
+]

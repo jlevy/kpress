@@ -1,0 +1,139 @@
+/* KPress devices module (alpha): labeled structural blocks.
+
+   Loaded only on a document that renders a `::: device` block (kpress.devices). Every
+   rule is scoped below `.kpress`, keys off the module's own classes and data
+   attributes, and reads the document's theme tokens, so a page without devices is
+   byte-identical and a host theme reaches devices without extra work.
+
+   The label is real text, so a device keeps its meaning with color, icons, CSS, and
+   scripts all unavailable. The icon is decorative: a CSS mask from
+   device-icons.css, painted in the tone's accent and never announced.
+
+   Square corners, a thin accent rule, and the sans label match KPress's other
+   structural components (`.claim`, `.boxed-text`). */
+
+.kpress .kpress-device {
+  /* One hue per tone at a shared lightness and chroma, so the set reads as one family
+     (the same OKLCH discipline as --kpress-doc-accent). Dark flips the pair below. */
+  --kpress-device-lightness: 55%;
+  --kpress-device-chroma: 0.135;
+  --kpress-device-hue: 245;
+  --kpress-device-accent: oklch(
+    var(--kpress-device-lightness) var(--kpress-device-chroma) var(--kpress-device-hue)
+  );
+  --kpress-device-icon-size: 1.25em;
+
+  border-inline-start: 2px solid var(--kpress-device-accent);
+  border-radius: 0;
+  margin-block: 1.1rem;
+  margin-inline: 0;
+  padding-block: 0.45rem;
+  padding-inline: 1rem 0.5rem;
+}
+
+:where([data-kpress-resolved-theme="dark"]) .kpress .kpress-device,
+.kpress[data-kpress-resolved-theme="dark"] .kpress-device {
+  --kpress-device-lightness: 74%;
+  --kpress-device-chroma: 0.125;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="neutral"] {
+  --kpress-device-accent: var(--kpress-doc-border);
+}
+
+.kpress .kpress-device[data-kpress-device-tone="red"] {
+  --kpress-device-hue: 25;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="orange"] {
+  --kpress-device-hue: 45;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="amber"] {
+  --kpress-device-hue: 78;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="green"] {
+  --kpress-device-hue: 148;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="teal"] {
+  --kpress-device-hue: 176;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="cyan"] {
+  --kpress-device-hue: 208;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="blue"] {
+  --kpress-device-hue: 245;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="indigo"] {
+  --kpress-device-hue: 272;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="purple"] {
+  --kpress-device-hue: 298;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="magenta"] {
+  --kpress-device-hue: 325;
+}
+
+.kpress .kpress-device[data-kpress-device-tone="rose"] {
+  --kpress-device-hue: 353;
+}
+
+/* The label: a sans caps eyebrow in the tone's accent. Long labels wrap. */
+.kpress .kpress-device-label {
+  align-items: baseline;
+  color: var(--kpress-device-accent);
+  display: flex;
+  font-family: var(--kpress-font-sans);
+  font-feature-settings: var(--kpress-font-features-sans);
+  font-size: var(--kpress-font-size-small);
+  font-variant-caps: var(--kpress-caps-variant);
+  font-weight: var(--kpress-font-weight-sans-medium);
+  gap: 0.45em;
+  letter-spacing: var(--kpress-caps-spacing);
+  margin-block: 0 0.3rem;
+  overflow-wrap: anywhere;
+  text-transform: var(--kpress-caps-transform);
+}
+
+.kpress .kpress-device[data-kpress-device-tone="neutral"] > .kpress-device-label {
+  color: var(--kpress-doc-muted);
+}
+
+/* An author title is inline Markdown; keep its emphasis but not a second weight. */
+.kpress .kpress-device-label :is(strong, b) {
+  font-weight: inherit;
+}
+
+.kpress .kpress-device-body > :first-child {
+  margin-block-start: 0;
+}
+
+.kpress .kpress-device-body > :last-child {
+  margin-block-end: 0;
+}
+
+/* A quotation inside a device keeps its words but not a second rule beside the band. */
+.kpress .kpress-device-body > blockquote {
+  border-inline-start: none;
+  margin-inline: 0;
+  padding-inline-start: 0;
+}
+
+@media print {
+  .kpress .kpress-device {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* A long device may break across pages; its label stays with the first lines. */
+  .kpress .kpress-device-label {
+    break-after: avoid;
+  }
+}

@@ -36,7 +36,8 @@
     {
       "includes": [
         "src/kpress/format/static/icons/icons.svg",
-        "src/kpress/format/static/icons/diagram-icons.svg"
+        "src/kpress/format/static/icons/diagram-icons.svg",
+        "src/kpress/format/static/modules/devices/icons/*.svg"
       ],
       "linter": {
         "rules": {
