@@ -333,3 +333,24 @@ def test_host_data_attributes_ride_through_but_module_names_are_reserved() -> No
     assert 'data-kpress-device-icon="circle-question-mark"' in body
     assert "skull" not in body
     assert "onclick" not in body
+
+
+def test_authored_heading_ids_are_kept_and_reserved() -> None:
+    from markdown_it.token import Token
+
+    from kpress.format.markdown import (
+        HEADING_ID_META,
+        _add_heading_ids,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    tokens: list[Token] = []
+    for text, authored in (("Vertex", None), ("Vertex", "vertex"), ("Edge", None)):
+        opener = Token("heading_open", "h2", 1)
+        if authored:
+            opener.meta[HEADING_ID_META] = authored
+        inline = Token("inline", "", 0)
+        child = Token("text", "", 0)
+        child.content = text
+        inline.children = [child]
+        tokens.extend([opener, inline, Token("heading_close", "h2", -1)])
+    assert [heading.id for heading in _add_heading_ids(tokens)] == ["vertex-1", "vertex", "edge"]

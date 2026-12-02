@@ -38,3 +38,12 @@ def test_github_slugger_pins_edge_cases_and_collision_bookkeeping() -> None:
     assert slugger.slug("Привет 世界") == "привет-世界"
     assert slugger.slug(" a ") == "-a-"
     assert slugger.slug("!!!") == ""
+
+
+def test_reserved_ids_push_later_slugs_to_a_suffix() -> None:
+    from kpress.format._github_slugger import GithubSlugger
+
+    slugger = GithubSlugger()
+    slugger.reserve("vertex")
+    assert slugger.slug("Vertex") == "vertex-1"
+    assert slugger.slug("Edge") == "edge"

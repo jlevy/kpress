@@ -542,16 +542,26 @@ def _plain_inline_text(token: Token) -> str:
     return "".join(pieces)
 
 
+# A heading token whose meta holds this key keeps that id instead of a slug: an opt-in
+# module's authored anchor (kpress.definitions entries). Authored ids are reserved before
+# any slug is made, so an ordinary heading with the same text gets a numbered suffix.
+HEADING_ID_META = "kpress_heading_id"
+
+
 def _add_heading_ids(tokens: list[Token]) -> list[Heading]:
     headings: list[Heading] = []
     slugger = GithubSlugger()
+    for token in tokens:
+        if token.type == "heading_open" and token.meta.get(HEADING_ID_META):
+            slugger.reserve(str(token.meta[HEADING_ID_META]))
     for idx, token in enumerate(tokens):
         if token.type != "heading_open":
             continue
         inline = tokens[idx + 1] if idx + 1 < len(tokens) else None
         title = _plain_inline_text(inline) if inline and inline.type == "inline" else ""
         level = int(token.tag.removeprefix("h"))
-        heading_id = slugger.slug(title)
+        authored = token.meta.get(HEADING_ID_META)
+        heading_id = str(authored) if authored else slugger.slug(title)
         token.attrSet("id", heading_id)
         headings.append(Heading(level=level, title=title, id=heading_id))
     return headings
