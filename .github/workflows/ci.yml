@@ -159,6 +159,17 @@ jobs:
       - name: Verify real fonts and first visible mathematics
         run: make test-browser
 
+      - name: Build the KPress homepage for review
+        run: uv --config-file uv.toml run --frozen python examples/modules/build.py "$RUNNER_TEMP/kpress-homepage"
+
+      - name: Upload the review site
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kpress-homepage
+          path: ${{ runner.temp }}/kpress-homepage
+          include-hidden-files: true
+          if-no-files-found: error
+
   # Build both distributions and run the shared artifact inspection plus
   # isolated installed-wheel smoke test owned by make build.
   distribution:

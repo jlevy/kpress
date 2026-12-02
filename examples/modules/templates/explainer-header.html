@@ -1,12 +1,12 @@
 <div class="explainer-header kpress-no-print">
-  <nav class="explainer-sections" aria-label="Explainer sections">
-    {% for anchor, label in sections %}
-    <a href="{{ reading_url }}#{{ anchor }}">{{ label }}</a>
-    {% endfor %}
-  </nav>
   <nav class="explainer-formats" aria-label="Source format">
     {% for view in views %}
     <a href="{{ view.route }}"{% if view.route == current %} aria-current="page"{% endif %}>{{ view.label }}</a>
+    {% endfor %}
+  </nav>
+  <nav class="explainer-sections" aria-label="Explainer sections">
+    {% for anchor, label in sections %}
+    <a href="{{ reading_url }}#{{ anchor }}">{{ label }}</a>
     {% endfor %}
   </nav>
 </div>

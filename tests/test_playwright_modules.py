@@ -118,16 +118,22 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
     build = cast(
         "Callable[[Path], Path]", run_path(str(EXAMPLES / "modules" / "build.py"))["build"]
     )
-    entry = build(tmp_path / "demo")
+    build(tmp_path / "demo")
     with serve_example(tmp_path) as site, sync_api.sync_playwright() as playwright:
-        reading_url = f"{site}/demo/{entry.name}"
+        reading_url = f"{site}/demo/"
         browser = _browser(playwright.chromium, sync_api)
         try:
             page = browser.new_page(viewport={"width": 390, "height": 780})
             page.goto(reading_url)
             chooser = page.get_by_role("navigation", name="Source format")
-            sync_api.expect(chooser.get_by_role("link", name="Read")).to_have_attribute(
-                "aria-current", "page"
+            selected = chooser.get_by_role("link", name="Read")
+            sync_api.expect(selected).to_have_attribute("aria-current", "page")
+            next_tab = chooser.get_by_role("link", name="Markdown", exact=True)
+            next_tab.hover()
+            sync_api.expect(next_tab).to_have_css("text-decoration-line", "none")
+            sync_api.expect(selected).to_have_css("text-decoration-line", "none")
+            assert page.locator(".explainer-header").evaluate(
+                "(header) => header.scrollWidth <= header.clientWidth"
             )
             fold = page.locator("#closed-note").get_by_role("button")
             sync_api.expect(fold).to_have_attribute("aria-expanded", "false")

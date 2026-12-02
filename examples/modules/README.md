@@ -10,13 +10,22 @@ python examples/modules/build.py --serve
 
 Open the printed URL. The **Source format** control switches between the reading
 edition, its Markdown and HTML, the site YAML, and the checked glossary JSON. Use
-`python examples/modules/build.py OUTPUT_DIR` for a static copy, with `explainer.html`
-as its entry point. Serve the output directory over HTTP. The wrapper reads the current
+`python examples/modules/build.py OUTPUT_DIR` for a static copy, with `index.html` as
+its entry point. Serve the output directory over HTTP. The wrapper reads the current
 source files at build time.
 Edit the design docs or demo fixtures to change their excerpts.
-The reading and format navigation follows Ultimate Explainer’s
-[publication profile](https://github.com/jlevy/ultimate-explainer/blob/e9b2fa510e8067a2b01fdf963549956ce87d5c71/skills/ultimate-explainer/references/publication-profile.md)
-and uses KPress theme and type tokens.
+The reading and format navigation implements the
+[suggested publication design](../../docs/design-publication-system.md).
+
+## Review the GitHub Pages Homepage
+
+Download the `kpress-homepage` artifact from the browser job in GitHub Actions.
+Unpack it and serve its root with
+`python -m http.server --bind 127.0.0.1 --directory OUTPUT_DIR 8000`. The output
+includes `.nojekyll` so GitHub Pages serves the `_kpress` asset directory.
+It works at a project subpath and keeps the original fixture pages under `samples/`. The
+Actions job uploads an artifact for review.
+Pages deployment can use the same output in a separately enabled workflow.
 
 ## Build the Sample Site
 

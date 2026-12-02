@@ -178,7 +178,8 @@ def test_module_explainer_wraps_live_sources_and_keeps_the_demo_routes() -> None
     builder = _load("example_modules_explainer", example / "build.py")
     files: dict[str, bytes] = builder.render_site()
 
-    reading = files["explainer.html"].decode()
+    reading = files["index.html"].decode()
+    assert files[".nojekyll"] == b""
     assert all(
         f'id="{anchor}"' in reading
         for anchor in (
@@ -189,14 +190,24 @@ def test_module_explainer_wraps_live_sources_and_keeps_the_demo_routes() -> None
             "term-schema-version",
         )
     )
-    assert 'href="glossary.html#term-cache-key"' in reading
+    assert 'href="samples/glossary.html#term-cache-key"' in reading
     assert "data-kpress-term-previews" in reading
     assert "kpress-footnote-ref" in reading
-    assert b"/modules/" not in files["plain.html"]
+    assert b"/modules/" not in files["samples/plain.html"]
+    assert b'href="index.html#worked-example"' in files["samples/glossary.html"]
 
     markdown = files["explainer.md"].decode()
     doc_sources = {
+        "getting-started.md": EXAMPLES.parent / "README.md",
         "kpress-design.md": EXAMPLES.parent / "docs/kpress-design.md",
+        "kpress-block-language.md": EXAMPLES.parent / "docs/kpress-block-language.md",
+        "kpress-static-publish.runbook.md": EXAMPLES.parent
+        / "docs/kpress-static-publish.runbook.md",
+        "kpress-operations-and-host-integration.md": (
+            EXAMPLES.parent / "docs/kpress-operations-and-host-integration.md"
+        ),
+        "design-publication-system.md": EXAMPLES.parent / "docs/design-publication-system.md",
+        "modules.md": EXAMPLES.parent / "docs/modules/README.md",
         "design-devices-module.md": (
             EXAMPLES.parent / "src/kpress/devices/design-devices-module.md"
         ),
@@ -206,6 +217,7 @@ def test_module_explainer_wraps_live_sources_and_keeps_the_demo_routes() -> None
     }
     for name, path in doc_sources.items():
         assert files[f"reference/{name}"] == path.read_bytes()
+        assert f'href="reference/{name}"' in reading
     for phrase in (
         "KPress owns document presentation.",
         "A structural device tells readers",
@@ -213,11 +225,11 @@ def test_module_explainer_wraps_live_sources_and_keeps_the_demo_routes() -> None
     ):
         assert phrase in markdown
     for route in ("index.html", "plain.html", "icons.html", "glossary.html", "combined.html"):
-        assert route in files and f'href="{route}"' in reading
+        assert f"samples/{route}" in files and f'href="samples/{route}"' in reading
 
     originals = {
         "markdown": files["explainer.md"],
-        "html": files["explainer.html"],
+        "html": files["index.html"],
         "yaml": (example / "kpress.yml").read_bytes(),
         "json": (example / "glossary.json").read_bytes(),
     }

@@ -10,14 +10,16 @@ description: Package contract for KPress document rendering, document components
 
 ## Purpose
 
-KPress is a standalone document viewing and publishing layer.
-It provides a reusable format runtime for embedding host applications and a static
-publisher for creating publishable HTML/CSS/JavaScript/PDF artifacts from Markdown,
-source files, and document inputs.
+KPress provides the same document renderer to a Python host and a static site builder.
+Use it when you want Markdown with reader features such as footnotes, mathematics, and
+print styles across embedded fragments and standalone pages.
+Enable devices or checked definitions when the material needs them.
 
 KPress owns document presentation.
 Host applications own browser chrome, navigation, workspace state, tabs, file trees,
 authentication, deployment, and service-specific publishing.
+Hosts building a reading edition can start with the
+[suggested publication design](design-publication-system.md).
 
 ## Core Principles
 

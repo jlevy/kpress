@@ -102,6 +102,8 @@ publisher boundary.
 [`docs/README.md`](docs/README.md) is the documentation index.
 It links the architecture and public-contract reference, installation and development
 guides, publishing guidance, validation runbooks, and release notes.
+See the [suggested publication design](docs/design-publication-system.md) for a host
+layout that uses KPress typography, themes, and print styles.
 
 ## Development and Unreleased Versions
 

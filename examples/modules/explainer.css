@@ -1,38 +1,123 @@
-/* Reading and format navigation follow the Ultimate Explainer publication profile. */
+/* See docs/design-publication-system.md for the publication roles. */
 .explainer-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  max-inline-size: 70rem;
-  margin-inline: auto;
-  padding: 0.75rem clamp(0.75rem, 3vw, 2rem);
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
   font-family: var(--kpress-font-sans);
-  font-size: 0.875rem;
+  font-size: var(--kpress-font-size-small);
+  line-height: 1.3;
+}
+
+.kpress-site-header:has(> .explainer-header) {
+  border: 0;
+  max-inline-size: 48rem;
+  padding: 1.4rem 2.5rem 0;
 }
 
 .explainer-header nav {
   display: flex;
-  align-items: baseline;
   flex-wrap: wrap;
-  gap: 0.35rem 0.75rem;
+  justify-content: center;
+  max-inline-size: 100%;
 }
 
-.explainer-header a {
+.explainer-formats {
+  display: flex;
+  gap: 1px;
+  border: 1px solid var(--kpress-doc-border);
+  background: var(--kpress-doc-border);
+}
+
+.explainer-sections {
+  gap: 0.1rem 0.35rem;
+}
+
+.kpress-site-header .explainer-header a {
+  align-content: center;
+  box-sizing: border-box;
   color: var(--kpress-doc-text);
-  text-decoration-color: var(--kpress-doc-accent);
-  text-underline-offset: 0.22em;
-}
-
-.explainer-formats a {
-  border: 1px solid var(--kpress-doc-border-hairline);
-  padding: 0.1em 0.4em;
+  min-block-size: 2.25rem;
+  padding: 0.38rem 0.65rem;
+  text-align: center;
   text-decoration: none;
 }
 
-.explainer-formats [aria-current="page"] {
-  border-color: currentColor;
-  font-weight: 700;
-  text-decoration: underline;
+.kpress-site-header .explainer-formats a {
+  flex: 1 0 auto;
+  background: var(--kpress-doc-bg);
+}
+
+.kpress-site-header .explainer-header a:hover {
+  background: color-mix(in srgb, var(--kpress-doc-accent) 9%, var(--kpress-doc-bg));
+  text-decoration: none;
+}
+
+.kpress-site-header .explainer-formats a[aria-current="page"] {
+  color: var(--kpress-doc-text);
+  background: color-mix(in srgb, var(--kpress-doc-accent) 17%, var(--kpress-doc-bg));
+  font-weight: var(--kpress-font-weight-sans-bold);
+}
+
+.kpress-site-header .explainer-header a:focus-visible {
+  outline: 2px solid var(--kpress-doc-accent);
+  outline-offset: -3px;
+}
+
+@media screen {
+  .kpress-page-main,
+  .kpress-doc {
+    --kpress-measure: 35em;
+  }
+
+  .kpress-doc-header,
+  .kpress-source-header {
+    border: 0;
+    margin-block-end: 0.6rem;
+    text-align: center;
+  }
+
+  .kpress-doc-header h1,
+  .kpress-source-header h1 {
+    font-family: var(--kpress-font-sans);
+    font-size: clamp(1.9rem, 5vw, 2.9rem);
+    font-weight: var(--kpress-font-weight-sans-bold);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .kpress-prose > p:nth-child(-n + 2) {
+    max-inline-size: 38em;
+    margin: 0 auto 0.9rem;
+    font-family: var(--kpress-font-sans);
+    color: var(--kpress-doc-muted);
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  .kpress-prose > :is(#kpress-core, #structural-devices, #definitions) {
+    border-block-start: 1px solid var(--kpress-doc-border);
+    margin-block: 2rem 1.1rem;
+    padding-block-start: 1.05rem;
+    text-align: center;
+  }
+}
+
+@media (max-width: 35rem) {
+  .kpress-site-header:has(> .explainer-header) {
+    padding-inline: 1rem;
+    padding-block-start: 2.5rem;
+  }
+
+  .kpress-site-header .explainer-header a {
+    min-block-size: 2.75rem;
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .kpress-site-header .explainer-formats a[aria-current="page"] {
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
 }

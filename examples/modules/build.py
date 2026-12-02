@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markdown_it import MarkdownIt
 
+from kpress.definitions import DefinitionsModule
 from kpress.format import DocumentInput, RenderedPage, RenderOptions, render_page
 from kpress.format.assets import content_hash, read_package_bytes
 from kpress.publish import load_config
@@ -19,10 +20,17 @@ from kpress.publish.frontmatter import read_document_source
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-READING_URL = "explainer.html"
+READING_URL = "index.html"
 ASSET_DIR = "_kpress/assets"
 REFERENCES = {
+    "getting-started.md": REPO / "README.md",
     "kpress-design.md": REPO / "docs/kpress-design.md",
+    "kpress-block-language.md": REPO / "docs/kpress-block-language.md",
+    "kpress-static-publish.runbook.md": REPO / "docs/kpress-static-publish.runbook.md",
+    "kpress-operations-and-host-integration.md": REPO
+    / "docs/kpress-operations-and-host-integration.md",
+    "design-publication-system.md": REPO / "docs/design-publication-system.md",
+    "modules.md": REPO / "docs/modules/README.md",
     "design-devices-module.md": REPO / "src/kpress/devices/design-devices-module.md",
     "design-definitions-module.md": REPO / "src/kpress/definitions/design-definitions-module.md",
 }
@@ -142,10 +150,11 @@ def render_site() -> dict[str, bytes]:
         asset_mode=config.publish.resolved_asset_mode(),
         asset_url_prefix=f"./{ASSET_DIR}/",
     )
+    sample_options = replace(options, asset_url_prefix=f"../{ASSET_DIR}/")
     files = {f"reference/{name}": path.read_bytes() for name, path in REFERENCES.items()}
     for source in sorted((HERE / "content").glob("*.md")):
         doc = read_document_source(source)
-        route = f"{source.stem}.html"
+        route = f"samples/{source.stem}.html"
         _add_page(
             files,
             route,
@@ -160,14 +169,22 @@ def render_site() -> dict[str, bytes]:
                     sidematter=doc.sidematter,
                     trust_mode="sanitized",
                 ),
-                options,
+                sample_options,
             ),
         )
 
     header = templates.get_template("explainer-header.html")
     chrome = replace(
         options,
+        modules=tuple(
+            replace(module, glossary_href=f"samples/{module.glossary_href}")
+            if isinstance(module, DefinitionsModule) and module.glossary_href
+            else module
+            for module in options.modules
+        ),
         palette="warm",
+        content_card=False,
+        include_toc="off",
         show_frontmatter=False,
         head_extra_html=templates.get_template("explainer-head.html").render(),
         widgets={
@@ -194,7 +211,7 @@ def render_site() -> dict[str, bytes]:
         text = sources[view.source_name]
         page = render_page(
             DocumentInput(
-                title="KPress Explainer" if reading else f"KPress Explainer · {view.label}",
+                title="KPress" if reading else f"KPress · {view.label}",
                 source_text=text,
                 source_path=view.source_name,
                 logical_path=f"/{view.route}",
@@ -208,6 +225,7 @@ def render_site() -> dict[str, bytes]:
 
     files["explainer.md"] = markdown.encode()
     files["explainer.css"] = (HERE / "explainer.css").read_bytes()
+    files[".nojekyll"] = b""
     return files
 
 
@@ -232,6 +250,8 @@ def serve(port: int) -> None:
                 return
             data = files[route]
             media = guess_type(route)[0] or "application/octet-stream"
+            if route.endswith(".md"):
+                media = "text/plain; charset=utf-8"
             self.send_response(200)
             self.send_header("Content-Type", media)
             self.send_header("Content-Length", str(len(data)))
