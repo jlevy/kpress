@@ -5,7 +5,7 @@ title: Adopt the shared k-block language and verify module composition
 kind: task
 status: in_progress
 priority: 1
-version: 3
+version: 4
 spec_path: docs/project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md
 delegate: codex@spud10
 labels: []
@@ -16,11 +16,11 @@ hold_until: null
 review: pending
 review_changed_at: 2026-12-02T06:50:32.151Z
 created_at: 2026-12-02T06:38:48.695Z
-updated_at: 2026-12-02T06:50:32.151Z
+updated_at: 2026-12-02T06:58:42.832Z
 started_at: 2026-12-02T06:44:16.229Z
 ---
 Replace alpha colon fences and inline attrs with standalone and inline paired k-block, document the shared grammar and ownership, and verify plain, device, glossary and mixed module samples and predecessor parity.
 
 ## Notes
 
-PR #98 at 1e7de36 uses the shared paired k-block source grammar. The rewritten plan maps predecessor capabilities and intentional boundaries, the module designs live beside their code, and the five demo pages exercise plain Markdown, each module, and composition. All six KPress CI jobs passed. Thinking #15 was rebuilt on the exact pin and preserved its HTML IDs and 53 plus 14 unique glossary destinations. Ojoshe integration is in progress.
+KPress #98 at 1e7de36 passed all six jobs, including the five-page browser demo. The plan and code use one paired-tag language and preserve the predecessor capability map. Ojoshe #14 at 97f6a4d passed all four jobs, retained its host fold controller, and verified 20 glossary links, 1,099 same-origin links/assets and zero module diagnostics. Thinking #15 at c2846d0 rebuilt both PDFs, web editions and standalone copies on the same KPress pin, preserving all existing HTML IDs and 53 plus 14 unique glossary destinations. Guided reviews are updated. Editorial grammar choices and the touch-preview comparison remain graduation work.
