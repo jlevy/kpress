@@ -21,7 +21,7 @@
 }
 
 /* A reader who followed a term link lands on the entry: mark it without moving it. */
-.kpress .kpress-term:target {
+.kpress .kpress-term:has(> :target) {
   border-inline-start-color: var(--kpress-doc-accent);
 }
 

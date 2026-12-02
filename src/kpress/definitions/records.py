@@ -63,7 +63,9 @@ class DefinitionEntry:
     """One defined term.
 
     ``short_definition`` is the defining sentence: Markdown that bolds exactly the
-    forms ``expected_defined_forms`` returns. ``location`` is an opaque string an
+    forms ``expected_defined_forms`` returns. ``defined_form`` names the bolded primary
+    form when it differs from ``term``, as when an entry titled "Kernel and Image"
+    defines **kernel** and, as a co-definition, **image**. ``location`` is an opaque string an
     adapter supplies (for example ``glossary.yaml:87``) for diagnostics only; it is
     never part of an entry's identity.
     """
@@ -73,6 +75,7 @@ class DefinitionEntry:
     short_definition: str
     alternates: tuple[Alternate, ...] = ()
     co_definitions: tuple[str, ...] = ()
+    defined_form: str | None = None
     sources: tuple[SourceRef, ...] = ()
     notation: str | None = None
     detail: str | None = None
@@ -89,6 +92,7 @@ class DefinitionEntry:
                 "short_definition": self.short_definition,
                 "alternates": [alternate.to_dict() for alternate in self.alternates],
                 "co_definitions": list(self.co_definitions),
+                "defined_form": self.defined_form,
                 "sources": [source.to_dict() for source in self.sources],
                 "notation": self.notation,
                 "detail": self.detail,
@@ -478,6 +482,7 @@ class _ShapeReader:
                 sources.append(source)
         co_definitions = self.string_array(obj, "co_definitions", path, where)
         related = self.string_array(obj, "related", path, where)
+        _, defined_form = self.optional_string(obj, "defined_form", path, where)
         _, notation = self.optional_string(obj, "notation", path, where)
         _, detail = self.optional_string(obj, "detail", path, where)
         _, teaching_href = self.optional_string(obj, "teaching_href", path, where)
@@ -499,6 +504,7 @@ class _ShapeReader:
             short_definition=short_definition,
             alternates=tuple(alternates),
             co_definitions=co_definitions,
+            defined_form=defined_form,
             sources=tuple(sources),
             notation=notation,
             detail=detail,

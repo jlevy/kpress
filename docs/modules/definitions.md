@@ -48,6 +48,7 @@ shape in its own adapter.
 | `short_definition` | Yes | One standalone sentence in inline Markdown with the defined forms in bold. Used in the entry, previews, and print. |
 | `alternates` | No | Abbreviations and aliases, each `{"kind": "abbreviation" \| "alias", "text": ...}`. |
 | `co_definitions` | No | Other terms the same sentence defines, in order. |
+| `defined_form` | No | The bolded primary form when it differs from `term`, as when “Kernel and Image” defines **kernel** and **image**. |
 | `notation`, `detail` | No | More Markdown for the full entry. |
 | `related` | No | Ids of related entries, rendered as term links. |
 | `sources` | No | `{label, url, locator}` references, rendered under the entry. |
@@ -125,7 +126,7 @@ options = RenderOptions(modules=(module,))
 | `glossary_href` | none | Page holding the full entries, for links from other pages. |
 | `anchor_prefix` | `term-` | Prefix of each entry anchor. Use `""` to keep anchors you already published as bare ids. |
 | `heading_level` | `3` | Heading level of an entry; group headings use one level higher. |
-| `previews` | `false` | Add the preview button and its script to pages with term links. |
+| `previews` | `false` | Add the short-definition preview and its script to pages with term links. |
 | `preview_ids` | all | Limit previews to these record ids, for hosts that choose which terms earn one. |
 | `related_label`, `sources_label`, `teaching_label` | English | Labels of the entry’s detail lines. |
 
@@ -152,11 +153,11 @@ One group without its heading, or one entry:
 
 Text inside a `glossary` fence renders before the entries; text inside a `term` fence
 renders at the end of that entry.
-Each entry is a `section` with the anchor `#term-<id>`, a heading that gets the
-document’s usual slug and TOC entry, the short definition, and its detail, related
-terms, sources, and teaching link.
-Renaming a term changes the heading’s slug but not the entry anchor, so links stay
-valid.
+Each entry is a `section` whose heading carries the anchor `#term-<id>`, followed by the
+short definition and its detail, related terms, sources, and teaching link.
+The anchor is the authored id, reserved before any heading is slugged: renaming a term
+never moves it, and an ordinary heading with the same text gets a numbered suffix
+instead. The TOC links to the same anchor.
 
 ## Link to Terms
 
@@ -181,15 +182,19 @@ With `previews: true`, a page that has term links also carries:
 
 - one `<template data-kpress-term-previews>` pool holding each linked term’s sanitized
   short definition, once per term, and
-- `modules/definitions/preview.js`, which adds a small button after each eligible term
+- `modules/definitions/preview.js`, which attaches a small panel to each eligible term
   link.
 
-The button opens a nonmodal panel with the short definition and a **Full entry** link.
-Tab moves from the button into the panel; Escape or Close returns focus to the button; a
-click elsewhere or tabbing past the panel closes it.
-The link itself is unchanged, and KPress’s generic same-page link tooltip skips term
-links (`data-kpress-no-tooltip`) so a link never gets two pop-ups.
-The button and panel never print.
+Term links always have a dotted underline.
+With previews on, hovering a term link opens a panel with its short definition and a
+**Full entry** link, and keyboard focus on the link opens it too.
+Tab moves from the link into the panel; Escape closes it and returns focus to the link;
+a click elsewhere or tabbing past the panel closes it.
+The link itself is unchanged, so a click still goes to the entry, and touch keeps native
+navigation. Screen readers hear the short definition as the link’s description.
+KPress’s generic same-page link tooltip skips term links (`data-kpress-no-tooltip`), so
+a link never gets two pop-ups.
+The panel never prints.
 
 Pages without term links carry no pool and no script.
 A preview whose definition contains math selects the math assets for its page.

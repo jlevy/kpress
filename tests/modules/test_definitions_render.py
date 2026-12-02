@@ -113,11 +113,8 @@ def test_enabled_but_unused_module_changes_nothing(
 def test_term_entry_has_authored_anchor_heading_and_details() -> None:
     rendered = _render("# Doc\n\n::: term directed-acyclic-graph\n:::\n")
     body = _body(rendered.html)
-    assert (
-        '<section class="kpress-term" id="term-directed-acyclic-graph" '
-        'data-kpress-term="directed-acyclic-graph">'
-    ) in body
-    assert '<h3 id="directed-acyclic-graph">directed acyclic graph</h3>' in body
+    assert '<section class="kpress-term" data-kpress-term="directed-acyclic-graph">' in body
+    assert '<h3 id="term-directed-acyclic-graph">directed acyclic graph</h3>' in body
     assert (
         '<p class="kpress-term-definition">A <strong>directed acyclic graph (DAG)</strong>' in body
     )
@@ -135,7 +132,9 @@ def test_term_entry_has_authored_anchor_heading_and_details() -> None:
     assert 'href="https://example.org/dag"' in body
     assert "Example notes, §2" in body
     assert '<a href="graphs.html#dependencies">Where this is explained</a>' in body
-    assert [entry.title for entry in rendered.toc] == ["directed acyclic graph"]
+    assert [(entry.title, entry.href) for entry in rendered.toc] == [
+        ("directed acyclic graph", "#term-directed-acyclic-graph")
+    ]
     assert body.count("A <strong>directed acyclic graph (DAG)</strong>") == 1
 
 
@@ -188,9 +187,15 @@ def test_unknown_terms_and_missing_entries_report_and_keep_text() -> None:
     assert ("term_entry_missing", "line 1") in found
 
 
-def test_anchor_prefix_and_collision_diagnostic() -> None:
+def test_bare_anchor_prefix_keeps_published_ids_and_moves_same_named_headings() -> None:
     rendered = _render("# Vertex\n\n::: term vertex\n:::\n", anchor_prefix="")
-    assert 'id="vertex" data-kpress-term="vertex"' in rendered.html
+    assert '<h1 id="vertex-1">Vertex</h1>' in rendered.html
+    assert '<h3 id="vertex">vertex</h3>' in rendered.html
+    assert rendered.diagnostics == []
+
+
+def test_anchor_collision_with_a_non_heading_id_is_reported() -> None:
+    rendered = _render('<div id="term-vertex">Raw.</div>\n\n::: term vertex\n:::\n')
     assert [d["type"] for d in rendered.diagnostics] == ["term_anchor_collision"]
 
 

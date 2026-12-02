@@ -288,3 +288,48 @@ def test_emphasis_comparison_waits_for_valid_forms() -> None:
     assert _codes(_edge("An **edge**.", alternates=(Alternate(kind="alias", text="(link)"),))) == [
         "invalid-alternate"
     ]
+
+
+def test_defined_form_replaces_the_term_as_the_primary_bold_form() -> None:
+    from kpress.definitions import DefinitionEntry, check_definitions, expected_defined_forms
+    from kpress.definitions.records import DefinitionSet
+
+    entry = DefinitionEntry(
+        id="kernel-and-image",
+        term="Kernel and Image",
+        defined_form="kernel",
+        co_definitions=("image",),
+        short_definition="The **kernel** of a map is what it sends to zero; its **image** is what it reaches.",
+    )
+    assert expected_defined_forms(entry) == ("kernel", "image")
+    assert check_definitions(DefinitionSet(version=1, entries=(entry,))) == []
+    wrong = DefinitionEntry(
+        id="kernel-and-image",
+        term="Kernel and Image",
+        co_definitions=("image",),
+        short_definition=entry.short_definition,
+    )
+    codes = [d.code for d in check_definitions(DefinitionSet(version=1, entries=(wrong,)))]
+    assert "emphasis-mismatch" in codes
+
+
+def test_defined_form_round_trips_and_rejects_blank_text() -> None:
+    from kpress.definitions import check_definitions, parse_definitions
+
+    data = {
+        "version": 1,
+        "entries": [
+            {
+                "id": "kernel-and-image",
+                "term": "Kernel and Image",
+                "defined_form": "kernel",
+                "co_definitions": ["image"],
+                "short_definition": "The **kernel** maps to zero; the **image** is reached.",
+            }
+        ],
+    }
+    parsed = parse_definitions(data)
+    assert parse_definitions(parsed.to_dict()) == parsed
+    data["entries"][0]["defined_form"] = "  "
+    blank = parse_definitions(data)
+    assert [d.code for d in check_definitions(blank)] == ["empty-text"]

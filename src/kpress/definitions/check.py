@@ -168,6 +168,9 @@ class _Checker:
                     entry,
                 )
 
+        if entry.defined_form is not None:
+            self.check_text(entry.defined_form, f"{path}.defined_form", "defined form", entry)
+
         for co_index, form in enumerate(entry.co_definitions):
             self.check_text(form, f"{path}.co_definitions[{co_index}]", "co_definition", entry)
 

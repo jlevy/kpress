@@ -16,7 +16,7 @@ Syntax, registered only when a host enables the module with a ``DefinitionSet``:
 
 Entries are generated as Markdown and parsed with the document, so their headings get
 the document's slugs and TOC entries, their Markdown gets the document's trust policy,
-and their wrapper carries the record's authored id as a stable anchor.
+and each entry heading carries the record's authored id as its stable anchor.
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ from mdit_py_plugins.container import container_plugin
 
 from kpress.definitions.contract import DEFINITIONS_STYLESHEET, MODULE_ID, PREVIEW_SCRIPT
 from kpress.definitions.records import DefinitionEntry, DefinitionSet
+from kpress.format.markdown import HEADING_ID_META
 from kpress.format.model import Diagnostic
 from kpress.format.modules import (
     ModuleRenderContext,
@@ -135,10 +136,7 @@ class DefinitionsModule:
         self, tokens: list[Token], idx: int, _options: object, _env: object
     ) -> str:
         entry_id = str(tokens[idx].meta["entry_id"])
-        return (
-            f'<section class="kpress-term" id="{escape(self.anchor(entry_id), quote=True)}" '
-            f'data-kpress-term="{escape(entry_id, quote=True)}">\n'
-        )
+        return f'<section class="kpress-term" data-kpress-term="{escape(entry_id, quote=True)}">\n'
 
     def _expand_entries(self, md: MarkdownIt) -> Any:
         by_id = self.definitions.by_id()
@@ -236,7 +234,12 @@ class DefinitionsModule:
         del env, line
         opener = Token("kpress_term_open", "section", 1)
         opener.meta["entry_id"] = entry.id
-        return [opener, *_parse_snippet(md, self.entry_markdown(entry))]
+        body = _parse_snippet(md, self.entry_markdown(entry))
+        # The entry heading carries the authored anchor, reserved ahead of every slug, so
+        # a heading rename never moves it and no ordinary heading can take it.
+        heading = next(token for token in body if token.type == "heading_open")
+        heading.meta[HEADING_ID_META] = self.anchor(entry.id)
+        return [opener, *body]
 
     def entry_markdown(self, entry: DefinitionEntry) -> str:
         """The Markdown body of a full entry (heading, definition, and details).

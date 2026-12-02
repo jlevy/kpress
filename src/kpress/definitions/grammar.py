@@ -47,11 +47,12 @@ def expected_defined_forms(entry: DefinitionEntry) -> tuple[str, ...]:
     alternates follow in a parenthetical joined by ``or``: abbreviations first, then
     aliases, each in declared order, with ``or`` leading a parenthetical that holds
     only aliases. So ``directed acyclic graph (DAG)``, ``vertex (or node)``, and
-    ``term (ABC or other name)``. Each co-definition follows the primary form.
+    ``term (ABC or other name)``. The primary form starts from ``defined_form`` when an
+    entry sets it, else from ``term``. Each co-definition follows the primary form.
     Forms are NFC-normalized with whitespace collapsed.
     """
 
-    primary = normalize_form(entry.term)
+    primary = normalize_form(entry.defined_form or entry.term)
     if entry.alternates:
         primary = f"{primary} ({_alternate_label(entry.alternates)})"
     return (primary, *(normalize_form(form) for form in entry.co_definitions))
@@ -217,6 +218,8 @@ def _forms_are_checkable(entry: DefinitionEntry) -> bool:
     """False when other diagnostics already make the expected forms meaningless."""
 
     if not entry.term.strip():
+        return False
+    if entry.defined_form is not None and not entry.defined_form.strip():
         return False
     for alternate in entry.alternates:
         if alternate.kind not in ALTERNATE_KINDS or not alternate.text.strip():
