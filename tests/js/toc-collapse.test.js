@@ -90,6 +90,39 @@ afterEach(() => {
 });
 
 describe("collapsible TOC", () => {
+  it("binds an expanded server outline without hiding any entries", async () => {
+    const { initKpressToc } = await importFresh("toc.js");
+    collapsibleTocMarkup();
+    const button = expandAllButton();
+    button.setAttribute("disabled", "");
+    button.setAttribute("aria-expanded", "true");
+    button.setAttribute("aria-label", "Collapse TOC");
+    button.setAttribute("title", "Collapse TOC");
+
+    const dispose = initKpressToc(document);
+    expect(button.disabled).toBe(false);
+    clickLink("#a");
+    settle();
+    expect(document.querySelectorAll(".kpress-toc-collapsed")).toHaveLength(0);
+    button.click();
+    expect(isCollapsed("#a1")).toBe(true);
+    expect(isCollapsed("#b1")).toBe(true);
+    expect(button.getAttribute("aria-label")).toBe("Expand TOC");
+    button.click();
+    expect(document.querySelectorAll(".kpress-toc-collapsed")).toHaveLength(0);
+
+    const override = { collapseDepth: 2 };
+    dispose();
+    expect(button.disabled).toBe(true);
+    const restore = initKpressToc(document, override);
+    expect(isCollapsed("#a2")).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    restore();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-label")).toBe("Collapse TOC");
+    expect(button.disabled).toBe(true);
+  });
+
   it("starts with deep entries collapsed, spine and pre-spine head visible", async () => {
     const { initKpressToc } = await importFresh("toc.js");
     collapsibleTocMarkup();

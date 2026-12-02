@@ -176,10 +176,13 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     Number.isInteger(collapseDepthSetting) && collapseDepthSetting >= 1
       ? collapseDepthSetting
       : null;
+  const serverControl = toc.querySelector("[data-kpress-toc-expand-all]");
+  const serverExpanded = serverControl?.getAttribute("aria-expanded") === "true";
+  const initiallyExpanded = typeof config.collapseDepth !== "number" && serverExpanded;
   const expandOnScroll =
     typeof config.expandOnScroll === "boolean"
       ? config.expandOnScroll
-      : toc.getAttribute("data-kpress-toc-expand-on-scroll") !== "false";
+      : !initiallyExpanded && toc.getAttribute("data-kpress-toc-expand-on-scroll") !== "false";
 
   // Config-tunable aspects (JS-channel config may carry callbacks): a custom
   // toggle icon and the toggle-visibility policy.
@@ -317,15 +320,9 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
       }
     });
 
-    const expandAllButton = toc.querySelector("[data-kpress-toc-expand-all]");
-    if (expandAllButton) {
-      const originallyHidden = expandAllButton.hasAttribute("hidden");
-      expandAllButton.setAttribute("hidden", "");
-      cleanups.push(() => {
-        if (!originallyHidden) {
-          expandAllButton.removeAttribute("hidden");
-        }
-      });
+    if (serverControl && !serverControl.hasAttribute("hidden")) {
+      serverControl.setAttribute("hidden", "");
+      cleanups.push(() => serverControl.removeAttribute("hidden"));
     }
   }
 
@@ -377,8 +374,8 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
         groupOfLink.set(link, group);
       }
     }
-    if (rows.some((row) => row.deep)) {
-      let allExpanded = false;
+    if (rows.some((row) => row.deep && row.group !== null)) {
+      let allExpanded = initiallyExpanded;
       /** @type {Element | null} */
       let activeGroup = null;
       const applyCollapseState = () => {
@@ -391,7 +388,7 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
           row.item.classList.toggle("kpress-toc-collapsed", !visible);
         }
       };
-      let expandAllButton = toc.querySelector("[data-kpress-toc-expand-all]");
+      let expandAllButton = serverControl;
       /** @type {(() => void) | null} */
       let removeGeneratedChrome = null;
       if (!expandAllButton) {
@@ -411,9 +408,6 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
         generatedButton.className = "kpress-toc-expand-all";
         generatedButton.type = "button";
         generatedButton.setAttribute("data-kpress-toc-expand-all", "");
-        generatedButton.setAttribute("aria-expanded", "false");
-        generatedButton.setAttribute("aria-label", "Expand TOC");
-        generatedButton.setAttribute("title", "Expand TOC");
         for (const iconName of ["chevrons-up-down", "chevrons-down-up"]) {
           const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
           icon.setAttribute("class", "kpress-toc-expand-all-icon");
@@ -437,18 +431,20 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
           }
         };
       }
-      if (expandAllButton) {
-        on(expandAllButton, "click", () => {
-          allExpanded = !allExpanded;
-          expandAllButton.setAttribute("aria-expanded", String(allExpanded));
-          // The explanatory tooltip and the accessible name stay in sync
-          // (icon-only affordance rule: label in aria-label/title, no text).
-          const label = allExpanded ? "Collapse TOC" : "Expand TOC";
-          expandAllButton.setAttribute("aria-label", label);
-          expandAllButton.setAttribute("title", label);
-          applyCollapseState();
-        });
-      }
+      const originallyDisabled = expandAllButton.hasAttribute("disabled");
+      const setButtonState = (/** @type {boolean} */ expanded) => {
+        const label = expanded ? "Collapse TOC" : "Expand TOC";
+        expandAllButton.setAttribute("aria-expanded", String(expanded));
+        expandAllButton.setAttribute("aria-label", label);
+        expandAllButton.setAttribute("title", label);
+      };
+      setButtonState(allExpanded);
+      expandAllButton.removeAttribute("disabled");
+      on(expandAllButton, "click", () => {
+        allExpanded = !allExpanded;
+        setButtonState(allExpanded);
+        applyCollapseState();
+      });
       // Group handoff waits for the active entry to settle: rapid scrolling
       // (and the smooth glide after a TOC click) sweeps the scroll-spy across
       // every intermediate section, and expanding/collapsing groups mid-sweep
@@ -467,6 +463,9 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
         }
       };
       followActiveGroup = (link) => {
+        if (!expandOnScroll) {
+          return;
+        }
         const group = (link && groupOfLink.get(link)) ?? null;
         if (group === activeGroup) {
           cancelSettle();
@@ -486,16 +485,17 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
       applyCollapseState();
       cleanups.push(() => {
         cancelSettle();
-        if (expandAllButton) {
-          expandAllButton.setAttribute("aria-expanded", "false");
-          expandAllButton.setAttribute("aria-label", "Expand TOC");
-          expandAllButton.setAttribute("title", "Expand TOC");
-        }
+        setButtonState(serverExpanded);
+        expandAllButton.toggleAttribute("disabled", originallyDisabled);
         for (const row of rows) {
           row.item.classList.remove("kpress-toc-collapsed");
         }
         removeGeneratedChrome?.();
       });
+    } else if (serverControl && !serverControl.hasAttribute("hidden")) {
+      // A host may override the depth beyond the deepest emitted entry.
+      serverControl.setAttribute("hidden", "");
+      cleanups.push(() => serverControl.removeAttribute("hidden"));
     }
   }
 

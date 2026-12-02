@@ -999,18 +999,18 @@ enforce “always use CSS vars”).
   interaction strength.
   All three are public document variables, so a host can override them directly on the
   KPress document scope.
-  The neutral default is a subtle link tint, re-derived per light/dark theme.
+  The neutral preset takes its light and dark code fills from Metabrowser.
+  [Light code fill](https://github.com/jlevy/metabrowser/blob/b4a96ca079ade9723a65853f00bd6816aff7a36e/src/metabrowser/static/styles.css#L897)
+  ·
+  [Dark code fill](https://github.com/jlevy/metabrowser/blob/b4a96ca079ade9723a65853f00bd6816aff7a36e/src/metabrowser/static/styles.css#L1564).
   All first-party color literals are written as `oklch()` (exact, round-trip-verified
   conversions; see `devtools/css_to_oklch.py`).
 - **Palette presets:** default sets for common cases, each a named bundle of public
   document color tokens keyed on `.kpress[data-kpress-palette="<name>"]` and selected
-  via `RenderOptions.palette` / `format.palette`. `neutral` is the default (no
-  overrides); `warm` is *systematic with neutral*: every token keeps neutral’s lightness
-  and near-identical chroma, and only a few are tastefully warm instead of neutral gray:
-  ink/muted/border and the surface fills rotate to a warm greige/tan hue, the link keeps
-  the warm preset’s own teal, and the hover/selected interaction tints are deliberately
-  a step lighter than the plain rotation: gentle, quiet tan highlights.
-  Everything else (page bg, success, selection strength) inherits neutral unchanged.
+  via `RenderOptions.palette` / `format.palette`. `neutral` is the default.
+  `warm` uses cream code surfaces in light mode and a warm tint in dark mode, with teal
+  ink, borders and links.
+  The document canvas and status colors are shared by both presets.
   A host can select a preset and still override any single var on top: *simple stays
   simple, complex stays possible.*
 - **Content card:** the reading column rendered as a bordered sheet floating over the
@@ -2485,33 +2485,33 @@ A host that wants the historical count-only behavior sets `toc_min_words: 0` and
 
 ### Collapsible TOC
 
-Long documents overflow the TOC pane, so the TOC supports depth collapse, off by
-default:
+A nested TOC opens fully expanded.
+Its **Collapse TOC** button reduces the outline to its shallowest emitted heading level.
+**Expand TOC** restores every entry.
+A flat outline has no disclosure button.
+The server renders the button beside Contents and includes every link in the HTML. The
+button remains disabled until the behavior binds, so the header and rows retain their
+initial size and all links work without JavaScript.
 
-- `format.toc_collapse_depth` (`RenderOptions.toc_collapse_depth`, YAML key
-  `toc_collapse_depth`; also on `KPressRenderRequest` for the dynamic path): the deepest
-  **normalized TOC depth** that stays visible when collapsed.
-  `None`/absent (the default) disables the feature; the markup is byte-identical to the
-  always-expanded TOC. Must be an integer ≥ 1 (validated at the YAML and dynamic-request
-  boundaries). Depth is `TocEntry.level`, not the heading tag: the title H1 is dropped
-  and level gaps are closed, so in the common one-H1-title document depth 1 is the H2
-  spine, depth 2 reaches H3, and depth 3 reaches H4.
-- `format.toc_expand_on_scroll` (default `true`, meaningful only with collapse on):
-  scroll-follow — the top-level group containing the scroll-spy’s active entry is always
-  expanded, so the reader sees the subsections of where they are.
-  Collapse-all returns to this baseline, which still shows the active group.
+Set `format.toc_collapse_depth` to a positive integer to start a document with its
+deeper entries collapsed when JavaScript binds.
+Static YAML, `RenderOptions`, and `KPressRenderRequest` accept the same setting.
+The value uses normalized TOC depth.
+In a document with one H1 title, depth 1 usually shows the H2 sections and depth 2
+includes their H3 subsections.
+An explicit depth that includes every entry needs no disclosure button.
 
-When collapse is on *and* at least one entry is deeper than the threshold, the server
-wraps the Contents title in `kpress-toc-header` and renders the `kpress-toc-expand-all`
-icon button — a deliberately quiet chevrons control (both sprite glyphs
-`chevrons-up-down` / `chevrons-down-up` render, colored like the Contents label; CSS
-shows one per `aria-expanded` state) — plus `data-kpress-toc-collapse-depth` /
-`data-kpress-toc-expand-on-scroll` on the nav.
-The `toc` behavior partitions the flat entry list into spine groups (entries before the
-first spine entry form an always-visible head group), and a deep row is visible iff
-expand-all is on or scroll-follow marks its group active; hidden rows carry
-`kpress-toc-collapsed` and animate closed with the standard motion tokens
-(reduced-motion suppression applies).
+For a pre-collapsed TOC, `format.toc_expand_on_scroll` defaults to `true`. The group
+containing the active heading stays open when the reader collapses the outline.
+Set it to `false` to keep all deeper rows closed until the reader selects **Expand
+TOC**.
+
+The server renders both chevron glyphs in `kpress-toc-expand-all`. CSS selects the
+visible glyph from `aria-expanded`. The nav carries `data-kpress-toc-collapse-depth` and
+an optional `data-kpress-toc-expand-on-scroll`. The behavior groups each entry at the
+chosen depth with its following descendants.
+Entries before the first parent stay visible.
+Closed rows carry `kpress-toc-collapsed` and respect reduced-motion preferences.
 The scroll-follow handoff waits for the reading position to **settle** in one group
 (`TOC_SCROLL_FOLLOW_SETTLE_MS` in `toc.js`): rapid scrolling and the smooth glide after
 a TOC click sweep the scroll-spy across intermediate sections, and only the group the
@@ -2527,7 +2527,7 @@ hierarchy and active marker on the correct side in right-to-left documents.
 JS-channel config `collapseDepth` / `expandOnScroll` via
 `kpress.behaviors.configure("toc", ...)` overrides the data attributes (a config
 `collapseDepth` of `0` disables collapse).
-When JS config enables collapse on server markup that rendered the feature off, the
+When JS config enables collapse on server markup without a disclosure button, the
 behavior creates the same accessible header and expand-all chrome and adds the CSS
 activation attribute for that binding.
 Disposal removes generated chrome, restores the original attribute, clears collapsed

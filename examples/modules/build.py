@@ -151,10 +151,12 @@ def _highlight_source(page: RenderedPage, source: str, language: str) -> Rendere
     # Pygments adds a final line break to formatted text without one.
     if not source.endswith("\n"):
         code = code.removesuffix("\n")
-    marker = f">{SOURCE_MARKER}</code>"
+    marker = f'<code class="language-text">{SOURCE_MARKER}</code>'
     if page.html.count(marker) != 1:
         raise ValueError("KPress source viewer did not emit its code content")
-    return replace(page, html=page.html.replace(marker, f">{code}</code>", 1))
+    return replace(
+        page, html=page.html.replace(marker, f'<code class="language-{language}">{code}</code>', 1)
+    )
 
 
 def render_site() -> dict[str, bytes]:
@@ -167,7 +169,7 @@ def render_site() -> dict[str, bytes]:
     config = load_config(HERE / "kpress.yml")
     defaults = RenderOptions(
         asset_mode=config.publish.resolved_asset_mode(),
-        palette="warm",
+        palette=config.format.palette,
         content_card=False,
         include_toc="auto",
         toc_min_headings=3,
@@ -252,12 +254,11 @@ def render_site() -> dict[str, bytes]:
                 )
                 sources = (markdown, rendered.html)
             else:
-                source_name = page.source if index == 1 else page.route
                 rendered = render_page(
                     DocumentInput(
                         title=title,
                         source_text=SOURCE_MARKER,
-                        source_path=source_name,
+                        source_path="",
                         logical_path=f"/{route}",
                         trust_mode="sanitized",
                     ),

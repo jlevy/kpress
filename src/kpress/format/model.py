@@ -279,9 +279,9 @@ class RenderOptions:
     toc_rail: TocRail = "auto"
     # Collapsible TOC: deepest normalized TOC depth (TocEntry.level, 1-based;
     # in the common one-H1-title document depth 1 is H2) that stays visible
-    # when collapsed. None (default) disables collapse entirely and keeps the
-    # markup byte-identical. Must be >= 1 when set; validated at the YAML and
-    # dynamic-request boundaries. See docs/kpress-design.md "TOC".
+    # when collapsed. None (default) starts a nested TOC fully expanded and
+    # lets the reader collapse it to its root. YAML and dynamic requests
+    # validate explicit depths as integers >= 1. See docs/kpress-design.md "TOC".
     toc_collapse_depth: int | None = None
     # Meaningful only when toc_collapse_depth is set: keep the active
     # top-level TOC group expanded as the reader scrolls (scroll-follow).

@@ -531,7 +531,8 @@
    ============================================================================ */
 
 /* neutral -- light (default; also the pre-JS / no-attribute state). :root drives
-   the standalone shell; .kpress drives the embedded fragment. */
+   the standalone shell; .kpress drives the embedded fragment. Code fills match
+   Metabrowser's embedded-code palette in both themes. */
 :root,
 .kpress {
   --kpress-doc-text: oklch(21.01% 0.0318 264.7);
@@ -542,7 +543,7 @@
   --kpress-doc-border-hairline: oklch(42.00% 0.006 260.7);
   --kpress-doc-link: oklch(45.76% 0.1445 254.7);
   --kpress-doc-bg: oklch(100.00% 0 0);
-  --kpress-doc-code-bg: oklch(97.85% 0.0045 258.3);
+  --kpress-doc-code-bg: oklch(97.6% 0.004 247.9);
   --kpress-doc-surface-hover: color-mix(in srgb, var(--kpress-doc-link) 8%, transparent);
   --kpress-doc-surface-selected: color-mix(in srgb, var(--kpress-doc-link) 10%, transparent);
   --kpress-doc-success: oklch(52.73% 0.1371 150.1);
@@ -569,7 +570,7 @@
   --kpress-doc-border-hairline: oklch(42.00% 0.006 260.7);
   --kpress-doc-link: oklch(45.76% 0.1445 254.7);
   --kpress-doc-bg: oklch(100.00% 0 0);
-  --kpress-doc-code-bg: oklch(97.85% 0.0045 258.3);
+  --kpress-doc-code-bg: oklch(97.6% 0.004 247.9);
   --kpress-doc-surface-hover: color-mix(in srgb, var(--kpress-doc-link) 8%, transparent);
   --kpress-doc-surface-selected: color-mix(in srgb, var(--kpress-doc-link) 10%, transparent);
   --kpress-doc-success: oklch(52.73% 0.1371 150.1);
@@ -618,7 +619,7 @@
   --kpress-doc-border-hairline: oklch(80.00% 0.008 254.1);
   --kpress-doc-link: oklch(76.68% 0.1208 255.4);
   --kpress-doc-bg: oklch(18.98% 0.0094 255.6);
-  --kpress-doc-code-bg: oklch(24.16% 0.0153 256.8);
+  --kpress-doc-code-bg: oklch(25% 0.017 264.2);
   --kpress-doc-surface-hover: color-mix(in srgb, var(--kpress-doc-muted) 85%, var(--kpress-doc-bg));
   --kpress-doc-surface-selected: color-mix(in srgb, var(--kpress-doc-link) 10%, transparent);
   --kpress-doc-success: oklch(72.27% 0.192 149.6);

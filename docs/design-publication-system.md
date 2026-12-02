@@ -26,14 +26,13 @@ meaning.
 
 Use the Squares joined strip for document navigation, with a tinted selection and
 `aria-current` for the selected destination.
-The explainer uses equal CSS grid tracks for its five primary links.
-Below 40 rem of available space, it puts three links on the first row and two on the
-second. Below 18.5 rem, it uses one column.
-The tracks leave room for the widest label in the web font and the fallback at each
-breakpoint, so font arrival cannot change the row heights.
+Size document links, sample links, and format choices to their labels and padding.
+Let document and sample links wrap to new rows in a narrow container.
+The joined format control can wrap its labels when space is tight.
 Use equal side tracks at wide widths to center the article under the tabs while the
 KPress contents rail stays to its left.
 Use the native drawer at narrow widths.
+The standard contents control expands or collapses nested headings in either layout.
 Leave the page and contents rail unframed.
 Hosts can set `--publication-toc-border` or use KPress’s card styling for a framed page.
 Center the format chooser below the document tabs.
@@ -42,8 +41,8 @@ Give the chooser and the document tabs a visible keyboard focus ring.
 Let the toolbar wrap around whole controls.
 
 Keep navigation layout and reading measure in the publication stylesheet.
-A host adopting the example can adjust its tracks, breakpoints, or measure there and
-inherit KPress’s font and palette hooks.
+A host adopting the example can adjust its spacing and reading measure there and inherit
+KPress’s font and palette hooks.
 Use ordinary CSS for visual changes.
 For example, set `--publication-toc-border: 1px solid var(--kpress-doc-border)` on the
 site root to frame its contents rail.
@@ -53,10 +52,14 @@ Keep it with the first word of the link while the rest of the label wraps normal
 Document and format navigation already name their role as a group and use text labels.
 
 Offer only the formats the page can actually provide.
-Show the literal Markdown and HTML with syntax highlighting and a simple file name for
-context. Give source a maximum measure of about 100 monospace characters.
+Show the literal Markdown and HTML with syntax highlighting under the document title.
+Give source a maximum measure of about 100 monospace characters.
 Wrap longer lines visually so selecting and copying still gives the original text.
-Use a contrast glyph for the theme control.
+Use a contrast glyph for the theme control and align it with the reading column at wide
+widths. Keep a comfortable inset at narrower widths.
+Use KPress’s default palette for embedded snippets and the reading canvas for full-file
+source views, as in Metabrowser.
+Hosts can select the Warm palette.
 Use the reader’s print action for a local PDF, or link a generated PDF for a publication
 with a checked print edition.
 Hide screen navigation in print.
@@ -99,7 +102,8 @@ The published site leaves asset cache headers to its host.
 The explainer preloads the upright Source Sans 3 face used by the tabs on every page and
 uses Squares’ measured Arial and Liberation Sans fallback metrics for the UI. Squares
 observed that a late upright face caused a mobile tab to wrap even with a preload.
-The fallback keeps the tab layout close while the font loads.
+Following Metabrowser, the navigation face uses `font-display: optional` so late font
+arrival leaves the face and layout already painted for that visit in place.
 Squares preloads several PT Serif faces for its article openings.
 KPress allows a different saved reading face and its source views have no serif prose,
 so the shared preload covers only the common UI face.

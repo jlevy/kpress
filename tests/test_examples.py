@@ -238,6 +238,7 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
             view = files[f"{stem}-{suffix}.html"].decode()
             assert "kpress-source-truncation-warning" not in view
             assert '<meta name="robots" content="noindex, follow">' in view
+            assert '<p class="kpress-source-meta">' not in view
             visible = re.search(r'<pre class="kpress-code"><code[^>]*>(.*?)</code>', view, re.S)
             assert visible and "kpress-token-" in visible[1]
             text = re.sub(r"</?span[^>]*>", "", visible[1])

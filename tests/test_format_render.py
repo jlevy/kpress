@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kpress.format import (
     DocumentInput,
+    DocumentTree,
     RenderOptions,
     parse_markdown,
     read_package_text,
@@ -692,7 +695,7 @@ def test_resolve_widgets_removes_only_explicit_off_values() -> None:
 _COLLAPSIBLE_DOC = "# One\n\n## Two\n\n### Deep A\n\n## Three\n\n### Deep B\n"
 
 
-def test_toc_collapse_off_renders_todays_markup() -> None:
+def test_nested_toc_defaults_to_an_expanded_control() -> None:
     page = render_page(
         DocumentInput(
             title="Doc",
@@ -702,10 +705,36 @@ def test_toc_collapse_off_renders_todays_markup() -> None:
         ),
         RenderOptions(include_toc="on"),
     )
-    assert "kpress-toc-header" not in page.html
-    assert "kpress-toc-expand-all" not in page.html
-    assert "data-kpress-toc-collapse-depth" not in page.html
+    assert 'data-kpress-toc-collapse-depth="1"' in page.html
+    assert (
+        'disabled aria-expanded="true" aria-label="Collapse TOC" title="Collapse TOC"' in page.html
+    )
+    assert 'class="kpress-toc-collapsed"' not in page.html
     assert "data-kpress-toc-expand-on-scroll" not in page.html
+
+
+@pytest.mark.parametrize(
+    ("levels", "has_children"), [((2, 3), True), ((3, 2), False), ((2, 2), False)]
+)
+def test_toc_uses_the_hierarchy_emitted_by_a_host(
+    levels: tuple[int, int], has_children: bool
+) -> None:
+    source = "# Title\n\n## One\n\n## Two\n"
+
+    def transform(tree: DocumentTree) -> DocumentTree:
+        return replace(
+            tree,
+            toc=[
+                replace(entry, level=level) for entry, level in zip(tree.toc, levels, strict=True)
+            ],
+        )
+
+    html = render_fragment(
+        DocumentInput(title="Doc", source_text=source, source_path="doc.md", body_markdown=source),
+        RenderOptions(include_toc="on", transform_tree=transform),
+    ).html
+    assert ('data-kpress-toc-collapse-depth="2"' in html) == has_children
+    assert ("data-kpress-toc-expand-all" in html) == has_children
 
 
 def test_toc_collapse_renders_header_button_and_settings() -> None:
@@ -746,11 +775,12 @@ def test_toc_collapse_scroll_follow_off_is_stamped() -> None:
     assert 'data-kpress-toc-expand-on-scroll="false"' in page.html
 
 
-def test_toc_collapse_with_nothing_collapsible_renders_no_control() -> None:
+@pytest.mark.parametrize("depth", [None, 1])
+def test_toc_collapse_with_nothing_collapsible_renders_no_control(depth: int | None) -> None:
     flat = "# One\n\n## Two\n\n## Three\n"
     page = render_page(
         DocumentInput(title="Doc", source_text=flat, source_path="doc.md", body_markdown=flat),
-        RenderOptions(include_toc="on", toc_min_headings=1, toc_collapse_depth=1),
+        RenderOptions(include_toc="on", toc_min_headings=1, toc_collapse_depth=depth),
     )
     assert "kpress-toc-header" not in page.html
     assert "kpress-toc-expand-all" not in page.html

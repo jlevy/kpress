@@ -37,19 +37,23 @@ encryption explainer.
 Center the article and the tabs on wide screens with equal side tracks and the native
 KPress contents rail on the left.
 Use the native contents drawer at narrow widths.
+Include the standard expand and collapse control for nested tables of contents.
 Keep the same serif reading role from the opening paragraph through the body.
-Use the Thinking contrast glyph for the KPress settings control.
+Use the Thinking contrast glyph for the KPress settings control and align it to the
+reading column using the host inset tokens.
 Center the rounded format chooser below the tabs and leave the contents rail unframed.
-Keep the header geometry stable across routes.
+Size primary links, sample links, and format choices to their text.
+Use the optional navigation font to prevent a late font from reflowing the header.
 Send the complete reading layout and resolve the saved theme in the generated page.
 Deliver the shared publication CSS as a versioned, render-blocking stylesheet and use
 Squares’ bounded navigation prerender as an enhancement.
-Wrap source at a capped, character-based measure and show filename metadata on the
-source pages.
-Mark text links to mounted documents with the shared document icon and keep
-the mark with the opening word when a link wraps.
-Use the Metabrowser treatment as a reference for legible syntax and restrained metadata
-while reusing KPress’s existing syntax palette and reader.
+Wrap source at a capped, character-based measure and use the document title on source
+pages. Inherit the neutral KPress palette for snippets and use the reading canvas for
+full-file source views.
+Mark text links to mounted documents with the shared document icon and keep the mark
+with the opening word when a link wraps.
+Follow Metabrowser’s layout for copying code.
+The code scrolls inside the frame that anchors its copy button.
 Load this stylesheet only on the documentation site.
 [Suggested Publication Design](../../../design-publication-system.md)
 

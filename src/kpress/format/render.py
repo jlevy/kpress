@@ -6,6 +6,7 @@ import json
 import re
 from functools import lru_cache
 from html import escape
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -125,17 +126,20 @@ def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
         f'<a class="toc-link" href="{escape(entry.href)}">{escape(entry.title)}</a></li>'
         for entry in tree.toc
     )
-    # Collapse renders only when the setting is on AND something is actually
-    # deeper than the threshold; otherwise the markup stays byte-identical to
-    # the always-expanded TOC (existing hosts and goldens see no change).
-    collapse_depth = options.toc_collapse_depth
-    collapsible = collapse_depth is not None and any(
-        entry.level > collapse_depth for entry in tree.toc
+    # Host transforms may retain a root level above 1. Leading entries without
+    # a visible parent stay on the outline when it is collapsed.
+    collapse_depth = options.toc_collapse_depth or min(
+        (entry.level for entry in tree.toc), default=1
+    )
+    collapsible = any(
+        parent.level <= collapse_depth < child.level for parent, child in pairwise(tree.toc)
     )
     title_link = (
         '<a href="#" class="kpress-toc-title toc-link toc-title" data-kpress-toc-top>Contents</a>'
     )
     if collapsible:
+        expanded = options.toc_collapse_depth is None
+        label = "Collapse TOC" if expanded else "Expand TOC"
         # Both state icons render; CSS shows one per the button's aria-expanded
         # state (no innerHTML swapping in the behavior).
         header = "".join(
@@ -143,7 +147,7 @@ def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
                 '<div class="kpress-toc-header">',
                 title_link,
                 '<button class="kpress-toc-expand-all" type="button" data-kpress-toc-expand-all ',
-                'aria-expanded="false" aria-label="Expand TOC" title="Expand TOC">',
+                f'disabled aria-expanded="{str(expanded).lower()}" aria-label="{label}" title="{label}">',
                 _icon(
                     "chevrons-up-down",
                     css_class="kpress-toc-expand-all-icon",
@@ -384,6 +388,11 @@ def _render_source(document: DocumentInput, profile: PrintProfile, options: Rend
     total_bytes = _metadata_size(document, len(document.source_text.encode("utf-8")))
     body = escape(preview)
     title = escape(document.title)
+    source_label = (
+        f'<p class="kpress-source-meta">{escape(document.source_path)}</p>'
+        if document.source_path
+        else ""
+    )
     warning = (
         _render_source_truncation_warning(shown_bytes=shown_bytes, total_bytes=total_bytes)
         if clipped or total_bytes > shown_bytes
@@ -393,8 +402,7 @@ def _render_source(document: DocumentInput, profile: PrintProfile, options: Rend
         f'<article class="kpress kpress-source kpress-{_slug_class(profile)} '
         f'kpress-print-surface" data-kpress-profile="source" '
         f'data-kpress-fonts="{escape(options.font_mode)}">'
-        f'<header class="kpress-source-header"><h1>{title}</h1>'
-        f'<p class="kpress-source-meta">{escape(document.source_path)}</p></header>'
+        f'<header class="kpress-source-header"><h1>{title}</h1>{source_label}</header>'
         f"{warning}"
         '<div class="kpress-code-scroll">'
         f'<pre class="kpress-code"><code class="language-{escape(lang)}">{body}</code></pre>'

@@ -329,23 +329,24 @@ mismatch the punctuation token exists to prevent.
 
 ### Collapsible TOC
 
-For long documents, a host can pre-collapse deep TOC entries so the TOC fits its pane
-(full contract: [Collapsible TOC](kpress-design.md#collapsible-toc)):
+Nested TOCs open fully expanded.
+Readers can collapse the outline to the top level and expand it again using the chevron
+beside Contents. Flat outlines omit the chevron.
+Without JavaScript, all TOC links remain available.
 
-- **Static publish:** `format.toc_collapse_depth: 1` in `kpress.yml` (and optionally
-  `format.toc_expand_on_scroll: false` to disable scroll-follow).
-- **Python render:** `RenderOptions(toc_collapse_depth=1)`.
-- **Dynamic path:** `KPressRenderRequest(toc_collapse_depth=1)`; an invalid depth fails
-  the request with `KPressInvalidRequestError`.
+To start a long outline collapsed, set `format.toc_collapse_depth: 1` in `kpress.yml`,
+pass `RenderOptions(toc_collapse_depth=1)` to the Python renderer, or use
+`KPressRenderRequest(toc_collapse_depth=1)` for dynamic rendering.
+The depth counts levels in the emitted outline.
+In a document with a single H1 title, depth 1 usually keeps the H2 sections visible and
+depth 2 includes H3 subsections.
+The active section opens as the reader scrolls unless `format.toc_expand_on_scroll` is
+`false`.
 
-The depth is the **normalized TOC depth**, not the heading tag: in the common
-one-H1-title document, `1` keeps the H2 spine, `2` keeps H2-H3. Off (the default)
-renders byte-identical markup, so enabling it is a pure opt-in with no goldens drift for
-other documents. The client behavior reads the stamped data attributes; a host can
-override per page via
-`kpress.behaviors.configure("toc", { collapseDepth: 2, expandOnScroll: false })` before
-apply (a `collapseDepth` of `0` turns collapse off), and the expand-all control is
-server-rendered chrome — no host-injected markup.
+An embedding host can configure `kpress.behaviors.configure("toc", { collapseDepth: 2,
+expandOnScroll: false })` before applying behaviors.
+Use `collapseDepth: 0` to hide the control and keep every entry visible.
+See [Collapsible TOC](kpress-design.md#collapsible-toc).
 
 ### Suppressing the TOC in an Embedded Document
 

@@ -158,6 +158,10 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                     return Math.abs((tabs.left + tabs.right) - (box.left + box.right)) < 2;
                 }"""
             )
+            assert wide.get_by_role("button", name="Settings").evaluate(
+                """(button) => Math.abs(button.getBoundingClientRect().right
+                    - document.querySelector('.kpress-prose').getBoundingClientRect().right) < 16"""
+            )
 
             doc_link = prose.locator('a[data-explainer-doc-link][href="documentation.html"]')
             assert doc_link.evaluate(
@@ -187,33 +191,46 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                 """(pre) => pre.clientWidth < window.innerWidth * 0.8
                     && pre.scrollWidth <= pre.clientWidth + 1"""
             )
+            navigation.get_by_role("link", name="Design", exact=True).click()
+            toc = wide.get_by_role("navigation", name="Table of contents")
+            collapse = toc.get_by_role("button", name="Collapse TOC")
+            collapse.click()
+            sync_api.expect(toc.locator(".kpress-toc-collapsed").first).to_be_hidden()
+            toc.get_by_role("button", name="Expand TOC").click()
+            sync_api.expect(toc.locator(".kpress-toc-collapsed")).to_have_count(0)
 
-            # A larger fallback must not add a row or move the chooser while the
-            # upright UI face loads, including immediately around the breakpoint.
+            # Inspect all three sets while the optional navigation face is still held.
             held: list[Any] = []
 
             def hold_font(route: Any) -> None:
                 held.append(route)
 
-            tabs_fit = """(node) => Array.from(node.querySelectorAll('.explainer-tabs a'))
-                .every((link) => link.scrollWidth <= link.clientWidth)"""
-            for width in (390, 767, 768, 1440):
+            labels_fit = """(header) => [...header.querySelectorAll('nav a')].every((link) => {
+                const bounds = link.getBoundingClientRect();
+                const text = document.createRange();
+                text.selectNodeContents(link);
+                return [...text.getClientRects()].every((line) =>
+                    line.left >= bounds.left - 1 && line.right <= bounds.right + 1);
+            })"""
+            for width in (320, 390, 539, 1440):
                 probe = browser.new_page(viewport={"width": width, "height": 780})
                 held.clear()
                 probe.route("**/source-sans-3-latin-wght-normal.woff2", hold_font)
-                probe.goto(home, wait_until="domcontentloaded")
+                probe.goto(f"{home}samples/plain.html", wait_until="domcontentloaded")
                 probe.wait_for_function("document.fonts.status === 'loading'")
                 (font_request,) = held
+                # Let the optional face choose its fallback before its response arrives.
+                probe.evaluate("new Promise((resolve) => setTimeout(resolve, 180))")
                 header = probe.locator(".explainer-header")
                 before = header.bounding_box()
                 chooser_before = probe.locator(".explainer-formats").bounding_box()
                 assert before and chooser_before
-                assert header.evaluate(tabs_fit)
+                assert header.evaluate(labels_fit)
                 font_request.continue_()
                 probe.evaluate("document.fonts.ready.then(() => null)")
                 assert header.bounding_box() == before
                 assert probe.locator(".explainer-formats").bounding_box() == chooser_before
-                assert header.evaluate(tabs_fit)
+                assert header.evaluate(labels_fit)
                 probe.close()
 
             page = browser.new_page(viewport={"width": 390, "height": 780})

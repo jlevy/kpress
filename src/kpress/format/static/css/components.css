@@ -624,8 +624,7 @@
   text-transform: var(--kpress-caps-transform);
 }
 
-/* Collapsible-TOC chrome (server-rendered only when toc_collapse_depth is
-   set and the document has deeper entries; toc.js owns the state). The
+/* Nested TOC chrome is server-rendered; toc.js binds the button. The
    header row moves the title's underline onto the full row so the TOC reads
    the same with and without the expand-all button flush right of
    "Contents". */
@@ -665,6 +664,10 @@
   width: 18px;
 }
 
+.kpress-toc-expand-all[hidden] {
+  display: none;
+}
+
 .kpress-toc-expand-all:hover {
   background-color: var(--color-hover-bg);
   color: var(--kpress-doc-text);
@@ -694,16 +697,16 @@
    prefers-reduced-motion block (`.kpress [class]`, later in this file) still
    outranks the transition and suppresses the motion. */
 :where(.kpress-toc[data-kpress-toc-collapse-depth]) .toc-list > li {
-  max-block-size: 5rem;
+  interpolate-size: allow-keywords;
   overflow: hidden;
   transition:
-    max-block-size var(--kpress-transition-med),
+    block-size var(--kpress-transition-med),
     opacity var(--kpress-transition-med),
     visibility var(--kpress-transition-med);
 }
 
 :where(.kpress-toc[data-kpress-toc-collapse-depth]) .toc-list > li.kpress-toc-collapsed {
-  max-block-size: 0;
+  block-size: 0;
   opacity: 0;
   visibility: hidden;
 }
@@ -1219,6 +1222,19 @@
 
 .kpress-code:has(.kpress-code-copy) {
   position: relative;
+}
+
+@media screen {
+  /* Keep the copy button on the code frame while the lines scroll inside it. */
+  .kpress-code:has(> .kpress-code-copy):has(> code) {
+    overflow-x: visible;
+  }
+
+  .kpress-code:has(> .kpress-code-copy) > code {
+    display: block;
+    overflow-x: auto;
+    scrollbar-width: inherit;
+  }
 }
 
 /* Icon-only copy control, revealed on hover/focus of the code block
