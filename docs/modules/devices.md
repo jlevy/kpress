@@ -35,7 +35,9 @@ Open a fenced container with `device` and a kind, and close it with the same fen
 
 ```markdown
 ::: device warning
+
 Rotate the key before you publish the bundle.
+
 :::
 ```
 
@@ -44,16 +46,21 @@ It is inline Markdown and replaces the kind’s label:
 
 ```markdown
 ::: device tip A *faster* path
+
 Cache the parsed catalog for repeated renders.
+
 :::
 ```
 
-Give a device a stable anchor, and optionally classes, on the line before the fence:
+Give a device a stable anchor, and optionally classes, on a line before the fence:
 
 ```markdown
 {#key-rotation}
+
 ::: device important
+
 Every published bundle names its key.
+
 :::
 ```
 
@@ -66,11 +73,19 @@ To nest devices, make the outer fence longer than the inner one:
 
 ```markdown
 :::: device example Two cases
+
 ::: device caution
+
 The second case needs a larger buffer.
+
 :::
+
 ::::
 ```
+
+Keep blank lines around fence lines, as above.
+Markdown formatters that rewrap paragraphs, such as Flowmark, otherwise join a fence
+with the lines next to it, and the device no longer parses.
 
 Without the module enabled, these lines render as ordinary paragraphs.
 
