@@ -316,20 +316,16 @@ def test_defined_form_replaces_the_term_as_the_primary_bold_form() -> None:
 def test_defined_form_round_trips_and_rejects_blank_text() -> None:
     from kpress.definitions import check_definitions, parse_definitions
 
-    data = {
-        "version": 1,
-        "entries": [
-            {
-                "id": "kernel-and-image",
-                "term": "Kernel and Image",
-                "defined_form": "kernel",
-                "co_definitions": ["image"],
-                "short_definition": "The **kernel** maps to zero; the **image** is reached.",
-            }
-        ],
+    entry: dict[str, object] = {
+        "id": "kernel-and-image",
+        "term": "Kernel and Image",
+        "defined_form": "kernel",
+        "co_definitions": ["image"],
+        "short_definition": "The **kernel** maps to zero; the **image** is reached.",
     }
+    data: dict[str, object] = {"version": 1, "entries": [entry]}
     parsed = parse_definitions(data)
     assert parse_definitions(parsed.to_dict()) == parsed
-    data["entries"][0]["defined_form"] = "  "
+    entry["defined_form"] = "  "
     blank = parse_definitions(data)
     assert [d.code for d in check_definitions(blank)] == ["empty-text"]
