@@ -7,7 +7,10 @@ author: KPress contributors (with Codex)
 
 **Date:** 2026-12-01
 
-**Status:** In Review
+**Status:** Accepted with revisions (2026-12-02). Ships as the opt-in alpha
+`kpress.devices` module; see the
+[delivery plan revision](../specs/active/plan-2026-12-01-structural-blocks-and-definitions.md#revision-opt-in-alpha-modules)
+and `docs/modules/devices.md`.
 
 A worked example or a short qualification should stay in the reading order and keep its
 label when printed, embedded, or opened without JavaScript.
@@ -70,15 +73,16 @@ Hiding it with CSS would still publish its contents.
 
 ## Rendering Contract
 
-The first implementation needs one normalized block, with a plain-text label, a Markdown
-body or an existing span of parsed body blocks, optional authored anchor, and a choice
-of ordinary or supplementary HTML semantics.
-An optional vetted icon key can be added when two consumers need it.
-Start with labels. Use a standard HTML wrapper and a visible label paragraph.
-Use `aside` for supplementary content where the structure warrants it.
-A label adds neither a heading nor a TOC entry.
-Headings inside the body keep their existing behavior.
+The implemented block has a plain-text kind id, an optional inline-Markdown title, a
+Markdown body, an optional authored anchor from a `{#id}` line, and an element choice
+from the kind (`aside` for supplementary content, `div` otherwise).
+The native syntax is a fenced container, `::: device <kind> [title]`, nested by making
+the outer fence longer.
+A visible label paragraph comes first, then the body; the label adds neither a heading
+nor a TOC entry, and headings inside the body keep their existing behavior.
 Body Markdown retains links, mathematics, lists, quotations and footnotes.
+Icons are keyed by a vetted icon name on the kind and are decorative once the label is
+visible.
 
 Use the existing document renderer for the body, then emit the shared wrapper before
 asset selection. The implementation spike should try the existing tree-transform seam
@@ -136,13 +140,25 @@ Use the same selected dependency closure for a preview’s import map, copy list
 tags. [Manifest selection](../../../src/kpress/format/render.py) ·
 [Package resolution](../../../src/kpress/format/assets.py)
 
-| Asset mode or policy | Proposed behavior |
+| Asset mode or policy | Behavior (as implemented in v0.4.0) |
 | --- | --- |
-| `auto` | Resolve only assets the document uses. A static block adds its scoped CSS. Preview assets attach only where an eligible link has a matching local payload. |
-| `all` | Keep the existing full base package selection. Add the new page-scoped assets only on positive documents. Document this distinction for hosts that use `all`. |
+| `auto` | Resolve only assets the document uses. A device adds `modules/devices/devices.css`, plus `device-icons.css` when one of its devices has an icon. Preview assets attach only where an eligible link has a matching local payload. |
+| `all` | Keep the existing full base package selection, which still promises the complete core reader closure. Add module assets only on positive documents. |
 | `none` | Emit no packaged assets. The static HTML keeps its label, body and native links. The host may supply its own presentation. |
-| Hosted and content-hashed | Reuse normal URLs and the page-specific module map. Unrelated documents keep existing assets and hashes. |
-| Inline | Emit selected styles using the existing inline path. Before offering inline interactive previews, establish how this mode resolves the behavior’s ESM imports. Static entries and links are the fallback. |
+
+Asset *modes* differ by entry point, and the matrix is not one list:
+
+| Surface | Modes it supports | Module assets |
+| --- | --- | --- |
+| Site builder (`kpress build`) | `linked`, `hashed` (the publisher rejects `inline`) | Materialized once into the site’s asset tree; referenced only by consuming pages. Hashed module scripts get import-map entries for their own files and the core modules they import. |
+| Dynamic host (`render_fragment`, `render_view`) | `hosted` | Same per-page manifest; the host serves the package static root. |
+| Single document (`render_page`, `kpress export`) | `linked`, `inline` | Inline mode inlines module CSS like core CSS. Device icons are data URIs, so an inline page with devices is complete offline. |
+
+Offline completeness is narrower than “inline”: KaTeX stays linked in every mode, and an
+interactive preview’s ES modules are inlined without an import map, so their relative
+imports do not resolve offline.
+A single-file page therefore keeps static entries and native links as its definitions
+fallback; `kpr-xsog` tracks verified offline publishing.
 
 The publisher may copy optional assets into a mixed site once even if only one document
 needs them. An unrelated page may not preload, request, reference, or inline them.

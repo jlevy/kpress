@@ -7,7 +7,8 @@ author: KPress contributors (with Codex)
 
 **Date:** 2026-12-01
 
-**Status:** In Review
+**Status:** Accepted with revisions (2026-12-02); see
+[Opt-In Alpha Modules](#revision-opt-in-alpha-modules)
 
 **Design tracking:** `kpr-j1rl`
 
@@ -24,6 +25,47 @@ The
 defines the render and asset contract.
 The [definitions architecture](../../architecture/arch-2026-12-01-definitions.md)
 defines term records, native links, and optional interaction.
+
+## Revision: Opt-In Alpha Modules
+
+*Added 2026-12-02 after review against KPress v0.3.13 (`174bfb1`).*
+
+The features ship as two opt-in **alpha modules** rather than as additions to the stable
+core. Each module has its own package, static assets under
+`src/kpress/format/static/modules/<id>/`, alpha contract (`contract.py`), docs under
+`docs/modules/`, and tests, so it can be reviewed, changed, or released in its own minor
+release while the rest of KPress keeps its stable contract.
+
+| Module | Package | Scope in v0.4.0 |
+| --- | --- | --- |
+| Devices | `kpress.devices` | Labeled blocks (`::: device <kind> [title]`), a general kind catalog, vetted Lucide icons as CSS masks, a fixed tone palette, host kinds as data, and `device_markdown` for dialect adapters. |
+| Definitions | `kpress.definitions` | Versioned records, the checker and `kpress definitions check`, native glossary entries with authored anchors, `term:` links, and an optional preview behavior. |
+
+The modules reach the renderer through one small internal seam, `RenderOptions.modules`
+and `kpress.format.modules`: a module registers its syntax on the per-render parser,
+records usage facts from parsed syntax, may add trusted markup after sanitization, and
+contributes page-scoped assets only to a document with usage facts.
+`kpress.yml` enables modules under `format.modules`.
+
+This changes three decisions in the original plan:
+
+- **Gates become graduation gates.** The second-consumer, real-browser, and transfer
+  gates below now decide when a module’s surface moves from its alpha `contract.py` into
+  `kpress.contract`, not whether it may ship.
+  An alpha module still meets the zero-cost, trust, print, and no-script requirements
+  from its first release.
+- **Icons are in scope.** The devices module vendors 23 Lucide glyphs (ISC, recorded in
+  `NOTICE.md`) already used by Ojoshe, and ships them as one data-URI mask stylesheet
+  selected only by a document that renders an iconed device.
+- **A KPress authoring form exists.** `::: device` and `::: term`/`::: glossary` are the
+  native syntax of the modules.
+  GitHub alerts, Obsidian callouts, glyph markers, and Soft Schema stay in host
+  adapters, which rewrite to the native form (`device_markdown`, the normalized
+  definitions JSON).
+
+Ojoshe (devices) and the Paper 1 glossary (definitions) are the first adopters.
+Iterating across KPress, Ojoshe, and the Thinking repository is how the alpha surfaces
+stabilize.
 
 ## Scope
 
@@ -145,7 +187,9 @@ release ships. The broader sequencing stays with the
 ## Evidence for This Proposal
 
 The baseline review inspected KPress main at
-[`8b1ec3e`](https://github.com/jlevy/kpress/tree/8b1ec3ee036598c75cfb1d61cd11ba9bf8ad2e89),
+[`8b1ec3e`](https://github.com/jlevy/kpress/tree/8b1ec3ee036598c75cfb1d61cd11ba9bf8ad2e89)
+and was rechecked against the v0.3.13 release
+([`174bfb1`](https://github.com/jlevy/kpress/tree/v0.3.13)) with no conflicting change,
 the public [Ojoshe device gallery](https://ojoshe.com/devices/) and
 [Squares Part I](https://squaremath.org/papers/n11-lower-bounds-explainer.html), and the
 local Paper 1 glossary pilot described in the

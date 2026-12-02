@@ -7,7 +7,11 @@ author: KPress contributors (with Codex)
 
 **Date:** 2026-12-01
 
-**Status:** In Review
+**Status:** Accepted with revisions (2026-12-02). Ships as the opt-in alpha
+`kpress.definitions` module; see the
+[delivery plan revision](../specs/active/plan-2026-12-01-structural-blocks-and-definitions.md#revision-opt-in-alpha-modules).
+The preview behavior ships behind its own `previews` setting, and the second-host and
+real-browser gates below decide graduation to the stable contract.
 
 Explain a technical term once, cite its source, and reuse the same short definition
 wherever the reader needs it.
