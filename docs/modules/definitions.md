@@ -14,7 +14,8 @@ Everything works without JavaScript and in print: entries are static HTML and te
 are native links. The preview is an optional enhancement.
 
 **Stability:** alpha.
-See [KPress Modules](README.md) for what that means.
+See [KPress Modules](README.md) for what that means, and
+[Definitions Design](definitions-design.md) for the design.
 
 ## Write the Records
 
