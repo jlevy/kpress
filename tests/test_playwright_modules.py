@@ -1,0 +1,66 @@
+"""Exercise the published module demo with real browser assets and interactions."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from kpress.publish import BuildOptions, build_site
+from tests.test_examples import EXAMPLES, _serve
+
+
+@pytest.fixture
+def module_demo(tmp_path: Path) -> Iterator[str]:
+    build_site(EXAMPLES / "modules" / "kpress.yml", BuildOptions(output_dir=tmp_path))
+    with _serve(tmp_path) as url:
+        yield url
+
+
+def _browser(engine: Any, sync_api: Any) -> Any:
+    try:
+        return engine.launch()
+    except sync_api.Error as exc:
+        if os.environ.get("KPRESS_REQUIRE_BROWSER") == "1":
+            pytest.fail(str(exc))
+        pytest.skip(str(exc))
+
+
+def test_device_demo_icons_and_native_fold(module_demo: str) -> None:
+    sync_api = pytest.importorskip("playwright.sync_api")
+    with sync_api.sync_playwright() as playwright:
+        browser = _browser(playwright.chromium, sync_api)
+        try:
+            page = browser.new_page(viewport={"width": 360, "height": 720})
+            page.goto(module_demo)
+            device = page.locator("#closed-note")
+            button = device.get_by_role("button")
+            body = device.locator(".kpress-device-body")
+            sync_api.expect(button).to_have_attribute("aria-expanded", "false")
+            body_id = body.get_attribute("id")
+            assert isinstance(body_id, str) and body_id
+            sync_api.expect(button).to_have_attribute("aria-controls", body_id)
+            sync_api.expect(body).to_be_hidden()
+            button.press("Enter")
+            sync_api.expect(button).to_have_attribute("aria-expanded", "true")
+            sync_api.expect(body).to_be_visible()
+            button.press("Space")
+            sync_api.expect(body).to_be_hidden()
+            page.emulate_media(media="print")
+            sync_api.expect(body).to_be_visible()
+
+            page.goto(f"{module_demo}/icons.html")
+            label = page.locator('[data-kpress-device="tip"] .kpress-device-label')
+            sync_api.expect(label).to_have_text("Tip")
+            mask = label.evaluate("label => getComputedStyle(label, '::before').maskImage")
+            assert "data:image/svg+xml" in mask
+
+            plain = browser.new_page(java_script_enabled=False)
+            plain.goto(module_demo)
+            sync_api.expect(plain.locator("#closed-note .kpress-device-body")).to_be_visible()
+            sync_api.expect(plain.locator("#closed-note button")).to_have_count(0)
+        finally:
+            browser.close()

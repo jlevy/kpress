@@ -1,7 +1,7 @@
 # KPress Examples
 
-Three runnable examples cover full static generation, host-wrapped fragments, and a
-typed programmatic build.
+The examples cover full static generation, host-wrapped fragments, a typed programmatic
+build, and the opt-in modules.
 The two site examples take a folder of Markdown documents to a built site you can browse
 or upload. Each site example’s `build.py` builds the site, can serve it locally, and can
 package it as an uploadable `.zip`:
@@ -20,8 +20,9 @@ object storage, a Netlify drop, GitHub Pages, or a plain web server.
 | `static-site/` | Full static generator | **KPress:** the whole page, theme, and nav |
 | `wrapped-site/` | Inner rendering library | **Your** outer template, CMS, or SSG |
 | `single-doc/` | Typed Python library | **KPress:** one standalone document page |
+| [`modules/`](modules/README.md) | Module demo site | **KPress:** devices, icon catalog, and ordinary Markdown |
 
-All three are tested builds; see `../tests/test_examples.py`.
+The build and browser tests exercise these examples.
 
 ## 1. `static-site/`: KPress as the Generator
 
