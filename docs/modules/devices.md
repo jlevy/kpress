@@ -75,9 +75,9 @@ Without the module enabled, these lines render as ordinary paragraphs.
 
 ## Built-In Kinds
 
-The first five kinds match GitHub’s alert names.
-Kinds marked *aside* render as HTML `aside` (supplementary); the others stay in the main
-flow.
+The first five kinds match GitHub’s alert names; the last five are explainer devices for
+technical writing. Kinds marked *aside* render as HTML `aside` (supplementary); the
+others stay in the main flow.
 
 | Kind | Label | Icon | Tone | Element |
 | --- | --- | --- | --- | --- |
@@ -104,6 +104,11 @@ flow.
 | `story` | Story | message-circle | rose | aside |
 | `resources` | Resources | link | magenta | aside |
 | `incomplete` | Under construction | construction | amber | div |
+| `pitfall` | Pitfall | shield-alert | rose | div |
+| `worked-example` | Worked example | pencil-ruler | purple | div |
+| `definition` | Definition | book-open | teal | div |
+| `notation` | Notation | variable | indigo | aside |
+| `key-point` | Key point | key-round | blue | div |
 
 An **Under construction** device is published content.
 Describe the specific gap and what the reader can still rely on.

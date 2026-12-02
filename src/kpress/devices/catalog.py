@@ -23,6 +23,7 @@ DeviceElement = Literal["aside", "div"]
 DEVICE_ICONS: tuple[str, ...] = (
     "badge-alert",
     "badge-question-mark",
+    "book-open",
     "bug",
     "circle-check",
     "circle-question-mark",
@@ -31,6 +32,7 @@ DEVICE_ICONS: tuple[str, ...] = (
     "construction",
     "flask-conical",
     "info",
+    "key-round",
     "lightbulb",
     "link",
     "list-checks",
@@ -39,11 +41,14 @@ DEVICE_ICONS: tuple[str, ...] = (
     "newspaper",
     "notebook-pen",
     "octagon-alert",
+    "pencil-ruler",
     "quote",
+    "shield-alert",
     "sigma",
     "skull",
     "tornado",
     "triangle-alert",
+    "variable",
 )
 
 #: The tone palette. Each tone is one hue at a shared lightness and chroma, so every
@@ -113,7 +118,8 @@ def _kind(
 
 
 #: The general catalog. The first five match GitHub's alert names; the rest cover the
-#: callouts common to technical and explanatory writing. Supplementary kinds render as
+#: callouts common to technical and explanatory writing, ending with the explainer
+#: devices (pitfall, worked example, definition, notation, key point). Supplementary kinds render as
 #: ``aside``; kinds a reader must not skip stay in the main flow.
 DEFAULT_DEVICE_KINDS: tuple[DeviceKind, ...] = (
     _kind("note", "Note", "notebook-pen", "blue", "aside"),
@@ -139,6 +145,12 @@ DEFAULT_DEVICE_KINDS: tuple[DeviceKind, ...] = (
     _kind("story", "Story", "message-circle", "rose", "aside"),
     _kind("resources", "Resources", "link", "magenta", "aside"),
     _kind("incomplete", "Under construction", "construction", "amber"),
+    # Explainer devices: the passages a technical explanation is built from.
+    _kind("pitfall", "Pitfall", "shield-alert", "rose"),
+    _kind("worked-example", "Worked example", "pencil-ruler", "purple"),
+    _kind("definition", "Definition", "book-open", "teal"),
+    _kind("notation", "Notation", "variable", "indigo", "aside"),
+    _kind("key-point", "Key point", "key-round", "blue"),
 )
 
 
