@@ -106,8 +106,32 @@
   color: var(--kpress-doc-muted);
 }
 
+/* The label row: the kind's caps label, then any author title in sentence case. The
+   separator is real text (": ") so print, copy, and screen readers keep it; visually a
+   middle space is enough. */
+.kpress .kpress-device-label {
+  flex-wrap: wrap;
+}
+
+.kpress .kpress-device-label > :is(.kpress-device-kind, .kpress-device-separator) {
+  flex: none;
+}
+
+.kpress .kpress-device-separator {
+  margin-inline-start: -0.45em;
+}
+
+.kpress .kpress-device-title {
+  color: var(--kpress-doc-text);
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  font-variant-caps: normal;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 /* An author title is inline Markdown; keep its emphasis but not a second weight. */
-.kpress .kpress-device-label :is(strong, b) {
+.kpress .kpress-device-title :is(strong, b) {
   font-weight: inherit;
 }
 

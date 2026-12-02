@@ -12,8 +12,9 @@
   flex: none;
   inline-size: var(--kpress-device-icon-size);
   mask: var(--kpress-device-icon) no-repeat center / contain;
-  /* Sit on the first line's baseline band, whatever the label wraps to. */
-  align-self: center;
+  /* Sit on the first line, centered in its line box, however far a title wraps. */
+  align-self: flex-start;
+  margin-block-start: calc((1lh - var(--kpress-device-icon-size)) / 2);
 }
 
 @media (forced-colors: active) {

@@ -29,7 +29,7 @@ def test_public_api_is_the_package_exports() -> None:
 
 def test_css_classes_variables_and_attributes_are_in_css_and_markup() -> None:
     css = _css()
-    markdown = "::: device tip\nBody.\n:::\n"
+    markdown = "::: device tip A title\nBody.\n:::\n"
     html = render_fragment(
         DocumentInput(title="D", source_text=markdown, source_path="d.md", body_markdown=markdown),
         RenderOptions(modules=(DevicesModule(),)),
