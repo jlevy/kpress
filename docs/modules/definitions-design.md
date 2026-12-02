@@ -10,10 +10,9 @@ The `kpress.definitions` module checks term records, renders full glossary entri
 stable anchors, turns `term:` links into ordinary links to those entries, and can
 preview a term’s short definition beside its links.
 
-The module is **alpha** and opt-in.
-Its public surface is pinned in `kpress.definitions.contract`, apart from the stable
-`kpress.contract`; see the module overview (`docs/modules/README.md`). The author guide
-is `docs/modules/definitions.md`.
+The `kpress.definitions.contract` module pins the interchange version, Python API,
+diagnostics, and browser and markup surfaces for the alpha release.
+The authoring guide covers setup and examples.
 
 ## Responsibilities
 
@@ -51,20 +50,27 @@ A `DefinitionSet` holds ordered `DefinitionGroup(id, title)` values and
 | `group` | A group id. |
 | `location` | Where the record came from, used only in diagnostics. |
 
-The interchange is strict: unknown fields, duplicate JSON keys, NaN, and unsupported
-versions are rejected at load time.
-`load_definitions` reads a path or JSON text, `parse_definitions` reads a mapping, and
-`DefinitionsModule.from_file` loads a file and checks it.
+The version-1 JSON loader rejects unknown fields, duplicate object keys, `NaN`, and an
+unsupported version.
+Record and group IDs use ASCII lowercase letters and digits, with single hyphens between
+components.
+`load_definitions` treats `str` as JSON text and accepts a `Path` for a file.
+`parse_definitions` accepts a mapping.
+`DefinitionsModule.from_file` takes a file path and runs the checker by default.
 
 ## Checking
 
-`check_definitions` returns deterministic diagnostics, each with a stable code, the
-entry id, the full field path (`entries[3].short_definition`), and the adapter’s
-location. Codes cover load problems, semantic problems (ids, groups, related ids, empty
-text, alternates, unsafe or malformed URLs), and emphasis.
+`check_definitions` returns structured diagnostics without modifying the records.
+Use the code and full field path, such as `entries[3].short_definition`, for tooling.
+An entry diagnostic includes its ID and source location when supplied.
+Findings are ordered by document, group or entry index, field, and code.
+Load errors cover malformed JSON and invalid shape.
+Semantic errors cover IDs, groups, related references, required text, alternates, and
+URL syntax. Source citations require absolute HTTP or HTTPS URLs.
+Teaching links can also use relative locations or fragments.
 
-**The defining sentence.** The sentence must bold exactly the expected forms, in order:
-the primary form, then each co-definition.
+The defining sentence bolds exactly the primary form followed by the co-definitions in
+their declared order.
 The primary form is `defined_form` or `term`, followed by a parenthetical of alternates:
 abbreviations first, then aliases, joined by “or”, with “or” leading a parenthetical
 that holds only aliases.
@@ -74,11 +80,12 @@ that holds only aliases.
 - `The **kernel** of a map is …; its **image** is …`
 
 The check parses the sentence with KPress’s own inline Markdown configuration, so code
-spans, escaped asterisks, and math never count as bold.
-It compares case-insensitively, because a title-cased `term` usually appears in lower
-case mid-sentence. Bold inside a span must be plain text; raw HTML bold and any bold in
-`detail` or `notation` are errors.
-The checker never rewrites prose.
+spans, escaped asterisks, and math stay literal for this check.
+It compares the forms case-insensitively.
+Each bold span holds plain text.
+The checker reports raw HTML bold and bold in `detail` or `notation`. Editorial review
+still owns whether the sentence stands alone, avoids circularity, and accurately
+describes the cited source.
 
 `kpress definitions check FILE [--format json]` runs the same check from an installed
 wheel with no Node, browser, or network, and exits 0, 1 for content errors, or 2 for
@@ -86,9 +93,11 @@ invocation errors.
 
 ## Entries
 
-`::: glossary` renders every entry, under its group headings in group order;
-`::: glossary <group>` renders one group without a heading; `::: term <id>` renders one
-entry. Text inside the fence renders before the entries, or at the end of the entry.
+`::: glossary` renders the entries under their group headings in group order.
+`::: glossary <group>` renders one group without its heading.
+`::: term <id>` renders one entry.
+Body text inside a glossary fence comes before its entries.
+Body text inside a term fence comes after the generated entry content.
 
 Entries are generated as Markdown and parsed with the document, so they get the
 document’s trust policy, math, links, slugs, and TOC entries.
@@ -96,28 +105,35 @@ Each entry is a `<section class="kpress-term" data-kpress-term="<id>">` whose he
 carries the authored anchor, `anchor_prefix + id` (`term-` by default).
 The renderer reserves every authored anchor before it slugs ordinary headings, so a
 same-named heading gets a numbered suffix instead of a duplicate id, a rename never
-moves an anchor, and `anchor_prefix=""` keeps bare ids a site already published.
+moves an anchor, and `anchor_prefix=""` keeps bare IDs a site already published.
 The heading is followed by the short definition, notation, detail, related terms,
 sources, and the teaching link.
-A collision with a non-heading id reports `term_anchor_collision`.
+A repeated anchor in rendered HTML reports `term_anchor_collision`, including a
+collision with a non-heading ID. Keep one entry per ID in each assembled page.
+Independently rendered fragments share no slugger, so a host that joins fragments must
+also check IDs in the final HTML.
 
 ## Term Links
 
 `[text](term:<id>)` becomes an ordinary link: to the entry on the same page when the
 page renders it, otherwise to `glossary_href` plus the anchor.
+A relative glossary URL is relative to the page containing the link.
+Sites with nested routes should verify the emitted destinations or use an explicit site
+path with the deployment prefix.
 Empty link text uses the record’s `term`. A term link carries `class="kpress-term-link"`
 and `data-kpress-term`, and term links have a dotted underline.
 An unknown id keeps the text without a link and reports `unknown_term`; a link with no
-entry on its page and no `glossary_href` reports `term_entry_missing`.
+entry on its page and no `glossary_href` keeps the fragment target and reports
+`term_entry_missing`. An unknown group reports `unknown_glossary_group`.
 
 ## Previews
 
 With `previews` on (optionally limited by `preview_ids`), a page with term links
 carries:
 
-- one `<template data-kpress-term-previews>` pool, holding each linked term’s short
-  definition once, rendered with the document, sanitized after rendering, and stripped
-  of ids;
+- one `<template data-kpress-term-previews>` pool, holding each eligible linked term’s
+  short definition once.
+  It follows the document’s trust policy and is stripped of IDs.
 - `modules/definitions/preview.js`, a native ES module registered as the
   `definition-preview` behavior.
 
@@ -126,13 +142,17 @@ Pointer hover opens it after a delay and keeps it open while the pointer is over
 panel; keyboard focus on the link opens it; the panel follows the link in the DOM, so
 Tab reaches its **Full entry** link; Escape closes it and returns focus without
 reopening; a click elsewhere or focus moving past closes it.
-Touch keeps native navigation.
+Touch follows the native link to the full entry.
+Enter on the focused term link also follows that link.
+The panel’s action is an ordinary link to the same destination.
 The link’s `aria-describedby` points at the short definition, so screen readers hear it
 whether or not the panel opens.
 Math in a preview is typeset with KaTeX when the panel first opens, and a page whose
 only math is in a preview still selects the math assets.
-Term links opt out of KPress’s generic same-page link tooltip, so a link never gets two
-pop-ups. The panel never prints.
+Preview-eligible links opt out of the generic same-page tooltip.
+The panel is excluded from print.
+Disposing a binding cancels pending hover for that binding, removes its listeners and
+description, and leaves other fragment roots active.
 
 ## Assets
 
@@ -143,31 +163,33 @@ pop-ups. The panel never prints.
 
 A page with neither carries none of these, and pages without term syntax are
 byte-identical with the module enabled.
-Inline single-file output keeps entries and links but cannot run the preview, since
-inline module scripts have no import map.
+Inline single-file output keeps entries and links.
+The enhancement needs the module import map supplied by linked or hashed output.
 
-## Configuration
+## What the Adopters Exercised
 
-```yaml
-format:
-  modules:
-    definitions:
-      file: glossary.json
-      glossary_href: glossary.html
-      previews: true
-```
+The [device glossary](https://ojoshe.com/devices/glossary/) combines checked JSON, local
+and cross-page term links, previews, and devices.
+Its build checks every emitted term destination and rejects module diagnostics.
+It exercises the module without a custom term schema or a local preview engine.
 
-The site build loads and checks the file and stops with the checker’s diagnostics on any
-error. In Python, `DefinitionsModule.from_file(path, **options)` does the same.
-Options: `glossary_href`, `anchor_prefix`, `heading_level`, `previews`, `preview_ids`,
-and the `related_label`, `sources_label`, and `teaching_label` texts.
+The reading-edition integration uses a stricter source schema and records the source
+line when it adapts each record.
+It preserves the 93 published entry IDs and reuses the same entry Markdown for the site
+and its tracked glossary.
+A pair such as kernel and image needs `defined_form` and `co_definitions`. A per-entry
+`teaching_label` lets the entry point back to the right paper without rewriting its
+generated HTML. The host selects preview terms.
+The reported checks cover native anchor landings, keyboard focus and Escape in three
+engines, preview-only math, PDF, and script-free exports.
+[Reading-edition adoption](https://github.com/jlevy/thinking/pull/15)
 
-## Known Limits
-
-- `entry_markdown` emits KPress Markdown; a host that keeps a GitHub-readable copy of
-  its glossary post-processes it.
-- Previews do not open on touch.
-- Label text after “Related” and “Sources” always ends in a colon.
+`entry_markdown` emits KPress Markdown.
+A GitHub-readable twin may need host cleanup.
+The labels for related terms and sources accept text and keep the entry’s punctuation
+template. Touch previews and per-record usage qualifiers remain follow-up work.
+See the
+[delivery evidence and remaining checks](../project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md).
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

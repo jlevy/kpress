@@ -43,7 +43,8 @@ Rotate the key before you publish the bundle.
 ```
 
 Add a title after the kind.
-It is inline Markdown and replaces the kind’s label:
+The kind label stays visible.
+The title follows it and keeps its inline Markdown:
 
 ```markdown
 ::: device tip A *faster* path
@@ -69,6 +70,24 @@ The body is ordinary KPress Markdown: links, math, footnotes, code, quotations, 
 tables, and headings all work.
 A heading inside a device is a normal heading with a TOC entry; the label itself is not
 a heading.
+
+## Fold a Block or Mark a List Item
+
+Add `+` to start a fold open or `-` to start it closed.
+The title serves as the button label alongside the kind.
+Without scripts and in print, the complete body is visible.
+
+```markdown
+::: device note- How the cache key is built
+
+Include the locale and the schema version.
+
+:::
+```
+
+Put `[inline Markdown]{device=tip}` inside a list item to keep a device in the same
+paragraph. Inline devices can carry an icon and expose the kind to assistive technology.
+Use the block form when the visible label or a disclosure matters.
 
 To nest devices, make the outer fence longer than the inner one:
 
@@ -169,7 +188,7 @@ text.
 ```html
 <aside class="kpress-device" data-kpress-device="tip"
        data-kpress-device-tone="green" data-kpress-device-icon="lightbulb">
-<p class="kpress-device-label">Tip</p>
+<p class="kpress-device-label"><span class="kpress-device-kind">Tip</span></p>
 <div class="kpress-device-body">…</div>
 </aside>
 ```

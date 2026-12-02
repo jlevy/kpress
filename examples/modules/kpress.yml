@@ -1,0 +1,12 @@
+sources:
+  - path: content
+
+format:
+  modules:
+    devices:
+      kinds:
+        context: { label: Context, tone: neutral, element: aside }
+
+publish:
+  output_dir: public
+  asset_mode: hashed
