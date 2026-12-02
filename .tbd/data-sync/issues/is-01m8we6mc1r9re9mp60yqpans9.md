@@ -1,0 +1,20 @@
+---
+type: is
+id: is-01m8we6mc1r9re9mp60yqpans9
+title: Upgrade Flowmark and verify KPress document compatibility
+kind: task
+status: in_progress
+priority: 2
+version: 2
+spec_path: docs/project/specs/active/plan-2026-12-02-kpress-explainer.md
+delegate: codex@spud10
+labels: []
+dependencies: []
+parent_id: is-01m8w6nmswrkmhkr6amfd9q1be
+hold: null
+hold_until: null
+created_at: 2026-12-02T22:32:31.357Z
+updated_at: 2026-12-02T22:37:50.921Z
+started_at: 2026-12-02T22:37:50.920Z
+---
+Upgrade the pinned first-party formatter and generated skills. Verify canonical module, math, and core Markdown examples retain their meaning. Track any formatter-owned incompatibilities with reproducible evidence.
