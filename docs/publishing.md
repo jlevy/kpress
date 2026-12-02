@@ -30,9 +30,9 @@ release.
    ```
 
    This installs only from the locks, runs the Python and browser quality gates, audits
-   both dependency graphs, builds the source distribution and wheel, rejects repository
-   internals from either artifact, and installs the wheel into an isolated environment
-   for import, resource, and CLI smokes.
+   the Python, development npm, and shipped optimizer locks, builds the source
+   distribution and wheel, rejects repository internals from either artifact, and
+   installs the wheel into an isolated environment for import, resource, and CLI smokes.
 
 3. Inspect both distributions.
    Run the README quickstart and all bundled examples outside the checkout when a

@@ -133,10 +133,15 @@ def _probe_optimizer_full(*, allow_network: bool = False) -> ProbeResult:
     ``npm ci`` bootstrap used by the build preflight.
     """
 
-    from kpress.publish.optimize import ensure_tool_cache, optimizer_cache_ready
+    from kpress.publish.optimize import (
+        ensure_tool_cache,
+        optimizer_cache_ready,
+        optimizer_node_problem,
+    )
 
-    if shutil.which("node") is None:
-        return ProbeResult(status="unavailable", reason="node_not_found")
+    node_problem = optimizer_node_problem()
+    if node_problem is not None:
+        return ProbeResult(status="unavailable", reason=node_problem)
     if optimizer_cache_ready():
         return ProbeResult(status="ok")
     if shutil.which("npm") is None:

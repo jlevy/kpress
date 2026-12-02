@@ -90,6 +90,7 @@ test-browser:
 
 audit:
 	npm audit --audit-level=moderate
+	npm --prefix src/kpress/publish/optimizer_tool audit --package-lock-only --audit-level=moderate
 	$(UV) --preview-features audit-command audit --frozen
 
 lock:
