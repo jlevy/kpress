@@ -176,11 +176,44 @@ describe("definition previews", () => {
   });
 
   it("disposes everything it added", async () => {
-    const { dispose, link, initDefinitionPreviews } = await setup();
+    const { dispose, link, panel, initDefinitionPreviews, PREVIEW_OPEN_DELAY_MS } = await setup();
+    link.dispatchEvent(pointer("pointerenter"));
     dispose();
     expect(document.querySelector(".kpress-term-preview-anchor")).toBeNull();
     expect(link.hasAttribute("aria-describedby")).toBe(false);
-    initDefinitionPreviews(document);
-    expect(document.querySelectorAll(".kpress-term-preview")).toHaveLength(1);
+    vi.advanceTimersByTime(PREVIEW_OPEN_DELAY_MS);
+    expect(panel.hidden).toBe(true);
+    link.dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(PREVIEW_OPEN_DELAY_MS);
+    expect(panel.hidden).toBe(true);
+
+    const disposeRebind = initDefinitionPreviews(document);
+    dispose();
+    const reboundPanel = document.querySelector(".kpress-term-preview");
+    expect(document.getElementById(link.getAttribute("aria-describedby"))).not.toBeNull();
+    link.dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(PREVIEW_OPEN_DELAY_MS);
+    expect(reboundPanel.hidden).toBe(false);
+    disposeRebind();
+  });
+
+  it("keeps outside-click dismissal when another root is disposed", async () => {
+    const { initDefinitionPreviews, PREVIEW_OPEN_DELAY_MS } = await importPreview();
+    document.body.innerHTML = `
+      <article><a class="kpress-term-link" data-kpress-term="dag" href="#term-dag">DAG</a>${POOL}</article>
+      <article><a class="kpress-term-link" data-kpress-term="dag" href="#term-dag">DAG</a>${POOL}</article>
+      <button>Outside</button>`;
+    const [first, second] = document.querySelectorAll("article");
+    const disposeFirst = initDefinitionPreviews(first);
+    const disposeSecond = initDefinitionPreviews(second);
+    disposeFirst();
+
+    const panel = second.querySelector(".kpress-term-preview");
+    second.querySelector("a").dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(PREVIEW_OPEN_DELAY_MS);
+    expect(panel.hidden).toBe(false);
+    document.querySelector("button").click();
+    expect(panel.hidden).toBe(true);
+    disposeSecond();
   });
 });

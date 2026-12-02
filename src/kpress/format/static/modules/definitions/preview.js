@@ -37,16 +37,16 @@ let serial = 0;
 /** @type {Preview | null} */
 let openPreview = null;
 
-/** @type {ReturnType<typeof setTimeout> | undefined} */
-let pendingTimer;
+/** @type {{ preview: Preview, timer: ReturnType<typeof setTimeout> } | undefined} */
+let pendingChange;
 
 /** Set while focus is being returned to a term link, so the return does not reopen. */
 let restoringFocus = false;
 
 function cancelPending() {
-  if (pendingTimer !== undefined) {
-    clearTimeout(pendingTimer);
-    pendingTimer = undefined;
+  if (pendingChange) {
+    clearTimeout(pendingChange.timer);
+    pendingChange = undefined;
   }
 }
 
@@ -184,32 +184,25 @@ function openDefinitionPreview(preview) {
 
 /**
  * @param {Preview} preview
+ * @param {() => void} change
  * @param {number} delay
  */
-function scheduleOpen(preview, delay) {
+function scheduleChange(preview, change, delay) {
   cancelPending();
-  pendingTimer = setTimeout(() => openDefinitionPreview(preview), delay);
-}
-
-/**
- * @param {Preview} preview
- * @param {number} delay
- */
-function scheduleClose(preview, delay) {
-  cancelPending();
-  pendingTimer = setTimeout(() => {
-    if (openPreview?.panel === preview.panel) {
-      closeDefinitionPreview();
-    }
+  const timer = setTimeout(() => {
+    pendingChange = undefined;
+    change();
   }, delay);
+  pendingChange = { preview, timer };
 }
 
 /**
  * @param {HTMLAnchorElement} link
  * @param {PreviewData} data
- * @returns {HTMLElement}
+ * @param {AbortSignal} signal
+ * @returns {Preview}
  */
-function enhanceLink(link, data) {
+function enhanceLink(link, data, signal) {
   serial += 1;
   const textId = `kpress-term-preview-text-${serial}`;
 
@@ -238,6 +231,7 @@ function enhanceLink(link, data) {
 
   /** @type {Preview} */
   const preview = { link, panel, wrapper };
+  const options = { signal };
 
   /** @param {PointerEvent} event */
   const onEnter = (event) => {
@@ -247,7 +241,7 @@ function enhanceLink(link, data) {
     if (openPreview?.panel === panel) {
       cancelPending();
     } else {
-      scheduleOpen(preview, PREVIEW_OPEN_DELAY_MS);
+      scheduleChange(preview, () => openDefinitionPreview(preview), PREVIEW_OPEN_DELAY_MS);
     }
   };
   /** @param {PointerEvent} event */
@@ -256,21 +250,25 @@ function enhanceLink(link, data) {
       return;
     }
     if (openPreview?.panel === panel) {
-      scheduleClose(preview, PREVIEW_CLOSE_DELAY_MS);
+      scheduleChange(preview, () => closeDefinitionPreview(), PREVIEW_CLOSE_DELAY_MS);
     } else {
       cancelPending();
     }
   };
-  link.addEventListener("pointerenter", onEnter);
-  link.addEventListener("pointerleave", onLeave);
-  panel.addEventListener("pointerenter", onEnter);
-  panel.addEventListener("pointerleave", onLeave);
-  link.addEventListener("focus", () => {
-    if (!restoringFocus && link.matches(":focus-visible")) {
-      openDefinitionPreview(preview);
-    }
-  });
-  link.addEventListener("click", () => closeDefinitionPreview());
+  link.addEventListener("pointerenter", onEnter, options);
+  link.addEventListener("pointerleave", onLeave, options);
+  panel.addEventListener("pointerenter", onEnter, options);
+  panel.addEventListener("pointerleave", onLeave, options);
+  link.addEventListener(
+    "focus",
+    () => {
+      if (!restoringFocus && link.matches(":focus-visible")) {
+        openDefinitionPreview(preview);
+      }
+    },
+    options,
+  );
+  link.addEventListener("click", () => closeDefinitionPreview(), options);
 
   /** @param {KeyboardEvent} event */
   const onKeydown = (event) => {
@@ -279,8 +277,8 @@ function enhanceLink(link, data) {
       closeDefinitionPreview({ restoreFocus: true });
     }
   };
-  link.addEventListener("keydown", onKeydown);
-  panel.addEventListener("keydown", onKeydown);
+  link.addEventListener("keydown", onKeydown, options);
+  panel.addEventListener("keydown", onKeydown, options);
 
   /** @param {FocusEvent} event */
   const onFocusOut = (event) => {
@@ -294,9 +292,9 @@ function enhanceLink(link, data) {
       closeDefinitionPreview();
     }
   };
-  link.addEventListener("focusout", onFocusOut);
-  panel.addEventListener("focusout", onFocusOut);
-  return wrapper;
+  link.addEventListener("focusout", onFocusOut, options);
+  panel.addEventListener("focusout", onFocusOut, options);
+  return preview;
 }
 
 /** @param {MouseEvent} event */
@@ -318,7 +316,9 @@ function closeOnOutsideClick(event) {
  */
 export function initDefinitionPreviews(root = document) {
   const pool = readPreviewPool(root);
-  /** @type {{ link: HTMLAnchorElement, wrapper: HTMLElement }[]} */
+  const controller = new AbortController();
+  const { signal } = controller;
+  /** @type {Preview[]} */
   const added = [];
   for (const link of root.querySelectorAll("a.kpress-term-link[data-kpress-term]")) {
     if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("aria-describedby")) {
@@ -326,18 +326,27 @@ export function initDefinitionPreviews(root = document) {
     }
     const data = pool.get(link.getAttribute("data-kpress-term") ?? "");
     if (data) {
-      added.push({ link, wrapper: enhanceLink(link, data) });
+      added.push(enhanceLink(link, data, signal));
     }
   }
-  document.addEventListener("click", closeOnOutsideClick);
+  if (added.length > 0) {
+    document.addEventListener("click", (event) => closeOnOutsideClick(event), { signal });
+  }
   return () => {
-    document.removeEventListener("click", closeOnOutsideClick);
-    for (const { link, wrapper } of added) {
-      if (openPreview && wrapper.contains(openPreview.panel)) {
-        closeDefinitionPreview();
+    if (signal.aborted) {
+      return;
+    }
+    controller.abort();
+    for (const preview of added) {
+      if (pendingChange?.preview === preview) {
+        cancelPending();
       }
-      link.removeAttribute("aria-describedby");
-      wrapper.remove();
+      if (openPreview === preview) {
+        openPreview = null;
+        preview.panel.hidden = true;
+      }
+      preview.link.removeAttribute("aria-describedby");
+      preview.wrapper.remove();
     }
   };
 }
