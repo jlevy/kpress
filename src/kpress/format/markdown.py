@@ -1278,6 +1278,9 @@ def parse_markdown(
         if module.module_id in usage:
             html = module.finalize_html(html, usage[module.module_id], module_context)
     diagnostics.extend(collected_diagnostics(env))
+    for module in modules:
+        if module.module_id in usage:
+            diagnostics.extend(usage[module.module_id].diagnostics)
     diagnostics.extend(_broken_anchor_diagnostics(html))
 
     toc = _toc_entries(headings)

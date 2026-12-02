@@ -97,6 +97,9 @@ class ModuleUsage:
     """Mutable usage record for one module during one render."""
 
     facts: dict[str, Any] = field(default_factory=dict)
+    # Diagnostics found after rendering, in ``finalize_html``, where the render env is
+    # gone. ``parse_markdown`` reports them with the document's other diagnostics.
+    diagnostics: list[Diagnostic] = field(default_factory=list)
 
     def add(self, key: str, value: str) -> None:
         """Add ``value`` to the ordered, de-duplicated list under ``key``."""
