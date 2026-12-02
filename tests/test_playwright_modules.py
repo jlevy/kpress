@@ -188,6 +188,29 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                     && pre.scrollWidth <= pre.clientWidth + 1"""
             )
 
+            # A larger fallback must not add a row or move the chooser while the
+            # upright UI face loads, including immediately around the breakpoint.
+            for width in (390, 767, 768, 1440):
+                probe = browser.new_page(viewport={"width": width, "height": 780})
+                held: list[Any] = []
+                probe.route("**/source-sans-3-latin-wght-normal.woff2", held.append)
+                probe.goto(home, wait_until="domcontentloaded")
+                probe.wait_for_function("document.fonts.status === 'loading'")
+                (font_request,) = held
+                header = probe.locator(".explainer-header")
+                before = header.bounding_box()
+                chooser_before = probe.locator(".explainer-formats").bounding_box()
+                assert before and chooser_before
+                font_request.continue_()
+                probe.evaluate("document.fonts.ready.then(() => null)")
+                assert header.bounding_box() == before
+                assert probe.locator(".explainer-formats").bounding_box() == chooser_before
+                assert header.evaluate(
+                    """(node) => Array.from(node.querySelectorAll('.explainer-tabs a'))
+                        .every((link) => link.scrollWidth <= link.clientWidth)"""
+                )
+                probe.close()
+
             page = browser.new_page(viewport={"width": 390, "height": 780})
             page.goto(home)
             chooser = page.get_by_role("navigation", name="Source format")

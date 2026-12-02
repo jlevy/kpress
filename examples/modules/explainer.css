@@ -127,6 +127,10 @@
   padding-inline: min(2.7rem, 4vw);
 }
 
+.explainer-header {
+  container: explainer-header / inline-size;
+}
+
 @media screen {
   @container kpress-doc (width >= 70rem) {
     .kpress-doc-layout.kpress-content-with-toc:has(> .kpress-toc) {
@@ -148,11 +152,12 @@
 
 /* Supporting links follow the Thinking publication toolbar. */
 .explainer-samples {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
   gap: 0.4rem;
-  margin-block-start: 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  inline-size: min(100%, 50rem);
+  margin: 0.7rem auto 0;
+  text-align: center;
 }
 
 .explainer-view-tools {
@@ -247,7 +252,7 @@ a[data-explainer-doc-link]::before {
   font: var(--publication-weight-medium) var(--publication-tab-size) / 1.3 var(--publication-sans);
   gap: 1px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  inline-size: min(100%, 36rem);
+  inline-size: min(100%, 41rem);
   margin: 0.7rem auto 0;
   max-inline-size: 100%;
 }
@@ -259,15 +264,15 @@ a[data-explainer-doc-link]::before {
   letter-spacing: var(--kpress-caps-spacing, 0.021em);
   max-inline-size: 100%;
   min-inline-size: 0;
-  overflow-wrap: anywhere;
   padding: 0.35rem 0.4rem;
   text-align: center;
   text-decoration: none;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* The five primary links keep their tracks before and after font arrival. */
-@media (width < 37rem) {
+@container explainer-header (width < 40rem) {
   .explainer-tabs {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -278,6 +283,19 @@ a[data-explainer-doc-link]::before {
 
   .explainer-tabs a:nth-last-child(-n + 2) {
     grid-column: span 3;
+  }
+}
+
+@container explainer-header (width < 18.5rem) {
+  .explainer-tabs {
+    display: block;
+  }
+
+  .kpress-site-header .explainer-tabs a {
+    display: block;
+    margin-block-end: 1px;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
 

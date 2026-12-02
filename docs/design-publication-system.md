@@ -26,9 +26,11 @@ meaning.
 
 Use the Squares joined strip for document navigation, with a tinted selection and
 `aria-current` for the selected destination.
-The explainer uses equal CSS grid tracks for its five primary links, with three links
-then two below 37 rem.
-The breakpoint controls the row count before the web font loads.
+The explainer uses equal CSS grid tracks for its five primary links.
+Below 40 rem of available space, it puts three links on the first row and two on the
+second. Below 18.5 rem, it uses one column.
+The tracks leave room for the widest label in the web font and the fallback at each
+breakpoint, so font arrival cannot change the row heights.
 Use equal side tracks at wide widths to center the article under the tabs while the
 KPress contents rail stays to its left.
 Use the native drawer at narrow widths.
