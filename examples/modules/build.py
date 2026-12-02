@@ -70,10 +70,7 @@ REFERENCES = (
 )
 PAGES = (*CORE, *SAMPLES, *REFERENCES)
 ROUTES = {REPO / page.source: page.route for page in PAGES}
-SAMPLE_LINKS = {
-    CORE[3].route: SAMPLES[1],
-    CORE[4].route: SAMPLES[3],
-}
+SAMPLE_LINKS = {"devices.html": "samples/index.html", "definitions.html": "samples/glossary.html"}
 
 
 def _relative(origin: str, destination: str) -> str:
@@ -174,8 +171,11 @@ def render_site() -> dict[str, bytes]:
     for page in PAGES:
         doc = read_document_source(REPO / page.source)
         markdown = (REPO / page.source).read_bytes().decode("utf-8")
-        title = str(
-            doc.metadata.get("title") or ("KPress" if page.route == READING_URL else page.label)
+        first_line = doc.body.lstrip().partition("\n")[0]
+        title = (
+            first_line[2:]
+            if first_line.startswith("# ")
+            else str(doc.metadata.get("title") or page.label)
         )
         stem = page.route.removesuffix(".html")
         source_routes = (page.route, f"{stem}-source.html", f"{stem}-html.html")
@@ -207,7 +207,7 @@ def render_site() -> dict[str, bytes]:
                     nav=nav,
                     samples=samples,
                     formats=formats,
-                    example=(_relative(page.route, sample.route) if sample else None),
+                    example=(_relative(page.route, sample) if sample else None),
                 ),
             )
             if index == 0:

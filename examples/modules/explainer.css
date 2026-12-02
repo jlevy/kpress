@@ -22,6 +22,14 @@
   .kpress-doc {
     --kpress-measure: calc(var(--kpress-font-size-base) * 35);
   }
+
+  .kpress-doc {
+    padding-block-start: 0.65rem;
+  }
+
+  .kpress-prose > h1:first-child {
+    margin-block-start: 0;
+  }
 }
 
 .kpress-source-header {
