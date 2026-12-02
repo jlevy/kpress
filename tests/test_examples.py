@@ -182,6 +182,12 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     assert b'href="samples/plain.html"' in files["index.html"]
     assert b'href="index.html#worked-example"' in files["samples/glossary.html"]
     assert b'href="glossary.html#term-cache-key"' in files["samples/combined.html"]
+    assert b'href="design.html" data-explainer-doc-link' in files["index.html"]
+    assert b'href="plain.html" data-explainer-doc-link' in files["samples/combined.html"]
+    assert (
+        b'href="glossary.html#term-cache-key" data-explainer-doc-link'
+        not in files["samples/combined.html"]
+    )
     assert b"data-kpress-term-previews" in files["samples/combined.html"]
     assert b"closed-note" in files["samples/index.html"]
     assert b"kpress-footnote-ref" in files["samples/plain.html"]

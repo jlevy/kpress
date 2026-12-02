@@ -8,6 +8,7 @@
 .kpress-page-main,
 .kpress {
   --publication-sans-base: calc(var(--kpress-font-size-base) * 19 / 18);
+  --publication-measure: calc(var(--kpress-font-size-base) * 35);
   --publication-title-size: calc(var(--publication-sans-base) * 1.5);
   --publication-tab-size: calc(var(--publication-sans-base) * 0.92 * 0.9);
   --publication-weight-medium: 550;
@@ -20,7 +21,7 @@
 
   .kpress-page-main,
   .kpress-doc {
-    --kpress-measure: calc(var(--kpress-font-size-base) * 35);
+    --kpress-measure: var(--publication-measure);
   }
 
   .kpress-doc {
@@ -35,6 +36,18 @@
 .kpress-source-header {
   border: 0;
   text-align: center;
+}
+
+.kpress-source-meta {
+  overflow-wrap: anywhere;
+}
+
+/* The measure is in the code face; wrapping is visual and preserves copied text. */
+.kpress-source .kpress-code {
+  margin-inline: auto;
+  max-inline-size: calc(100ch + 1rem + 2px);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .kpress-prose > h1:first-child,
@@ -87,9 +100,8 @@
   }
 }
 
-/* Supporting links and format chips follow the Thinking publication toolbar. */
-.explainer-samples,
-.explainer-formats {
+/* Supporting links follow the Thinking publication toolbar. */
+.explainer-samples {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -97,16 +109,46 @@
   margin-block-start: 0.7rem;
 }
 
-.kpress-site-header :is(.explainer-samples, .explainer-formats) a {
+.explainer-view-tools {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  justify-content: flex-end;
+  margin: 0.7rem auto 0;
+  max-inline-size: var(--publication-measure);
+}
+
+.kpress-site-header :is(.explainer-samples a, .explainer-formats a, .explainer-example) {
   color: var(--kpress-doc-muted);
   font-size: calc(var(--publication-sans-base) * 0.85);
-  padding: 0.11rem 0.5rem;
   text-decoration: none;
 }
 
-.kpress-site-header .explainer-formats a {
+.kpress-site-header .explainer-samples a {
+  padding: 0.11rem 0.5rem;
+}
+
+.kpress-site-header .explainer-example {
+  margin-inline-end: auto;
+}
+
+/* Metabrowser's joined single-choice shape in KPress's publication palette. */
+.explainer-formats {
+  background: var(--kpress-doc-bg);
   border: 1px solid var(--kpress-doc-border);
-  border-radius: var(--kpress-radius-sm);
+  border-radius: var(--kpress-radius-pill);
+  display: inline-flex;
+  overflow: hidden;
+}
+
+.kpress-site-header .explainer-formats a {
+  padding: 0.18rem clamp(0.35rem, 2vw, 0.7rem);
+  white-space: nowrap;
+}
+
+.explainer-formats a + a {
+  border-inline-start: 1px solid var(--kpress-doc-border);
 }
 
 .kpress-site-header :is(.explainer-samples, .explainer-formats) a[aria-current] {
@@ -114,14 +156,32 @@
   background: color-mix(in srgb, var(--kpress-doc-accent) 16%, var(--kpress-doc-bg));
 }
 
-.kpress-site-header :is(.explainer-samples, .explainer-formats) a:hover {
+.kpress-site-header :is(.explainer-samples a, .explainer-formats a, .explainer-example):hover {
   color: var(--kpress-doc-accent);
   text-decoration: none;
 }
 
-.kpress-site-header :is(.explainer-samples, .explainer-formats) a:focus-visible {
+.kpress-site-header :is(.explainer-samples a, .explainer-formats a, .explainer-example):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -3px;
+}
+
+/* Paint in the first inline fragment's padding, without a separate break point. */
+a[data-explainer-doc-link] {
+  padding-inline-start: 1.2em;
+  position: relative;
+}
+
+a[data-explainer-doc-link]::before {
+  background: currentColor;
+  block-size: 0.9em;
+  content: "";
+  forced-color-adjust: none;
+  inline-size: 0.9em;
+  inset-block-start: 0.13em;
+  inset-inline-start: 0;
+  mask: url("./document-icon.svg") center / contain no-repeat;
+  position: absolute;
 }
 
 .kpress-settings-btn svg {

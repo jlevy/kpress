@@ -29,13 +29,20 @@ Use the Squares joined strip for document navigation, with a tinted selection an
 Use equal side tracks at wide widths to center the article under the tabs while the
 KPress contents rail stays to its left.
 Use the native drawer at narrow widths.
-Keep the format chooser separate and give both sets of links a visible keyboard focus
-ring. Reserve text underlines for prose links when they help readers identify a
-destination. Let the controls wrap into additional rows when space is limited.
+Right-align the format chooser with the reading column.
+Use a joined control with rounded outer ends and one green-tinted selection.
+Give the chooser and the document tabs a visible keyboard focus ring.
+Let the toolbar wrap around whole controls.
+
+Use the Lucide document icon for inline links resolved to a mounted document.
+Keep it with the first word of the link while the rest of the label wraps normally.
+Document and format navigation already name their role as a group and use text labels.
 
 Offer only the formats the page can actually provide.
 Show the literal Markdown and HTML with syntax highlighting and a simple file name for
-context. Use a contrast glyph for the theme control.
+context. Give source a maximum measure of about 100 monospace characters.
+Wrap longer lines visually so selecting and copying still gives the original text.
+Use a contrast glyph for the theme control.
 Use the reader’s print action for a local PDF, or link a generated PDF for a publication
 with a checked print edition.
 Hide screen navigation in print.
@@ -66,6 +73,8 @@ Browser tests cover the wide geometry, narrow layout, and controls.
   [Paper 1 publication design](https://github.com/jlevy/thinking/blob/d64afb04c9b19d17dd9a7bb9a98b93c99688c2c0/explorations/homotopical-encryption/design-system.md)
 - Metabrowser keeps file information secondary to the source text and applies a
   consistent syntax role across formats and themes.
+  Its joined chooser and character-based reading measure inform the publication chrome.
+  [Choosing Among Values](https://github.com/jlevy/metabrowser/blob/0047ed0abd7037421d2295b3165a7b24de5b912f/docs/design-system.md#choosing-among-values)
   [Metabrowser source view styles](https://github.com/jlevy/metabrowser/blob/0047ed0abd7037421d2295b3165a7b24de5b912f/src/metabrowser/static/styles.css)
 - Ultimate Explainer packages the publication pattern into a repeatable process for
   producing reading editions, source views, and related materials.

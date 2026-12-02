@@ -11,10 +11,12 @@
     {% endfor %}
   </nav>
   {% endif %}
-  <nav class="explainer-formats" aria-label="Source format">
-    {% for label, href, active in formats %}
-    <a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>
-    {% endfor %}
-    {% if example %}<a class="explainer-example" href="{{ example }}">Live example</a>{% endif %}
-  </nav>
+  <div class="explainer-view-tools">
+    {% if example %}<a class="explainer-example" data-explainer-doc-link href="{{ example }}">Live example</a>{% endif %}
+    <nav class="explainer-formats" aria-label="Source format">
+      {% for label, href, active in formats %}
+      <a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </div>
 </div>

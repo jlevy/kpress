@@ -30,7 +30,7 @@ READING_URL = "index.html"
 ASSET_DIR = "_kpress/assets"
 REPO_URL = "https://github.com/jlevy/kpress"
 SOURCE_MARKER = "KPRESS_EXPLAINER_SOURCE_CONTENT"
-DOCUMENT_LINK = re.compile(r'(<(?:a|img)\b[^>]*?\s(?:href|src)=")([^"]+)')
+DOCUMENT_LINK = re.compile(r'(<(?P<kind>a|img)\b[^>]*?\s(?:href|src)=")([^"]+)("[^>]*>)')
 SOURCE_FORMATTER: Any = cast(Any, HtmlFormatter(nowrap=True, classprefix="kpress-token-"))
 
 
@@ -70,6 +70,7 @@ REFERENCES = (
 )
 PAGES = (*CORE, *SAMPLES, *REFERENCES)
 ROUTES = {REPO / page.source: page.route for page in PAGES}
+ROUTES.update({(REPO / page.source).with_suffix(".html"): page.route for page in SAMPLES})
 SAMPLE_LINKS = {"devices.html": "samples/index.html", "definitions.html": "samples/glossary.html"}
 
 
@@ -82,7 +83,8 @@ def _rebase_links(tree: DocumentTree, page: Page) -> DocumentTree:
     source = REPO / page.source
 
     def rebase(match: re.Match[str]) -> str:
-        url = urlsplit(unescape(match[2]))
+        prefix, _, original, suffix = match.groups()
+        url = urlsplit(unescape(original))
         if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
             return match[0]
         target = (source.parent / unquote(url.path)).resolve()
@@ -93,6 +95,8 @@ def _rebase_links(tree: DocumentTree, page: Page) -> DocumentTree:
             target /= "README.md"
         if target in ROUTES:
             href = _relative(page.route, ROUTES[target])
+            if match["kind"] == "a" and " data-kpress-term=" not in match[0]:
+                suffix = suffix.removesuffix(">") + " data-explainer-doc-link>"
         elif page in SAMPLES and url.path.endswith(".html") and target.parent == source.parent:
             return match[0]
         else:
@@ -103,7 +107,7 @@ def _rebase_links(tree: DocumentTree, page: Page) -> DocumentTree:
             href += f"?{url.query}"
         if url.fragment:
             href += f"#{url.fragment}"
-        return match[1] + escape(href, quote=True)
+        return prefix + escape(href, quote=True) + suffix
 
     return replace(tree, html=DOCUMENT_LINK.sub(rebase, tree.html))
 
@@ -165,6 +169,7 @@ def render_site() -> dict[str, bytes]:
         ".nojekyll": b"",
         "explainer.css": (HERE / "explainer.css").read_bytes(),
         "contrast-icon.svg": (HERE / "contrast-icon.svg").read_bytes(),
+        "document-icon.svg": (HERE / "document-icon.svg").read_bytes(),
     }
     header = templates.get_template("explainer-header.html")
     head = templates.get_template("explainer-head.html")

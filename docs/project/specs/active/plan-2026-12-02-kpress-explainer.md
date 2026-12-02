@@ -40,7 +40,11 @@ KPress contents rail on the left.
 Use the native contents drawer at narrow widths.
 Keep the same serif reading role from the opening paragraph through the body.
 Use the Thinking contrast glyph for the KPress settings control.
-Keep the format chooser separate, with filename metadata on the source pages.
+Right-align the rounded format chooser.
+Wrap source at a capped, character-based measure and show filename metadata on the
+source pages.
+Mark text links to mounted documents with the shared document icon and keep
+the mark with the opening word when a link wraps.
 Use the Metabrowser treatment as a reference for legible syntax and restrained metadata
 while reusing KPress’s existing syntax palette and reader.
 Load this stylesheet only on the documentation site.
@@ -59,6 +63,8 @@ The attic checkout pins the release branch.
    Compare the displayed text to the original files and the corresponding rendered HTML.
 3. Check the wide page geometry, narrow navigation, keyboard focus and hover, and
    script-free access to the source views.
+   Check that long source lines wrap within the measure and that document icons stay
+   with their link text.
    Try the real device fold, definition preview, and display math at a GitHub
    Pages-shaped project subpath.
 4. Open the homepage in the default browser.

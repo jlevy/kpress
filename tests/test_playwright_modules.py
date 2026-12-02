@@ -150,10 +150,45 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
                         && rail.getBoundingClientRect().right <= prose.getBoundingClientRect().left;
                 }"""
             )
+            assert wide.locator(".explainer-formats").evaluate(
+                """(chooser) => {
+                    const article = document.querySelector('.kpress-prose > p');
+                    return Math.abs(chooser.getBoundingClientRect().right
+                        - article.getBoundingClientRect().right) < 2;
+                }"""
+            )
+
+            doc_link = prose.locator('a[data-explainer-doc-link][href="documentation.html"]')
+            assert doc_link.evaluate(
+                """(original) => {
+                    const link = original.cloneNode(false);
+                    link.textContent = 'First word stays with the document icon';
+                    const probe = document.createElement('p');
+                    probe.style.inlineSize = '10ch';
+                    probe.append('Read this ', link);
+                    original.closest('.kpress-prose').append(probe);
+                    const [start, ...remaining] = link.getClientRects();
+                    const word = document.createRange();
+                    word.setStart(link.firstChild, 0);
+                    word.setEnd(link.firstChild, 5);
+                    const firstWord = word.getBoundingClientRect();
+                    return remaining.length > 0
+                        && Math.abs(start.top - firstWord.top) < 2
+                        && firstWord.left > start.left
+                        && getComputedStyle(link, '::before').maskImage.includes('document-icon.svg');
+                }"""
+            )
+
+            wide.get_by_role("link", name="HTML", exact=True).click()
+            assert wide.locator(".kpress-source pre").evaluate(
+                """(pre) => pre.clientWidth < window.innerWidth * 0.8
+                    && pre.scrollWidth <= pre.clientWidth + 1"""
+            )
 
             page = browser.new_page(viewport={"width": 390, "height": 780})
             page.goto(home)
             chooser = page.get_by_role("navigation", name="Source format")
+            sync_api.expect(chooser).to_have_css("border-radius", "999px")
             selected = chooser.get_by_role("link", name="Rendered", exact=True)
             sync_api.expect(selected).to_have_attribute("aria-current", "page")
             next_tab = chooser.get_by_role("link", name="Source", exact=True)
@@ -196,6 +231,9 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
                 sync_api.expect(choice).to_have_attribute("aria-current", "page")
                 highlighted = static.locator('.kpress-source code [class^="kpress-token-"]').first
                 sync_api.expect(highlighted).to_be_visible()
+                assert static.locator(".kpress-source pre").evaluate(
+                    "(pre) => pre.scrollWidth <= pre.clientWidth + 1"
+                )
             formats.get_by_role("link", name="Rendered", exact=True).click()
             sync_api.expect(static.locator(".kpress-math-display")).to_be_visible()
         finally:
