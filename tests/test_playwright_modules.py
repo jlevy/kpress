@@ -64,3 +64,37 @@ def test_device_demo_icons_and_native_fold(module_demo: str) -> None:
             sync_api.expect(plain.locator("#closed-note button")).to_have_count(0)
         finally:
             browser.close()
+
+
+@pytest.mark.parametrize("engine", ["chromium", "firefox", "webkit"])
+def test_definition_demo_preview_and_glossary_navigation(module_demo: str, engine: str) -> None:
+    sync_api = pytest.importorskip("playwright.sync_api")
+    with sync_api.sync_playwright() as playwright:
+        browser = _browser(getattr(playwright, engine), sync_api)
+        try:
+            page = browser.new_page()
+            page.goto(module_demo)
+            link = page.get_by_role("link", name="cache key", exact=True)
+            panel = page.locator(".kpress-term-preview")
+            panel.wait_for(state="attached")
+            link.focus()
+            sync_api.expect(panel).to_be_visible()
+            sync_api.expect(panel).to_contain_text("identifies a stored result")
+            action = panel.get_by_role("link", name="Full entry")
+            page.keyboard.press("Tab")
+            sync_api.expect(action).to_be_focused()
+            page.keyboard.press("Escape")
+            sync_api.expect(panel).to_be_hidden()
+            sync_api.expect(link).to_be_focused()
+            link.press("Enter")
+            page.wait_for_url("**/glossary.html#term-cache-key")
+            sync_api.expect(page.locator("#term-cache-key")).to_have_text("cache key")
+
+            if engine == "chromium":
+                plain = browser.new_page(java_script_enabled=False)
+                plain.goto(module_demo)
+                plain.get_by_role("link", name="cache key", exact=True).click()
+                plain.wait_for_url("**/glossary.html#term-cache-key")
+                sync_api.expect(plain.locator("#term-cache-key")).to_be_visible()
+        finally:
+            browser.close()

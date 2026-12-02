@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "groups": [{ "id": "rendering", "title": "Rendering" }],
+  "entries": [
+    {
+      "id": "cache-key",
+      "term": "cache key",
+      "short_definition": "A **cache key** identifies a stored result so a later request can retrieve it.",
+      "detail": "A key for rendered pages should include every input that can change the output.",
+      "group": "rendering",
+      "related": ["schema-version"],
+      "teaching_href": "index.html#worked-example",
+      "teaching_label": "See the worked example"
+    },
+    {
+      "id": "schema-version",
+      "term": "schema version",
+      "short_definition": "A **schema version** identifies the rules used to read and validate a record.",
+      "group": "rendering"
+    }
+  ]
+}

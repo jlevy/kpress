@@ -20,7 +20,7 @@ object storage, a Netlify drop, GitHub Pages, or a plain web server.
 | `static-site/` | Full static generator | **KPress:** the whole page, theme, and nav |
 | `wrapped-site/` | Inner rendering library | **Your** outer template, CMS, or SSG |
 | `single-doc/` | Typed Python library | **KPress:** one standalone document page |
-| [`modules/`](modules/README.md) | Module demo site | **KPress:** devices, icon catalog, and ordinary Markdown |
+| [`modules/`](modules/README.md) | Module demo site | **KPress:** devices, icon catalog, checked glossary, and term previews |
 
 The build and browser tests exercise these examples.
 

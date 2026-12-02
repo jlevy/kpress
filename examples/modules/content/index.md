@@ -3,11 +3,14 @@ title: Structural Devices
 ---
 # Structural Devices
 
-[Iconic devices](icons.html) · [Plain Markdown](plain.html)
+[Iconic devices](icons.html) · [Glossary](glossary.html) · [Plain Markdown](plain.html)
 
 This page shows how a passage’s role, title, and body fit together.
 The examples use KPress’s native Markdown syntax and include the full body in the page
 HTML.
+
+The same site defines a [cache key](term:cache-key) once and links to the published
+entry from a worked example.
 
 {#worked-example data-example=calculation}
 

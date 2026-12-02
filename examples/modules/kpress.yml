@@ -6,6 +6,10 @@ format:
     devices:
       kinds:
         context: { label: Context, tone: neutral, element: aside }
+    definitions:
+      file: glossary.json
+      glossary_href: glossary.html
+      previews: true
 
 publish:
   output_dir: public
