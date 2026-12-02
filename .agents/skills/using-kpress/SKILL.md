@@ -1,6 +1,6 @@
 ---
 name: using-kpress
-description: Integrate kpress into a host site or publishing pipeline using its typed Python API, CSS-variable and data-attribute design seams, extension hooks, templates, and runtime behaviors. Use when building or changing a host that renders kpress pages/fragments, customizes themes, typography, palettes, or chrome, injects host assets, or pins a released or bleeding-edge kpress dependency.
+description: Integrate kpress into a host site or publishing pipeline using its typed Python API, CSS-variable and data-attribute design seams, extension hooks, templates, runtime behaviors, and opt-in modules (labeled devices with icons; checked definitions and glossaries). Use when building or changing a host that renders kpress pages/fragments, customizes themes, typography, palettes, or chrome, injects host assets, adds callouts or a glossary, or pins a released or bleeding-edge kpress dependency.
 ---
 # Using kpress
 
@@ -50,6 +50,31 @@ state, then emit `theme:change`. An element-level attribute deliberately wins ov
 ancestor scope (a stamped element is a coherent theme island); body-portaled tooltips
 escape non-`:root` wrapper scopes, so wrapper-scoped hosts stamp `:root` too.
 
+## Use opt-in modules
+
+Optional features ship as alpha modules that a host enables explicitly
+(`RenderOptions(modules=(...))` or `format.modules` in `kpress.yml`). A page that does
+not use an enabled module is byte-identical, so enabling one is safe for a whole site.
+Available since 0.4.0:
+
+- **Devices** (`kpress.devices`): labeled blocks such as notes, warnings, and worked
+  examples, written `::: device <kind> [title]`, with Lucide icons and theme tones.
+  Map other dialects (GitHub alerts, Obsidian callouts, emoji markers) to this syntax in
+  the host with `device_markdown`; add host kinds as data, never as CSS or SVG.
+- **Definitions** (`kpress.definitions`): versioned JSON term records checked by
+  `kpress definitions check FILE`, glossary entries (`::: glossary`, `::: term <id>`)
+  with stable `#term-<id>` anchors, `[text](term:<id>)` links, and optional previews.
+  Convert host term data to the record shape in an adapter and run the check in CI.
+
+Before relying on a module, confirm the installed version has it
+(`python -c "import kpress.devices"`), read its guide
+([modules](https://github.com/jlevy/kpress/tree/main/docs/modules) at the matching
+release tag), and run `kpress --help` for actual CLI flags.
+Alpha surfaces are pinned in each module’s `contract.py` and can change in a minor
+release; pin an exact KPress version.
+Without a module, its syntax renders as ordinary text, so ship the module and the
+content change together.
+
 ## Keep markup in templates
 
 Do not assemble HTML, CSS, or JavaScript in Python string literals.
@@ -88,6 +113,8 @@ For a source pin, run the same host suite against the exact commit.
 For visual or runtime changes, check light, dark, and custom palettes; narrow and wide
 layouts; print; browser console/network failures; and the host’s injected behaviors.
 Run kpress’s public-contract tests whenever a host begins consuming a new seam.
+For a module, also check the host’s pages that do not use it are unchanged, the module’s
+diagnostics are empty, and print and script-free output keep labels, entries, and links.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

@@ -1,0 +1,308 @@
+/**
+ * KPress definitions module (alpha): term previews.
+ *
+ * Loaded only on a page whose renderer emitted a preview pool
+ * (`template[data-kpress-term-previews]`) for at least one term link. Each
+ * `a.kpress-term-link[data-kpress-term]` with a pooled short definition gets a small
+ * panel holding that definition and a link to the full entry.
+ *
+ * The term link stays an ordinary link: clicking, modified clicks, context menus,
+ * Back/Forward, print, and no-script reading are untouched.
+ *
+ * - Pointer hover over the link opens the panel after a short delay; moving into the
+ *   panel keeps it open, and leaving both closes it after a short grace period.
+ * - Keyboard focus on the link (`:focus-visible`) opens it. The panel follows the link
+ *   in the DOM, so Tab moves into its "Full entry" link and Shift+Tab returns.
+ * - Escape closes it (and returns focus to the term link from inside the panel); a
+ *   click elsewhere or focus moving past it closes it without moving focus.
+ * - Touch keeps native link behavior. Screen readers hear the short definition as the
+ *   link's description (`aria-describedby`), with or without the panel.
+ * - Content comes only from the server's sanitized pool, keyed by the record id the
+ *   renderer stamped; a link cannot choose arbitrary content. One panel opens at a time.
+ */
+
+import { OVERLAY_VIEWPORT_MARGIN_PX } from "../../js/overlay.js";
+import { behaviors } from "../../js/runtime.js";
+import { resolveKpressViewport, viewportBounds } from "../../js/viewport.js";
+
+export const DEFINITION_PREVIEW_BEHAVIOR_ID = "definition-preview";
+export const PREVIEW_OPEN_DELAY_MS = 250;
+export const PREVIEW_CLOSE_DELAY_MS = 300;
+
+/** @typedef {{ html: DocumentFragment, href: string, label: string }} PreviewData */
+/** @typedef {{ link: HTMLAnchorElement, panel: HTMLElement, wrapper: HTMLElement }} Preview */
+
+let serial = 0;
+
+/** @type {Preview | null} */
+let openPreview = null;
+
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let pendingTimer;
+
+/** Set while focus is being returned to a term link, so the return does not reopen. */
+let restoringFocus = false;
+
+function cancelPending() {
+  if (pendingTimer !== undefined) {
+    clearTimeout(pendingTimer);
+    pendingTimer = undefined;
+  }
+}
+
+/**
+ * Read every preview pool under `root` into a map keyed by record id.
+ *
+ * @param {ParentNode} root
+ * @returns {Map<string, PreviewData>}
+ */
+export function readPreviewPool(root) {
+  /** @type {Map<string, PreviewData>} */
+  const pool = new Map();
+  for (const template of root.querySelectorAll("template[data-kpress-term-previews]")) {
+    if (!(template instanceof HTMLTemplateElement)) {
+      continue;
+    }
+    for (const item of template.content.querySelectorAll("[data-kpress-term-preview]")) {
+      const id = item.getAttribute("data-kpress-term-preview");
+      if (!id || pool.has(id)) {
+        continue;
+      }
+      const html = document.createDocumentFragment();
+      for (const child of item.childNodes) {
+        html.append(child.cloneNode(true));
+      }
+      for (const element of html.querySelectorAll("[id]")) {
+        element.removeAttribute("id");
+      }
+      pool.set(id, {
+        html,
+        href: item.getAttribute("data-kpress-term-href") ?? "",
+        label: item.getAttribute("data-kpress-term-label") ?? id,
+      });
+    }
+  }
+  return pool;
+}
+
+/**
+ * Close the open preview, if any.
+ *
+ * @param {{ restoreFocus?: boolean }} [options]
+ */
+export function closeDefinitionPreview(options = {}) {
+  cancelPending();
+  if (!openPreview) {
+    return;
+  }
+  const { link, panel } = openPreview;
+  openPreview = null;
+  const focusWasInside = panel.contains(document.activeElement);
+  panel.hidden = true;
+  if (options.restoreFocus && focusWasInside) {
+    restoringFocus = true;
+    try {
+      link.focus();
+    } finally {
+      restoringFocus = false;
+    }
+  }
+}
+
+/**
+ * Place an open panel under the start of its term link, inside the reading viewport.
+ *
+ * @param {Preview} preview
+ */
+function placePanel({ link, panel, wrapper }) {
+  panel.style.translate = "";
+  const linkRect = link.getBoundingClientRect();
+  const wrapperRect = wrapper.getBoundingClientRect();
+  let shift = linkRect.left - wrapperRect.left;
+  panel.style.translate = `${Math.round(shift)}px 0`;
+  const bounds = viewportBounds(resolveKpressViewport(panel));
+  const rect = panel.getBoundingClientRect();
+  const margin = OVERLAY_VIEWPORT_MARGIN_PX;
+  if (rect.right > bounds.right - margin) {
+    shift += bounds.right - margin - rect.right;
+  }
+  if (rect.left + (shift - (linkRect.left - wrapperRect.left)) < bounds.left + margin) {
+    shift += bounds.left + margin - rect.left;
+  }
+  panel.style.translate = `${Math.round(shift)}px 0`;
+}
+
+/** @param {Preview} preview */
+function openDefinitionPreview(preview) {
+  cancelPending();
+  if (openPreview && openPreview.panel !== preview.panel) {
+    closeDefinitionPreview();
+  }
+  preview.panel.hidden = false;
+  openPreview = preview;
+  placePanel(preview);
+}
+
+/**
+ * @param {Preview} preview
+ * @param {number} delay
+ */
+function scheduleOpen(preview, delay) {
+  cancelPending();
+  pendingTimer = setTimeout(() => openDefinitionPreview(preview), delay);
+}
+
+/**
+ * @param {Preview} preview
+ * @param {number} delay
+ */
+function scheduleClose(preview, delay) {
+  cancelPending();
+  pendingTimer = setTimeout(() => {
+    if (openPreview?.panel === preview.panel) {
+      closeDefinitionPreview();
+    }
+  }, delay);
+}
+
+/**
+ * @param {HTMLAnchorElement} link
+ * @param {PreviewData} data
+ * @returns {HTMLElement}
+ */
+function enhanceLink(link, data) {
+  serial += 1;
+  const textId = `kpress-term-preview-text-${serial}`;
+
+  const wrapper = document.createElement("span");
+  wrapper.className = "kpress-term-preview-anchor kpress-no-print";
+
+  const panel = document.createElement("span");
+  panel.className = "kpress-term-preview";
+  panel.hidden = true;
+
+  const text = document.createElement("span");
+  text.className = "kpress-term-preview-text";
+  text.id = textId;
+  text.append(data.html.cloneNode(true));
+
+  const actions = document.createElement("span");
+  actions.className = "kpress-term-preview-actions";
+  const full = document.createElement("a");
+  full.href = data.href || link.href;
+  full.textContent = "Full entry";
+  actions.append(full);
+  panel.append(text, actions);
+  wrapper.append(panel);
+  link.after(wrapper);
+  link.setAttribute("aria-describedby", textId);
+
+  /** @type {Preview} */
+  const preview = { link, panel, wrapper };
+
+  /** @param {PointerEvent} event */
+  const onEnter = (event) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    if (openPreview?.panel === panel) {
+      cancelPending();
+    } else {
+      scheduleOpen(preview, PREVIEW_OPEN_DELAY_MS);
+    }
+  };
+  /** @param {PointerEvent} event */
+  const onLeave = (event) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    if (openPreview?.panel === panel) {
+      scheduleClose(preview, PREVIEW_CLOSE_DELAY_MS);
+    } else {
+      cancelPending();
+    }
+  };
+  link.addEventListener("pointerenter", onEnter);
+  link.addEventListener("pointerleave", onLeave);
+  panel.addEventListener("pointerenter", onEnter);
+  panel.addEventListener("pointerleave", onLeave);
+  link.addEventListener("focus", () => {
+    if (!restoringFocus && link.matches(":focus-visible")) {
+      openDefinitionPreview(preview);
+    }
+  });
+  link.addEventListener("click", () => closeDefinitionPreview());
+
+  /** @param {KeyboardEvent} event */
+  const onKeydown = (event) => {
+    if (event.key === "Escape" && openPreview?.panel === panel) {
+      event.stopPropagation();
+      closeDefinitionPreview({ restoreFocus: true });
+    }
+  };
+  link.addEventListener("keydown", onKeydown);
+  panel.addEventListener("keydown", onKeydown);
+
+  /** @param {FocusEvent} event */
+  const onFocusOut = (event) => {
+    const next = event.relatedTarget;
+    if (
+      openPreview?.panel === panel &&
+      next instanceof Node &&
+      !panel.contains(next) &&
+      next !== link
+    ) {
+      closeDefinitionPreview();
+    }
+  };
+  link.addEventListener("focusout", onFocusOut);
+  panel.addEventListener("focusout", onFocusOut);
+  return wrapper;
+}
+
+/** @param {MouseEvent} event */
+function closeOnOutsideClick(event) {
+  if (!openPreview || !(event.target instanceof Node)) {
+    return;
+  }
+  const { link, panel } = openPreview;
+  if (!panel.contains(event.target) && !link.contains(event.target)) {
+    closeDefinitionPreview();
+  }
+}
+
+/**
+ * Enhance every eligible term link under `root`. Idempotent per link.
+ *
+ * @param {ParentNode} [root]
+ * @returns {() => void} disposer that removes the added panels and listeners
+ */
+export function initDefinitionPreviews(root = document) {
+  const pool = readPreviewPool(root);
+  /** @type {{ link: HTMLAnchorElement, wrapper: HTMLElement }[]} */
+  const added = [];
+  for (const link of root.querySelectorAll("a.kpress-term-link[data-kpress-term]")) {
+    if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("aria-describedby")) {
+      continue;
+    }
+    const data = pool.get(link.getAttribute("data-kpress-term") ?? "");
+    if (data) {
+      added.push({ link, wrapper: enhanceLink(link, data) });
+    }
+  }
+  document.addEventListener("click", closeOnOutsideClick);
+  return () => {
+    document.removeEventListener("click", closeOnOutsideClick);
+    for (const { link, wrapper } of added) {
+      if (openPreview && wrapper.contains(openPreview.panel)) {
+        closeDefinitionPreview();
+      }
+      link.removeAttribute("aria-describedby");
+      wrapper.remove();
+    }
+  };
+}
+
+behaviors.register(DEFINITION_PREVIEW_BEHAVIOR_ID, {
+  bind: (root) => initDefinitionPreviews(/** @type {ParentNode} */ (root)),
+});

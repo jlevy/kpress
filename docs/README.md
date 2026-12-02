@@ -12,6 +12,8 @@ Use this index for implementation, maintenance, and release work.
 - [KPress Modules](modules/README.md): opt-in alpha features, how to enable them, and
   how they stay free on pages that do not use them
   - [Devices](modules/devices.md): labeled structural blocks with icons
+  - [Definitions](modules/definitions.md): checked term records, glossary entries, term
+    links, and previews
 - [Font and Math Loading](project/architecture/arch-2026-09-08-font-and-math-loading.md):
   font composition, layout, readiness, prepared geometry, hydration, fallback, and print
 - [Rendering Mathematics in a Host](math-rendering-api.md): the shared runtime API

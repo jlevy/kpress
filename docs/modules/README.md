@@ -12,6 +12,7 @@ A page that does not use an enabled module renders byte for byte as it would wit
 | Module | Package | What it adds | Stability | Since |
 | --- | --- | --- | --- | --- |
 | [Devices](devices.md) | `kpress.devices` | Labeled structural blocks such as notes, warnings, and worked examples, with optional icons | Alpha | 0.4.0 |
+| [Definitions](definitions.md) | `kpress.definitions` | Checked term records, glossary entries with stable anchors, term links, and optional previews | Alpha | 0.4.0 |
 
 ## Enabling a Module
 

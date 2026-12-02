@@ -24,6 +24,7 @@ PUBLIC_API = (
     "DefinitionEntry",
     "DefinitionGroup",
     "DefinitionSet",
+    "DefinitionsModule",
     "KPressDefinitionsError",
     "SourceRef",
     "check_definitions",
@@ -72,3 +73,44 @@ ID_PATTERN = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 
 # Alternate kinds, in the order the defining sentence lists them.
 ALTERNATE_KINDS = ("abbreviation", "alias")
+
+# --- Rendering (DefinitionsModule) -------------------------------------------------------
+
+DEFINITIONS_STYLESHEET = "modules/definitions/definitions.css"
+PREVIEW_SCRIPT = "modules/definitions/preview.js"
+PUBLIC_ASSETS = (DEFINITIONS_STYLESHEET, PREVIEW_SCRIPT)
+
+# The browser behavior id preview.js registers with the KPress runtime.
+PREVIEW_BEHAVIOR_ID = "definition-preview"
+
+PUBLIC_CSS_CLASSES = (
+    "kpress-glossary",
+    "kpress-term",
+    "kpress-term-definition",
+    "kpress-term-link",
+    "kpress-term-preview",
+    "kpress-term-preview-actions",
+    "kpress-term-preview-anchor",
+    "kpress-term-preview-text",
+    "kpress-term-previews",
+    "kpress-term-related",
+    "kpress-term-sources",
+    "kpress-term-teaching",
+)
+
+PUBLIC_DATA_ATTRIBUTES = (
+    "data-kpress-term",
+    "data-kpress-term-href",
+    "data-kpress-term-label",
+    "data-kpress-term-preview",
+    "data-kpress-term-previews",
+)
+
+# Render diagnostics (DocumentTree / RenderedDocument ``diagnostics`` types), distinct
+# from the checker's DIAGNOSTIC_CODES above.
+RENDER_DIAGNOSTIC_TYPES = (
+    "term_anchor_collision",
+    "term_entry_missing",
+    "unknown_glossary_group",
+    "unknown_term",
+)

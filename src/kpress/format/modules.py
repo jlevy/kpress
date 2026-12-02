@@ -223,6 +223,7 @@ def module_package_manifest(
 # that enables no module never imports one.
 KNOWN_MODULES: dict[str, str] = {
     "devices": "kpress.devices.module:devices_module_from_config",
+    "definitions": "kpress.definitions.render:definitions_module_from_config",
 }
 
 

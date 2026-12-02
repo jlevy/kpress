@@ -12,5 +12,5 @@
     "strictNullChecks": true,
     "target": "ES2022"
   },
-  "include": ["src/kpress/format/static/js/**/*.js"]
+  "include": ["src/kpress/format/static/js/**/*.js", "src/kpress/format/static/modules/**/*.js"]
 }
