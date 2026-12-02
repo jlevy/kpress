@@ -20,6 +20,7 @@ from kpress.errors import KPressMissingOptionalDependencyError, KPressOptimizerE
 from kpress.publish.optimize import (
     FULL_OPTIMIZER_PACKAGE,
     FULL_OPTIMIZER_VERSION,
+    MIN_OPTIMIZER_NODE_VERSION,
     FullOptimizer,
     full_optimizer_available,
 )
@@ -34,8 +35,13 @@ def _stub_which(name: str) -> None:
     return
 
 
-def _fake_tool_path(name: str) -> str:
-    return f"/usr/bin/{name}"
+@pytest.fixture
+def mock_optimizer_tools(monkeypatch: pytest.MonkeyPatch) -> None:
+    def tool_path(name: str) -> str:
+        return f"/usr/bin/{name}"
+
+    monkeypatch.setattr(shutil, "which", tool_path)
+    monkeypatch.setattr("kpress.publish.optimize.optimizer_node_problem", lambda: None)
 
 
 class TestLockedCacheStructure:
@@ -87,13 +93,15 @@ class TestLockedCacheStructure:
         assert dependency["version"] == FULL_OPTIMIZER_VERSION
         assert dependency["resolved"].startswith("https://registry.npmjs.org/")
         assert dependency["integrity"].startswith("sha512-")
+        node_floor = ".".join(map(str, MIN_OPTIMIZER_NODE_VERSION))
+        assert dependency["engines"]["node"] == f">={node_floor}"
 
+    @pytest.mark.usefixtures("mock_optimizer_tools")
     def test_cold_bootstrap_uses_npm_ci_only(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from kpress.publish.optimize import ensure_tool_cache
 
-        monkeypatch.setattr(shutil, "which", _fake_tool_path)
         commands: list[list[str]] = []
         environments: list[dict[str, str]] = []
 
@@ -116,12 +124,11 @@ class TestLockedCacheStructure:
         assert environments[0]["NPM_CONFIG_MIN_RELEASE_AGE"] == "14"
         assert "NPM_CONFIG_MINIMUM_RELEASE_AGE" not in environments[0]
 
+    @pytest.mark.usefixtures("mock_optimizer_tools")
     def test_cold_bootstrap_without_network_fails_before_npm(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from kpress.publish.optimize import ensure_tool_cache
-
-        monkeypatch.setattr(shutil, "which", _fake_tool_path)
 
         def unexpected_run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
             raise AssertionError(f"npm called: {args!r} {kwargs!r}")
@@ -131,12 +138,11 @@ class TestLockedCacheStructure:
         with pytest.raises(KPressMissingOptionalDependencyError, match="allow-network"):
             ensure_tool_cache(cache_root=tmp_path)
 
+    @pytest.mark.usefixtures("mock_optimizer_tools")
     def test_cold_bootstrap_requires_installed_binary(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from kpress.publish.optimize import ensure_tool_cache
-
-        monkeypatch.setattr(shutil, "which", _fake_tool_path)
 
         def success(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
             return subprocess.CompletedProcess(command, 0, "", "")
@@ -146,12 +152,11 @@ class TestLockedCacheStructure:
         with pytest.raises(KPressOptimizerError, match="did not install"):
             ensure_tool_cache(cache_root=tmp_path, allow_network=True)
 
+    @pytest.mark.usefixtures("mock_optimizer_tools")
     def test_cold_bootstrap_wraps_npm_timeout(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from kpress.publish.optimize import ensure_tool_cache
-
-        monkeypatch.setattr(shutil, "which", _fake_tool_path)
 
         def timeout(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
             raise subprocess.TimeoutExpired(command, 120)

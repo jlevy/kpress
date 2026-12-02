@@ -6,6 +6,7 @@ import fcntl
 import gzip
 import importlib
 import os
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -62,15 +63,19 @@ FULL_OPTIMIZER_VERSION = "9.1.2"
 """The pinned version of the ``full`` optimizer npm package."""
 
 _FULL_OPTIMIZER_SPEC = f"{FULL_OPTIMIZER_PACKAGE}@{FULL_OPTIMIZER_VERSION}"
+MIN_OPTIMIZER_NODE_VERSION = (22, 13)
+_MIN_OPTIMIZER_NODE_LABEL = ".".join(map(str, MIN_OPTIMIZER_NODE_VERSION))
+_NODE_VERSION_TIMEOUT_SECONDS = 5
 _NPM_INSTALL_TIMEOUT_SECONDS = 120
 _OPTIMIZER_RUN_TIMEOUT_SECONDS = 60
 _NPM_MIN_RELEASE_AGE_DAYS = "14"
 """npm 11.10+ minimum-release-age value, expressed in days."""
 
 MISSING_FULL_OPTIMIZER_MESSAGE = (
-    f"The KPress full optimizer requires Node.js 22.13 or newer with npm on PATH and "
-    f"{FULL_OPTIMIZER_PACKAGE}. Install Node.js (the package is installed into a "
-    f"managed cache via npm ci, no project setup needed), or select optimizer 'none'."
+    f"The KPress full optimizer requires Node.js {_MIN_OPTIMIZER_NODE_LABEL} or newer "
+    f"with npm on PATH and {FULL_OPTIMIZER_PACKAGE}. Install Node.js "
+    "(the package is installed into a managed cache via npm ci, no project setup needed), "
+    "or select optimizer 'none'."
 )
 
 _FULL_HTML_FLAGS = [
@@ -144,8 +149,35 @@ def _cache_matches_shipped_lock(cache_dir: Path) -> bool:
     return _cache_bin(cache_dir).exists() and recorded == _optimizer_lock_digest()
 
 
+def optimizer_node_problem() -> str | None:
+    """Return the reason Node cannot run the optimizer, or None when supported."""
+    node = shutil.which("node")
+    if node is None:
+        return "node_not_found"
+    try:
+        result = subprocess.run(
+            [node, "--version"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=_NODE_VERSION_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return "node_version_unavailable"
+
+    version = re.fullmatch(r"v([0-9]+)\.([0-9]+)\.[0-9]+", result.stdout.strip())
+    if version is None:
+        return "node_version_unavailable"
+    if (int(version[1]), int(version[2])) < MIN_OPTIMIZER_NODE_VERSION:
+        return (
+            f"node_version_unsupported: found {version[0]}, "
+            f"need Node.js {_MIN_OPTIMIZER_NODE_LABEL}+"
+        )
+    return None
+
+
 def optimizer_cache_ready(cache_root: Path | None = None) -> bool:
-    """Return whether Node and a cache matching the shipped lock are ready."""
+    """Return whether the shipped lock is installed and Node is on PATH."""
 
     root = cache_root or _default_cache_root()
     return shutil.which("node") is not None and _cache_matches_shipped_lock(
@@ -164,8 +196,11 @@ def ensure_tool_cache(cache_root: Path | None = None, *, allow_network: bool = F
 
     root = cache_root or _default_cache_root()
     cache_dir = root / _FULL_OPTIMIZER_SPEC
-    if shutil.which("node") is None:
-        raise KPressMissingOptionalDependencyError(MISSING_FULL_OPTIMIZER_MESSAGE)
+    node_problem = optimizer_node_problem()
+    if node_problem is not None:
+        raise KPressMissingOptionalDependencyError(
+            f"{MISSING_FULL_OPTIMIZER_MESSAGE} ({node_problem})"
+        )
     if _cache_matches_shipped_lock(cache_dir):
         return cache_dir
     if not allow_network:
@@ -228,7 +263,7 @@ def ensure_tool_cache(cache_root: Path | None = None, *, allow_network: bool = F
 def full_optimizer_available() -> bool:
     """Return whether Node and npm can bootstrap the optional full optimizer."""
 
-    return shutil.which("node") is not None and shutil.which("npm") is not None
+    return optimizer_node_problem() is None and shutil.which("npm") is not None
 
 
 def _run_full_optimizer(

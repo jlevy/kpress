@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -54,12 +55,56 @@ def test_probe_optimizer_full_unavailable_when_node_missing(
     assert "node" in result.reason
 
 
+@pytest.mark.parametrize(
+    ("node_version", "expected_reason"),
+    [
+        ("v20.20.2", "node_version_unsupported"),
+        ("v22.12.0", "node_version_unsupported"),
+        ("unrecognized", "node_version_unavailable"),
+        ("v22.13.0", None),
+    ],
+)
+def test_optimizer_checks_node_version_even_with_warm_cache(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    node_version: str,
+    expected_reason: str | None,
+) -> None:
+    from kpress.publish import BuildOptions, build_html, capability, optimize
+
+    def report_version(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        assert command == ["/tool", "--version"]
+        return subprocess.CompletedProcess(command, 0, stdout=f"{node_version}\n", stderr="")
+
+    def cache_matches(_path: Path) -> bool:
+        return True
+
+    monkeypatch.setattr(shutil, "which", _tool_path)
+    monkeypatch.setattr(subprocess, "run", report_version)
+    monkeypatch.setattr(optimize, "_cache_matches_shipped_lock", cache_matches)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+
+    result = capability.probe_capability("optimizer_full", allow_network=True)
+    if expected_reason is None:
+        assert result.status == "ok"
+        capability.preflight_optimizer_full()
+    else:
+        assert result.status == "unavailable"
+        assert result.reason is not None and result.reason.split(":")[0] == expected_reason
+        dest = tmp_path / "page.html"
+        dest.write_text("previous output", encoding="utf-8")
+        with pytest.raises(KPressMissingOptionalDependencyError, match=r"Node.js 22\.13"):
+            build_html("<p>new output</p>", dest, BuildOptions(optimizer="full"))
+        assert dest.read_text(encoding="utf-8") == "previous output"
+
+
 def test_probe_optimizer_cold_cache_requires_network_permission(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from kpress.publish import capability, optimize
 
     monkeypatch.setattr(shutil, "which", _tool_path)
+    monkeypatch.setattr(optimize, "optimizer_node_problem", lambda: None)
     monkeypatch.setattr(optimize, "optimizer_cache_ready", lambda: False)
 
     def unexpected_bootstrap(*, allow_network: bool) -> Path:
@@ -80,6 +125,7 @@ def test_probe_optimizer_allow_network_bootstraps_cold_cache(
     from kpress.publish import capability, optimize
 
     monkeypatch.setattr(shutil, "which", _tool_path)
+    monkeypatch.setattr(optimize, "optimizer_node_problem", lambda: None)
     monkeypatch.setattr(optimize, "optimizer_cache_ready", lambda: False)
     calls: list[bool] = []
 
