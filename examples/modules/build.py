@@ -20,7 +20,7 @@ from pygments.formatters.html import HtmlFormatter
 from pygments.lexers import get_lexer_by_name  # pyright: ignore[reportUnknownVariableType]
 
 from kpress.format import DocumentInput, DocumentTree, RenderedPage, RenderOptions, render_page
-from kpress.format.assets import content_hash, read_package_bytes
+from kpress.format.assets import content_hash, package_asset_output_path, read_package_bytes
 from kpress.publish import load_config
 from kpress.publish.frontmatter import read_document_source
 
@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 READING_URL = "index.html"
 ASSET_DIR = "_kpress/assets"
+UI_FONT = "fonts/source-sans-3-latin-wght-normal.woff2"
 REPO_URL = "https://github.com/jlevy/kpress"
 SOURCE_MARKER = "KPRESS_EXPLAINER_SOURCE_CONTENT"
 DOCUMENT_LINK = re.compile(r'(<(?P<kind>a|img)\b[^>]*?\s(?:href|src)=")([^"]+)("[^>]*>)')
@@ -70,11 +71,25 @@ REFERENCES = (
 PAGES = (*CORE, *SAMPLES, *REFERENCES)
 ROUTES = {REPO / page.source: page.route for page in PAGES}
 ROUTES.update({(REPO / page.source).with_suffix(".html"): page.route for page in SAMPLES})
-SAMPLE_LINKS = {"devices.html": "samples/index.html", "definitions.html": "samples/glossary.html"}
 
 
 def _relative(origin: str, destination: str) -> str:
     return relpath(destination, Path(origin).parent.as_posix())
+
+
+def _publication_assets() -> tuple[dict[str, bytes], str]:
+    """Identify the stylesheet and its glyphs by the bytes the browser receives."""
+    assets: dict[str, bytes] = {}
+    css = (HERE / "explainer.css").read_text(encoding="utf-8")
+    for name in ("contrast-icon", "document-icon"):
+        data = (HERE / f"{name}.svg").read_bytes()
+        output = f"{name}.{content_hash(data)}.svg"
+        assets[output] = data
+        css = css.replace(f"./{name}.svg", f"./{output}")
+    stylesheet = css.encode()
+    output = f"explainer.{content_hash(stylesheet)}.css"
+    assets[output] = stylesheet
+    return assets, output
 
 
 def _rebase_links(tree: DocumentTree, page: Page) -> DocumentTree:
@@ -157,21 +172,17 @@ def render_site() -> dict[str, bytes]:
         include_toc="auto",
         toc_min_headings=3,
         toc_min_words=0,
-        toc_collapse_depth=2,
         show_frontmatter=False,
         widgets={
             "settings": {"choosers": ["theme", "reading-font"]},
             "doc-actions": {"markdown": False},
         },
     )
-    files = {
-        ".nojekyll": b"",
-        "explainer.css": (HERE / "explainer.css").read_bytes(),
-        "contrast-icon.svg": (HERE / "contrast-icon.svg").read_bytes(),
-        "document-icon.svg": (HERE / "document-icon.svg").read_bytes(),
-    }
+    files, stylesheet = _publication_assets()
+    files[".nojekyll"] = b""
     header = templates.get_template("explainer-header.html")
     head = templates.get_template("explainer-head.html")
+    ui_font = f"{ASSET_DIR}/{package_asset_output_path(UI_FONT, mode=defaults.asset_mode)}"
     for page in PAGES:
         doc = read_document_source(REPO / page.source)
         markdown = (REPO / page.source).read_bytes().decode("utf-8")
@@ -184,21 +195,23 @@ def render_site() -> dict[str, bytes]:
         stem = page.route.removesuffix(".html")
         source_routes = (page.route, f"{stem}-source.html", f"{stem}-html.html")
         top_pages = (*CORE, Page("Sample Docs", SAMPLES[0].route, SAMPLES[0].source))
-        sample = SAMPLE_LINKS.get(page.route)
         parent = SAMPLES[0].route if page in SAMPLES else page.route
-        nav = [(p.label, _relative(page.route, p.route), p.route == parent) for p in top_pages]
         samples = (
             [(p.label, _relative(page.route, p.route), page == p) for p in SAMPLES]
             if page in SAMPLES
             else []
         )
-        options = replace(
-            defaults,
-            asset_url_prefix=f"./{_relative(page.route, ASSET_DIR)}/",
-            head_extra_html=head.render(stylesheet=_relative(page.route, "explainer.css")),
-        )
+        options = replace(defaults, asset_url_prefix=f"./{_relative(page.route, ASSET_DIR)}/")
         sources = (markdown, "")
         for index, route in enumerate(source_routes):
+            nav = [
+                (
+                    p.label,
+                    _relative(page.route, p.route),
+                    "page" if p.route == route else "true" if p.route == parent else None,
+                )
+                for p in top_pages
+            ]
             formats = [
                 (label, _relative(page.route, dest), i == index)
                 for i, (label, dest) in enumerate(
@@ -207,11 +220,16 @@ def render_site() -> dict[str, bytes]:
             ]
             view_options = replace(
                 options,
+                head_extra_html=head.render(
+                    stylesheet=_relative(route, stylesheet),
+                    ui_font=_relative(route, ui_font),
+                    source_view=index != 0,
+                ),
                 header_html=header.render(
                     nav=nav,
                     samples=samples,
                     formats=formats,
-                    example=(_relative(page.route, sample) if sample else None),
+                    reading=index == 0,
                 ),
             )
             if index == 0:
@@ -249,6 +267,8 @@ def render_site() -> dict[str, bytes]:
                     rendered, sources[index - 1], "markdown" if index == 1 else "html"
                 )
             _add_page(files, route, rendered)
+    if ui_font not in files:
+        raise ValueError(f"KPress publication UI font is missing: {ui_font}")
     return files
 
 
@@ -264,21 +284,41 @@ def build(output_dir: Path) -> Path:
 def serve(port: int) -> None:
     """Serve the generated edition on loopback without writing build artifacts."""
     files = render_site()
+    digests = {route: content_hash(data) for route, data in files.items()}
 
     class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
         def do_GET(self) -> None:
+            self._send_file(write_body=True)
+
+        def do_HEAD(self) -> None:
+            self._send_file(write_body=False)
+
+        def _send_file(self, *, write_body: bool) -> None:
             route = urlsplit(self.path).path.lstrip("/") or READING_URL
             if route not in files:
                 self.send_error(404)
                 return
             data = files[route]
+            digest = digests[route]
+            etag = f'"{digest}"'
+            immutable = Path(route).stem.endswith(f".{digest}")
+            cache_control = "private, max-age=31536000, immutable" if immutable else "no-cache"
+            validators = self.headers.get("If-None-Match", "").split(",")
+            unchanged = any(value.strip().removeprefix("W/") in (etag, "*") for value in validators)
+            self.send_response(304 if unchanged else 200)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            if unchanged:
+                self.end_headers()
+                return
             media = guess_type(route)[0] or "application/octet-stream"
-            self.send_response(200)
             self.send_header("Content-Type", media)
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(data)
+            if write_body:
+                self.wfile.write(data)
 
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         print(f"KPress at http://127.0.0.1:{server.server_port}/", flush=True)

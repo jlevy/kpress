@@ -26,13 +26,25 @@ meaning.
 
 Use the Squares joined strip for document navigation, with a tinted selection and
 `aria-current` for the selected destination.
+The explainer uses equal CSS grid tracks for its five primary links, with three links
+then two below 37 rem.
+The breakpoint controls the row count before the web font loads.
 Use equal side tracks at wide widths to center the article under the tabs while the
 KPress contents rail stays to its left.
 Use the native drawer at narrow widths.
-Right-align the format chooser with the reading column.
+Leave the page and contents rail unframed.
+Hosts can set `--publication-toc-border` or use KPress’s card styling for a framed page.
+Center the format chooser below the document tabs.
 Use a joined control with rounded outer ends and one green-tinted selection.
 Give the chooser and the document tabs a visible keyboard focus ring.
 Let the toolbar wrap around whole controls.
+
+Keep navigation layout and reading measure in the publication stylesheet.
+A host adopting the example can adjust its tracks, breakpoints, or measure there and
+inherit KPress’s font and palette hooks.
+Use ordinary CSS for visual changes.
+For example, set `--publication-toc-border: 1px solid var(--kpress-doc-border)` on the
+site root to frame its contents rail.
 
 Use the Lucide document icon for inline links resolved to a mounted document.
 Keep it with the first word of the link while the rest of the label wraps normally.
@@ -48,6 +60,108 @@ with a checked print edition.
 Hide screen navigation in print.
 Check that the title, notes, complete disclosures, and citations survive pagination.
 
+## First Paint and Asset Delivery
+
+1. **Publish the complete reading layout.** Include the selected navigation, format
+   controls, content, and the available contents rail in the initial HTML. Set their
+   placement and reserve space for any enhancement in CSS. Keep navigation as real links
+   so a direct visit, Back, and script-free reading all work.
+   Use the same header geometry across routes and reserve a consistent scrollbar gutter.
+   Resolve the saved theme in the head so the root canvas and the article agree before
+   the reader loads.
+2. **Load styling in cascade order.** Put shared KPress styles and then the publication
+   stylesheet in the head as render-blocking links.
+   Keep publication rules in one stylesheet and derive its colors and type from KPress
+   tokens. Keep layout and theme styling out of deferred modules.
+   Use those modules to attach behavior to the HTML already on the page.
+3. **Reuse bytes across navigation.** Give changed shared styles and any assets they
+   reference new content-addressed URLs.
+   Reuse the same URL for the same asset across routes.
+   Serve versioned assets with long-lived caching where the host permits and revalidate
+   stable URLs. The local preview uses immutable caching for files whose name matches
+   their byte digest and conditional requests for stable names.
+4. **Prioritize the route the reader requested.** Check the cold waterfall before adding
+   a font preload. For a preload that improves first paint, match the consuming CSS URL,
+   resource type, and credentials mode so the browser can reuse it.
+   Limit speculative navigation to likely same-site links.
+   The complete page must work without speculation.
+
+Squares fingerprints its CSS, preloads critical fonts, and prerenders selected routes
+with moderate eagerness.
+Metabrowser preloads its always-visible UI font, reserves chrome geometry for the first
+frame, and serves versioned resources with immutable cache headers.
+KPress uses the shared render-blocking head styles and native, moderate prerender for
+the explainer’s navigation.
+It uses ordinary cross-document navigation without a transition layer.
+The published site leaves asset cache headers to its host.
+The explainer preloads the upright Source Sans 3 face used by the tabs on every page and
+uses Squares’ measured Arial and Liberation Sans fallback metrics for the UI. Squares
+observed that a late upright face caused a mobile tab to wrap even with a preload.
+The fallback keeps the tab layout close while the font loads.
+Squares preloads several PT Serif faces for its article openings.
+KPress allows a different saved reading face and its source views have no serif prose,
+so the shared preload covers only the common UI face.
+Add a route-specific font hint if a cold waterfall shows a first-screen need.
+[Squares asset assembly](https://github.com/jlevy/squares/blob/c5775bae40085f67f4c30f8916b0d6e998c304ab/packing/devtools/site_assets.py),
+[Metabrowser font delivery and asset caching](https://github.com/jlevy/metabrowser/blob/0047ed0abd7037421d2295b3165a7b24de5b912f/src/metabrowser/server.py)
+
+Squares and Metabrowser place their font hints before their style links.
+The explainer uses KPress’s existing host head slot, which follows core asset tags and
+precedes the publication stylesheet.
+The HTTP preview exercises the same font request mode as a published site.
+Serve the review archive over local HTTP when opening it outside CI.
+
+## Delivery by Host
+
+The first-paint and asset rules apply whether KPress generates the HTML at build time or
+a host renders it for a request.
+Choose the navigation and HTML cache boundary to match the publication.
+
+| Host | Render and navigation | Delivery trade-offs |
+| --- | --- | --- |
+| Public static site such as Squares or the explainer | Publish complete HTML at stable URLs and link directly to each page. Publish canonical URLs and a sitemap once the public origin is set. Keep source inspection views accessible, with only the reading edition indexed. | A static host can cache assets at the edge and serve the article without running a renderer. Each click requests a document, so warm assets and scoped prerender matter. |
+| Dynamic application such as Metabrowser | Keep the host shell and its resolved theme and preferred fonts in place. Render the selected file into an existing content region with KPress fragments, and load optional assets once. Preserve Back, focus, and deep links at the host boundary. | Shell reuse avoids repeated navigation boot, with extra work to manage fragment cache keys, stale requests, errors, and swaps. Review the transition from the previous file through the complete new view. |
+| Public server-rendered site | Generate complete document responses using KPress and the host’s template. Send the public article, metadata, and required CSS on direct entry. Keep scripts optional for reading and navigation. | Request rendering supports fresh content and host routing. Measure server render time and first byte as well as browser paint. Cache public output by content revision and render settings, and use private or revalidated responses for personalized HTML. |
+
+In all three cases, share versioned CSS and assets through the appropriate asset
+manifest. Keep the theme and typography configurable through the existing KPress tokens.
+Set indexing and HTML cache policy where the host knows which routes are public.
+[Static Publishing](kpress-static-publish.runbook.md) ·
+[Dynamic Render Contract](kpress-operations-and-host-integration.md#dynamic-render-contract)
+
+## Rendering Review
+
+Use the generated site at its intended path prefix.
+Review cold entry and warm navigation at desktop and phone widths, in both palettes.
+Use Chromium’s Performance panel with screenshots enabled and check the first visible
+frame in WebKit as well.
+
+1. Start from a fresh browser context.
+   Record direct entry on the homepage and on a nested page.
+   Look for the final canvas color, placement of the primary tabs and format chooser,
+   and legible text in the first visible frame.
+   Repeat with a saved theme opposite the OS preference and with JavaScript disabled
+   separately.
+2. With caching enabled, record a document tab change, a format change, and Back.
+   Compare the filmstrip with the settled page.
+   Check that the primary tabs and format chooser stay in place, the canvas avoids a
+   flash, and cached styles and fonts avoid a repeat transfer.
+   Check keyboard focus and direct URLs for the selected views.
+3. Delay the upright UI font in a fresh context at 390 px and again near a tab wrap
+   width. Verify the tabs and chooser stay on the same rows when the font arrives.
+   Review the network waterfall for stylesheet discovery, CSS and font cache hits,
+   duplicate requests, and failed assets.
+   Record first contentful paint, largest contentful paint, and cumulative layout shift
+   with the browser, viewport, cache, and throttling settings alongside them.
+   Compare with the previous build under the same conditions.
+   Investigate first-frame defects even when aggregate metrics pass.
+
+The browser suite checks the wide layout, narrow controls, and script-free reading.
+Use the rendering review when changing the publication shell, styles, asset delivery, or
+reader initialization, and include the captured results in the PR.
+[Squares performance review procedure](https://github.com/jlevy/squares/blob/c5775bae40085f67f4c30f8916b0d6e998c304ab/development.md),
+[Metabrowser performance review framework](https://github.com/jlevy/metabrowser/blob/0047ed0abd7037421d2295b3165a7b24de5b912f/docs/web-performance-framework.md)
+
 ## Authoring
 
 Start with standard Markdown headings, links, lists, code, and footnotes.
@@ -62,8 +176,7 @@ Both need a useful reading path without JavaScript.
 The [explainer stylesheet](../examples/modules/explainer.css) loads after KPress’s
 reader CSS on the documentation site.
 It carries the title, section, and tab roles from the source stylesheets below.
-A direct build of the sample site uses the base KPress styles.
-Browser tests cover the wide geometry, narrow layout, and controls.
+The sample site built by the KPress CLI uses the base KPress styles.
 
 - Squares defines the serif and sans roles, centered sheet, accent, and joined
   navigation geometry.

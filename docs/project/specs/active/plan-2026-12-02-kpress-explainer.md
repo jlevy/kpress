@@ -20,7 +20,7 @@ Build the same site into a static review artifact and keep deployment inactive.
 | Design | [KPress Design](../../../kpress-design.md) | Shared [block language](../../../kpress-design.md#block-language), publication design, host integration, and static publishing |
 | Devices | [Devices Module Design](../../../../src/kpress/devices/design-devices-module.md) | Structural devices and icons in their runnable fixtures |
 | Definitions | [Definitions Module Design](../../../../src/kpress/definitions/design-definitions-module.md) | Glossary, checked definitions, and the combined example |
-| Sample Docs | [Module fixtures](../../../../examples/modules/README.md) | Plain Markdown, devices, icons, glossary, combined example, and math inspired by Squares |
+| Sample Docs | [Module fixtures](../../../../examples/modules/README.md) | Plain Markdown, devices, icons, glossary, combined example, and a Squares packing example with an exact bound |
 
 The build reads the complete files and renders authored headings, links, and examples.
 It resolves repository links to mounted pages when available and leaves other repository
@@ -39,7 +39,11 @@ KPress contents rail on the left.
 Use the native contents drawer at narrow widths.
 Keep the same serif reading role from the opening paragraph through the body.
 Use the Thinking contrast glyph for the KPress settings control.
-Right-align the rounded format chooser.
+Center the rounded format chooser below the tabs and leave the contents rail unframed.
+Keep the header geometry stable across routes.
+Send the complete reading layout and resolve the saved theme in the generated page.
+Deliver the shared publication CSS as a versioned, render-blocking stylesheet and use
+Squares’ bounded navigation prerender as an enhancement.
 Wrap source at a capped, character-based measure and show filename metadata on the
 source pages.
 Mark text links to mounted documents with the shared document icon and keep
@@ -64,17 +68,19 @@ The attic checkout pins the release branch.
    script-free access to the source views.
    Check that long source lines wrap within the measure and that document icons stay
    with their link text.
-   Try the real device fold, definition preview, and display math at a GitHub
+   Try the real device fold, definition preview, and aligned display math at a GitHub
    Pages-shaped project subpath.
+   Review the first frame, cache reuse, and navigation filmstrip using the
+   [publication rendering review](../../../design-publication-system.md#rendering-review).
 4. Open the homepage in the default browser.
    Build the same directory with `index.html` and `.nojekyll` in CI and upload the
    static review archive.
    Enable Pages publishing separately after review.
 
 Epic `kpr-xlsf` tracks assembly (`kpr-8ald`), verification (`kpr-n57r`), publication
-design and navigation (`kpr-fj2i`), and the homepage (`kpr-k4uq`). Follow-ups cover
-upstream document organization (`kpr-db5f`), basic metadata presentation (`kpr-fvrm`),
-and a possible shared chooser (`kpr-ev9n`).
+design and navigation (`kpr-fj2i`), first paint and asset delivery (`kpr-uno6`), and the
+homepage (`kpr-k4uq`). Follow-ups cover upstream document organization (`kpr-db5f`),
+basic metadata presentation (`kpr-fvrm`), and a possible shared chooser (`kpr-ev9n`).
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

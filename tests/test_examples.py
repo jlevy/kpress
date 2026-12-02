@@ -23,6 +23,8 @@ from types import ModuleType
 
 import pytest
 
+from kpress.format.assets import content_hash
+
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
@@ -177,6 +179,28 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     builder = _load("example_modules_explainer", EXAMPLES / "modules" / "build.py")
     files: dict[str, bytes] = builder.render_site()
     assert files[".nojekyll"] == b""
+    assert (
+        b'"selector_matches": ".explainer-header nav a[href]:not([aria-current])"'
+        in files["index.html"]
+    )
+    stylesheets: set[str] = set()
+    for name in ("index.html", "index-source.html", "samples/plain.html"):
+        head = files[name].partition(b"</head>")[0]
+        (font,) = re.findall(rb'<link rel="preload" href="([^\"]+)" as="font"', head)
+        assert font.decode().removeprefix("../") in files
+        links = re.findall(
+            rb'<link rel="stylesheet" href="((?:\.\./)?explainer\.[0-9a-f]+\.css)" blocking="render">',
+            head,
+        )
+        assert len(links) == 1
+        stylesheets.add(links[0].decode().removeprefix("../"))
+        assert links[0].startswith(b"../") == name.startswith("samples/")
+    (stylesheet,) = stylesheets
+    css = files[stylesheet]
+    assert stylesheet == f"explainer.{content_hash(css)}.css"
+    for name in ("contrast-icon", "document-icon"):
+        (asset,) = re.findall(rf"\./({name}\.[0-9a-f]+\.svg)", css.decode())
+        assert asset == f"{name}.{content_hash(files[asset])}.svg"
     assert b"explainer-yaml.html" not in files["index.html"]
     assert b"explainer-json.html" not in files["index.html"]
     assert b'href="samples/plain.html"' in files["index.html"]
@@ -191,7 +215,10 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     assert b"data-kpress-term-previews" in files["samples/combined.html"]
     assert b"closed-note" in files["samples/index.html"]
     assert b"kpress-footnote-ref" in files["samples/plain.html"]
-    assert b"<math" in files["samples/math.html"]
+    assert b"<mtable" in files["samples/math.html"]
+    assert b"<msqrt" in files["samples/math.html"]
+    for suffix in ("", "-source", "-html"):
+        assert b"<title>Packing Unit Squares</title>" in files[f"samples/math{suffix}.html"]
 
     original_paths = {
         "index": "README.md",
@@ -205,10 +232,12 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
         reading = files[f"{stem}.html"]
         assert b'data-kpress-profile="document"' in reading
         assert b'class="explainer-tabs"' in reading
+        assert b'<meta name="robots" content="noindex, follow">' not in reading
         original = (EXAMPLES.parent / path).read_bytes()
         for suffix, content in (("source", original), ("html", reading)):
             view = files[f"{stem}-{suffix}.html"].decode()
             assert "kpress-source-truncation-warning" not in view
+            assert '<meta name="robots" content="noindex, follow">' in view
             visible = re.search(r'<pre class="kpress-code"><code[^>]*>(.*?)</code>', view, re.S)
             assert visible and "kpress-token-" in visible[1]
             text = re.sub(r"</?span[^>]*>", "", visible[1])
@@ -217,7 +246,8 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     assert b'id="block-language"' in files["design.html"]
     assert b'href="design.html#block-language" data-explainer-doc-link' in files["devices.html"]
     assert b'href="design.html#block-language" data-explainer-doc-link' in files["definitions.html"]
-    assert b'href="samples/index.html">Live example' in files["devices.html"]
+    for name in ("devices.html", "definitions.html"):
+        assert b">Live example</a>" not in files[name]
 
 
 @contextlib.contextmanager

@@ -114,7 +114,7 @@ def test_definition_demo_preview_and_glossary_navigation(module_demo: str, engin
             browser.close()
 
 
-def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
+def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     build = cast(
         "Callable[[Path], Path]", run_path(str(EXAMPLES / "modules" / "build.py"))["build"]
@@ -150,11 +150,12 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
                         && rail.getBoundingClientRect().right <= prose.getBoundingClientRect().left;
                 }"""
             )
+            sync_api.expect(wide.locator(".kpress-toc")).to_have_css("border-top-width", "0px")
             assert wide.locator(".explainer-formats").evaluate(
                 """(chooser) => {
-                    const article = document.querySelector('.kpress-prose > p');
-                    return Math.abs(chooser.getBoundingClientRect().right
-                        - article.getBoundingClientRect().right) < 2;
+                    const tabs = document.querySelector('.explainer-tabs').getBoundingClientRect();
+                    const box = chooser.getBoundingClientRect();
+                    return Math.abs((tabs.left + tabs.right) - (box.left + box.right)) < 2;
                 }"""
             )
 
@@ -175,11 +176,13 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
                     return remaining.length > 0
                         && Math.abs(start.top - firstWord.top) < 2
                         && firstWord.left > start.left
-                        && getComputedStyle(link, '::before').maskImage.includes('document-icon.svg');
+                        && getComputedStyle(link, '::before').maskImage.includes('document-icon.');
                 }"""
             )
 
-            wide.get_by_role("link", name="HTML", exact=True).click()
+            wide.get_by_role("navigation", name="Source format").get_by_role(
+                "link", name="HTML", exact=True
+            ).click()
             assert wide.locator(".kpress-source pre").evaluate(
                 """(pre) => pre.clientWidth < window.innerWidth * 0.8
                     && pre.scrollWidth <= pre.clientWidth + 1"""
@@ -225,6 +228,8 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
             )
             static.goto(f"{home}samples/math.html")
             formats = static.get_by_role("navigation", name="Source format")
+            starting_box = formats.bounding_box()
+            assert starting_box is not None
             for label in ("Source", "HTML"):
                 choice = formats.get_by_role("link", name=label, exact=True)
                 choice.click()
@@ -234,6 +239,10 @@ def test_explainer_format_chooser_and_live_examples(tmp_path: Path) -> None:
                 assert static.locator(".kpress-source pre").evaluate(
                     "(pre) => pre.scrollWidth <= pre.clientWidth + 1"
                 )
+                box = formats.bounding_box()
+                assert box is not None
+                assert box["x"] == pytest.approx(starting_box["x"], abs=1)
+                assert box["y"] == pytest.approx(starting_box["y"], abs=1)
             formats.get_by_role("link", name="Rendered", exact=True).click()
             sync_api.expect(static.locator(".kpress-math-display")).to_be_visible()
         finally:
