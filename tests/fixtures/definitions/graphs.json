@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "groups": [{ "id": "graphs", "title": "Graphs" }, { "id": "orderings", "title": "Orderings" }],
+  "entries": [
+    {
+      "id": "directed-acyclic-graph",
+      "term": "directed acyclic graph",
+      "alternates": [{ "kind": "abbreviation", "text": "DAG" }],
+      "short_definition": "A **directed acyclic graph (DAG)** is a directed graph with no directed cycle.",
+      "sources": [
+        { "label": "Example graph notes", "url": "https://example.org/graphs/dag", "locator": "§2" }
+      ],
+      "related": ["vertex", "edge", "topological-order"],
+      "teaching_href": "graphs.html#dependencies",
+      "group": "graphs",
+      "location": "glossary.yaml:12"
+    },
+    {
+      "id": "vertex",
+      "term": "Vertex",
+      "alternates": [{ "kind": "alias", "text": "node" }],
+      "short_definition": "A **vertex (or node)** is one of the points that a graph connects.",
+      "notation": "$v \\in V$",
+      "related": ["edge"],
+      "teaching_href": "#vertices",
+      "group": "graphs",
+      "location": "glossary.yaml:27"
+    },
+    {
+      "id": "edge",
+      "term": "edge",
+      "short_definition": "An **edge** joins two vertices, called its **endpoints**.",
+      "co_definitions": ["endpoints"],
+      "detail": "In a directed graph each edge points from its *tail* to its *head*.",
+      "related": ["vertex"],
+      "group": "graphs",
+      "location": "glossary.yaml:39"
+    },
+    {
+      "id": "strongly-connected-component",
+      "term": "strongly connected component",
+      "alternates": [
+        { "kind": "alias", "text": "strong component" },
+        { "kind": "abbreviation", "text": "SCC" }
+      ],
+      "short_definition": "A **strongly connected component (SCC or strong component)** is a maximal set of vertices that can all reach one another.",
+      "sources": [{ "label": "Course handout" }],
+      "related": ["directed-acyclic-graph"],
+      "group": "graphs",
+      "location": "glossary.yaml:51"
+    },
+    {
+      "id": "topological-order",
+      "term": "topological order",
+      "alternates": [{ "kind": "alias", "text": "topological sort" }],
+      "short_definition": "A **topological order (or topological sort)** of a DAG lists its vertices so that every edge points forward, and $a*b*c$ stays math.",
+      "teaching_href": "https://example.org/graphs/ordering",
+      "group": "orderings",
+      "location": "glossary.yaml:63"
+    }
+  ]
+}
