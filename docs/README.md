@@ -11,9 +11,11 @@ Use this index for implementation, maintenance, and release work.
   static publishing, assets, icons, and optimization
 - [KPress Modules](modules/README.md): opt-in alpha features, how to enable them, and
   how they stay free on pages that do not use them
-  - [Devices](modules/devices.md): labeled structural blocks with icons
-  - [Definitions](modules/definitions.md): checked term records, glossary entries, term
-    links, and previews
+  - [Devices](modules/devices.md) and its [design](modules/devices-design.md): labeled
+    structural blocks with icons, folds, and inline forms
+  - [Definitions](modules/definitions.md) and its
+    [design](modules/definitions-design.md): checked term records, glossary entries,
+    term links, and previews
 - [Font and Math Loading](project/architecture/arch-2026-09-08-font-and-math-loading.md):
   font composition, layout, readiness, prepared geometry, hydration, fallback, and print
 - [Rendering Mathematics in a Host](math-rendering-api.md): the shared runtime API
@@ -44,12 +46,8 @@ Use this index for implementation, maintenance, and release work.
 - [Backlog and Status](../TODO.md): current capability evidence, release gates, and
   tracked follow-up work
 
-## Structural Devices and Definitions (Alpha Modules)
+## Structural Devices and Definitions Delivery
 
-- [Structural Devices Design](modules/devices-design.md): labeled blocks, kinds, icons,
-  tones, folds, inline devices, assets, and the adapter API
-- [Definitions Design](modules/definitions-design.md): term records and checking,
-  glossary entries and anchors, term links, and previews
 - [Delivery Plan](project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md):
   PR order, acceptance criteria, and adopter checks
 
