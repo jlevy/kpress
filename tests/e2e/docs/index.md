@@ -247,6 +247,8 @@ A raw embed in a gallery behaves the same and makes no eager network call until 
 ::::
 
 [^one]: First footnote — exercises numbering, the hover tooltip, and print simplification.
+
 [^two]: Second footnote — confirm this is marker number 2 in both the body and the list.
+
 [^three]: Third footnote — with an [internal link](#typography-and-the-type-scale) inside
     the definition.

@@ -32,6 +32,7 @@ devices and definitions modules.
 Leave a blank line before the closing `:::` of a core container when its body ends with
 a Markdown list. This keeps the closing fence separate from the final list item when the
 document is formatted.
+Separate consecutive footnote definitions with a blank line so each keeps its own label.
 
 Documentation follows `tbd guidelines common-doc-guidelines` and ends with the exact
 guideline footer used in this file.

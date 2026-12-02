@@ -39,7 +39,11 @@ This example must remain code.
 
 Inline math $s(n) \\ge \\sqrt{n}$ and a citation.[^note]
 
+A second citation has its own label.[^another]
+
 [^note]: Preserve the footnote.
+
+[^another]: Preserve the second footnote.
 """
 
 
