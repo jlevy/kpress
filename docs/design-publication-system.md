@@ -55,10 +55,10 @@ Offer only the formats the page can actually provide.
 Show the literal Markdown and HTML with syntax highlighting under the document title.
 Give source a maximum measure of about 100 monospace characters.
 Wrap longer lines visually so selecting and copying still gives the original text.
-Use a contrast glyph for the theme control and align it with the reading column at wide
-widths. Keep a comfortable inset at narrower widths.
-Use KPress’s default palette for embedded snippets and the reading canvas for full-file
-source views, as in Metabrowser.
+Use a contrast glyph for the theme control.
+Base its inset on the reading measure at wide widths and keep a minimum inset at
+narrower widths. Use KPress’s default palette for embedded snippets and the reading
+canvas for full-file source views, as in Metabrowser.
 Hosts can select the Warm palette.
 Use the reader’s print action for a local PDF, or link a generated PDF for a publication
 with a checked print edition.

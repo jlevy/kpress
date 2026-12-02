@@ -159,8 +159,12 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                 }"""
             )
             assert wide.get_by_role("button", name="Settings").evaluate(
-                """(button) => Math.abs(button.getBoundingClientRect().right
-                    - document.querySelector('.kpress-prose').getBoundingClientRect().right) < 16"""
+                """(button) => {
+                    const bounds = button.getBoundingClientRect();
+                    const prose = document.querySelector('.kpress-prose').getBoundingClientRect();
+                    return bounds.left >= (prose.left + prose.right) / 2
+                        && bounds.right <= prose.right;
+                }"""
             )
 
             doc_link = prose.locator('a[data-explainer-doc-link][href="documentation.html"]')
@@ -188,8 +192,11 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                 "link", name="HTML", exact=True
             ).click()
             assert wide.locator(".kpress-source pre").evaluate(
-                """(pre) => pre.clientWidth < window.innerWidth * 0.8
-                    && pre.scrollWidth <= pre.clientWidth + 1"""
+                """(pre) => {
+                    const code = pre.querySelector('code');
+                    return pre.clientWidth < window.innerWidth * 0.8
+                        && code.scrollWidth <= code.clientWidth + 1;
+                }"""
             )
             navigation.get_by_role("link", name="Design", exact=True).click()
             toc = wide.get_by_role("navigation", name="Table of contents")
@@ -205,13 +212,20 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
             def hold_font(route: Any) -> None:
                 held.append(route)
 
-            labels_fit = """(header) => [...header.querySelectorAll('nav a')].every((link) => {
-                const bounds = link.getBoundingClientRect();
-                const text = document.createRange();
-                text.selectNodeContents(link);
-                return [...text.getClientRects()].every((line) =>
-                    line.left >= bounds.left - 1 && line.right <= bounds.right + 1);
-            })"""
+            labels_fit = """(header) => {
+                const actions = [...document.querySelectorAll('.kpress-settings, .kpress-doc-actions')]
+                    .map((action) => action.getBoundingClientRect());
+                return [...header.querySelectorAll('nav a')].every((link) => {
+                    const bounds = link.getBoundingClientRect();
+                    const text = document.createRange();
+                    text.selectNodeContents(link);
+                    const unobstructed = !actions.some((action) => action.bottom > bounds.top
+                        && action.top < bounds.bottom && action.left < bounds.right
+                        && action.right > bounds.left);
+                    return unobstructed && [...text.getClientRects()].every((line) =>
+                        line.left >= bounds.left - 1 && line.right <= bounds.right + 1);
+                });
+            }"""
             for width in (320, 390, 539, 1440):
                 probe = browser.new_page(viewport={"width": width, "height": 780})
                 held.clear()
@@ -235,6 +249,10 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
 
             page = browser.new_page(viewport={"width": 390, "height": 780})
             page.goto(home)
+            assert page.get_by_role("button", name="Settings").evaluate(
+                """(button) => document.documentElement.clientWidth
+                    - button.getBoundingClientRect().right >= 24"""
+            )
             chooser = page.get_by_role("navigation", name="Source format")
             sync_api.expect(chooser).to_have_css("border-radius", "999px")
             selected = chooser.get_by_role("link", name="Rendered", exact=True)

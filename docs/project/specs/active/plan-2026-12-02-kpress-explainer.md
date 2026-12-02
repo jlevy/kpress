@@ -39,8 +39,8 @@ KPress contents rail on the left.
 Use the native contents drawer at narrow widths.
 Include the standard expand and collapse control for nested tables of contents.
 Keep the same serif reading role from the opening paragraph through the body.
-Use the Thinking contrast glyph for the KPress settings control and align it to the
-reading column using the host inset tokens.
+Use the Thinking contrast glyph for the KPress settings control and position it using
+the reading measure and the host inset tokens.
 Center the rounded format chooser below the tabs and leave the contents rail unframed.
 Size primary links, sample links, and format choices to their text.
 Use the optional navigation font to prevent a late font from reflowing the header.
