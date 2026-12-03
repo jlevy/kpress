@@ -409,14 +409,10 @@ def test_definition_demo_preview_and_glossary_navigation(module_demo: str, engin
             browser.close()
 
 
-def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
+def test_explainer_format_chooser_and_samples(explainer_preview: str) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
-    build = cast(
-        "Callable[[Path], Path]", run_path(str(EXAMPLES / "modules" / "build.py"))["build"]
-    )
-    build(tmp_path / "demo")
-    with serve_example(tmp_path) as site, sync_api.sync_playwright() as playwright:
-        home = f"{site}/demo/"
+    home = explainer_preview
+    with sync_api.sync_playwright() as playwright:
         browser = _browser(playwright.chromium, sync_api)
         try:
             wide = browser.new_page(viewport={"width": 1440, "height": 900})
@@ -457,7 +453,7 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
             assert wide.get_by_role("button", name="Settings").evaluate(
                 """(button) => {
                     const bounds = button.getBoundingClientRect();
-                    const pdf = document.querySelector('.kpress-doc-actions-btn');
+                    const pdf = document.querySelector('.kpress-doc-actions .kpress-doc-actions-btn');
                     return Math.abs(document.documentElement.clientWidth - bounds.right - 24) < 2
                         && pdf.getBoundingClientRect().right < bounds.left;
                 }"""
@@ -502,15 +498,16 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
             toc.get_by_role("button", name="Collapse TOC").click()
             sync_api.expect(toc.locator(".kpress-toc-collapsed").first).to_be_hidden()
 
-            # Inspect all three controls while the reader font is still held.
+            # Inspect navigation and fixed actions while the reader font is still held.
             held: list[Any] = []
 
             def hold_font(route: Any) -> None:
                 held.append(route)
 
             labels_fit = """(header) => {
-                const actions = [...document.querySelectorAll('.kpress-settings, .kpress-doc-actions')]
-                    .map((action) => action.getBoundingClientRect());
+                const actions = [...document.querySelectorAll(
+                    '.kpress-settings, .kpress-doc-actions, .explainer-github'
+                )].map((action) => action.getBoundingClientRect());
                 return [...header.querySelectorAll('.explainer-header nav a, .explainer-formats a')]
                     .every((link) => {
                     const bounds = link.getBoundingClientRect();
@@ -545,6 +542,9 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
 
             page = browser.new_page(viewport={"width": 390, "height": 780})
             page.goto(home)
+            github = page.get_by_role("link", name="KPress on GitHub")
+            sync_api.expect(github).to_be_visible()
+            sync_api.expect(github).to_have_attribute("href", "https://github.com/jlevy/kpress")
             assert page.get_by_role("button", name="Settings").evaluate(
                 """(button) => document.documentElement.clientWidth
                     - button.getBoundingClientRect().right >= 24"""
@@ -564,10 +564,20 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                 "(header) => header.scrollWidth <= header.clientWidth"
             )
             page.get_by_role("navigation", name="KPress documentation").get_by_role(
-                "link", name=re.compile(r"^Sample Docs$", re.I)
+                "link", name="Features", exact=True
+            ).click()
+            preview = page.locator(".explainer-sample").filter(has_text="Structural devices sample")
+            preview.locator("summary").press("Enter")
+            embedded_fold = (
+                preview.frame_locator("iframe").locator("#closed-note").get_by_role("button")
+            )
+            sync_api.expect(embedded_fold).to_have_attribute("aria-expanded", "false")
+            embedded_fold.press("Enter")
+            sync_api.expect(embedded_fold).to_have_attribute("aria-expanded", "true")
+            preview.get_by_role(
+                "link", name="Open Structural devices sample and its source views"
             ).click()
             samples = page.get_by_role("navigation", name="Sample documents")
-            samples.get_by_role("link", name="Devices", exact=True).click()
             fold = page.locator("#closed-note").get_by_role("button")
             sync_api.expect(fold).to_have_attribute("aria-expanded", "false")
             fold.press("Enter")

@@ -5,8 +5,8 @@
  *
  * 1. Foundations: reader hooks, publication measure and type, navigation face.
  * 2. Reading layout: title, wide TOC rail, and whole-file source measure.
- * 3. Navigation: document links, sample links, and the joined format chooser.
- * 4. Icons: document links and the publication's contrast glyph.
+ * 3. Navigation: document links, sample previews, and the joined format chooser.
+ * 4. Icons: document links, project link, and the publication's contrast glyph.
  *
  * Use KPress colors, borders, and interaction roles throughout. Keep the
  * site-specific typography and layout values here, and use shared reader
@@ -23,42 +23,13 @@
   --publication-tab-size: calc(var(--publication-sans-base) * 0.92 * 0.9);
   --publication-weight-medium: var(--kpress-font-weight-sans-medium);
   --publication-nav-sans: system-ui, sans-serif;
-  --publication-sans: var(--kpress-font-sans);
 }
 
-/* Shared navigation must measure the same with a cold or populated font cache. */
+/* Shared navigation and its title must measure the same on cold and warm loads. */
 .explainer-header,
-.explainer-formats {
-  font-family: var(--publication-nav-sans);
-}
-
+.explainer-formats,
 .explainer-title {
-  font-family: var(--publication-sans);
-}
-
-/* Squares' local Source Sans 3 fallback metrics for regular and medium UI text. */
-@font-face {
-  font-family: "Publication Sans Fallback";
-  src: local("Arial"), local("Liberation Sans");
-  font-style: normal;
-  font-weight: 400;
-  size-adjust: 93%;
-  ascent-override: 110.1%;
-  descent-override: 43%;
-  line-gap-override: 0%;
-  unicode-range: U+0000-00FF;
-}
-
-@font-face {
-  font-family: "Publication Sans Fallback";
-  src: local("Arial Bold"), local("Liberation Sans Bold");
-  font-style: normal;
-  font-weight: 700;
-  size-adjust: 89.5%;
-  ascent-override: 114.4%;
-  descent-override: 44.7%;
-  line-gap-override: 0%;
-  unicode-range: U+0000-00FF;
+  font-family: var(--publication-nav-sans);
 }
 
 /* Squares' measured local fallback pair for regular PT Serif. These faces
@@ -86,17 +57,6 @@
     --kpress-host-font-prose:
       var(--kpress-font-punctuation), "PT Serif", "Publication Prose Georgia",
       "Publication Prose Times", Georgia, "Times New Roman", serif;
-  }
-
-  :root:not([data-kpress-font-set="system"])
-    :is(.kpress-page-main, .kpress):not([data-kpress-fonts="system"]) {
-    --publication-sans: var(
-      --kpress-host-font-sans,
-      "Source Sans 3 Variable",
-      "Publication Sans Fallback",
-      system-ui,
-      sans-serif
-    );
   }
 }
 
@@ -206,6 +166,30 @@
   padding: 0.11rem 0.5rem;
 }
 
+.explainer-sample {
+  border-block-start: 1px solid var(--kpress-doc-border);
+  font-family: var(--publication-nav-sans);
+  margin-block: 0.75rem;
+  padding-block: 0.4rem;
+}
+
+.explainer-sample summary {
+  color: var(--kpress-doc-link);
+  cursor: pointer;
+}
+
+.explainer-sample-preview {
+  margin-block: 0.5rem;
+}
+
+.explainer-sample-preview iframe {
+  block-size: 24rem;
+  border: 1px solid var(--kpress-doc-border);
+  box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
+}
+
 .explainer-formats {
   background: var(--kpress-doc-bg);
   border: 1px solid var(--kpress-doc-border);
@@ -295,6 +279,30 @@
 /* 4. Icons — use currentColor so the glyph follows link and button states.
    Paint the document glyph in the first inline fragment's padding, keeping
    it with the first word while the rest of the label can wrap. */
+.explainer-github {
+  box-sizing: border-box;
+  inset-block-start: var(--kpress-doc-actions-inset-block);
+  inset-inline-end: calc(var(--kpress-doc-actions-inset-inline) + 2.5rem);
+  position: fixed;
+  z-index: 250;
+}
+
+.explainer-github::before {
+  background: currentColor;
+  block-size: 1rem;
+  content: "";
+  forced-color-adjust: none;
+  inline-size: 1rem;
+  mask: url("./github-icon.svg") center / contain no-repeat;
+}
+
+/* Keep the centered tabs below the fixed actions when they share the row. */
+@media screen and (width < 34rem) {
+  .explainer-header {
+    padding-block-start: 2rem;
+  }
+}
+
 a[data-explainer-doc-link] {
   padding-inline-start: 1.2em;
   position: relative;

@@ -211,12 +211,35 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     (stylesheet,) = stylesheets
     css = files[stylesheet]
     assert stylesheet == f"explainer.{content_hash(css)}.css"
-    for name in ("contrast-icon", "document-icon"):
+    for name in ("contrast-icon", "document-icon", "github-icon"):
         (asset,) = re.findall(rf"\./({name}\.[0-9a-f]+\.svg)", css.decode())
         assert asset == f"{name}.{content_hash(files[asset])}.svg"
     assert b"explainer-yaml.html" not in files["index.html"]
     assert b"explainer-json.html" not in files["index.html"]
-    assert b'href="samples/plain.html"' in files["index.html"]
+    assert b'href="features.html" data-explainer-doc-link' in files["index.html"]
+    assert b'id="core-principles"' in files["index.html"]
+    features = files["features.html"]
+    assert re.search(
+        rb'<nav class="explainer-tabs"[^>]*>\s*<a[^>]*>Overview</a>\s*'
+        rb'<a href="features.html" aria-current="page">Features</a>\s*<a[^>]*>Design</a>',
+        features,
+    )
+    assert b'href="https://github.com/jlevy/kpress" aria-label="KPress on GitHub"' in features
+    for sample in builder.SAMPLES:
+        embed_route = builder._embed_route(sample.route)  # pyright: ignore[reportPrivateUsage]
+        assert f'<iframe src="{embed_route}"'.encode() in features
+        assert f'<a href="{sample.route}" data-explainer-doc-link'.encode() in features
+        embed = files[embed_route]
+        assert b'<meta name="robots" content="noindex, follow">' in embed
+        assert b'class="explainer-tabs"' not in embed
+        assert b'data-kpress-profile="document"' in embed
+    assert b'class="kpress-diagram-image"' in files["samples/embed-diagrams.html"]
+    assert b'class="kpress-diagram-source"' in files["samples/embed-diagrams.html"]
+    assert b'id="kpress-minimap"' in files["samples/embed-extensions.html"]
+    assert re.search(
+        rb'href="glossary\.html#term-cache-key"[^>]* target="_top"',
+        files["samples/embed-combined.html"],
+    )
     assert b'href="index.html#worked-example"' in files["samples/glossary.html"]
     assert b'href="glossary.html#term-cache-key"' in files["samples/combined.html"]
     assert b'href="design.html" data-explainer-doc-link' in files["index.html"]
@@ -238,6 +261,7 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
 
     original_paths = {
         "index": "README.md",
+        "features": "docs/kpress-features.md",
         "design": "docs/kpress-design.md",
         "devices": "src/kpress/devices/design-devices-module.md",
         "definitions": "src/kpress/definitions/design-definitions-module.md",

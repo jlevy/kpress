@@ -39,9 +39,14 @@ accent. [Theme overrides](kpress-design.md#theme-overrides)
 
 ## Navigation and Formats
 
-Use a local system sans face for navigation shared across pages.
-Put sample links in the shared site header so each sample opens directly with its
-reading text. Links within prose inherit the reading face.
+Use a local system sans face for navigation shared across pages and the title above the
+format chooser. A late reading font cannot change how many lines the title takes.
+Put the authoring guide before the technical reference.
+Keep the sample chooser on full sample pages so readers can move between samples
+directly. Links within prose inherit the reading face.
+The Features guide uses native disclosures for independently scrollable sample
+documents. Generate each frame from its full sample’s Markdown, keep its outline and
+footnote anchors local to the frame, and link to the full page for source inspection.
 Use the Squares joined strip for document navigation, with a tinted selection and
 `aria-current` for the selected destination.
 Size document links, sample links, and format choices to their labels and padding.
@@ -76,7 +81,9 @@ Show the literal Markdown and HTML with syntax highlighting under the document t
 Give source a maximum measure of about 100 monospace characters.
 Wrap longer lines visually so selecting and copying still gives the original text.
 Use a contrast glyph for the theme control.
-Keep the theme and PDF controls by the viewport edge with a small shared inset.
+Keep the GitHub project link, PDF action, and theme control by the viewport edge with a
+small shared inset. Use the same interaction colors and keep the document tabs clear of
+the actions at narrow widths.
 Use KPress’s default palette for embedded snippets and the reading canvas for full-file
 source views, as in Metabrowser.
 Hosts can select the Warm palette.
@@ -120,12 +127,11 @@ KPress uses the shared render-blocking head styles and native, moderate prerende
 the explainer’s navigation.
 It uses ordinary cross-document navigation without a transition layer.
 The published site leaves asset cache headers to its host.
-The explainer uses the same local system sans for tabs, sample links, and the format
-chooser. A webfont with `font-display: optional` can stay on its fallback for one page
-and use the webfont on the next once the cache is warm.
+The explainer uses the same local system sans for tabs, sample links, the title, and the
+format chooser. A webfont with `font-display: optional` can stay on its fallback for one
+page and use the webfont on the next once the cache is warm.
 Using a local face keeps the navigation boxes stable across that handoff.
-The upright Source Sans 3 preload still serves the explainer title and reader chrome.
-The explainer title uses Squares’ measured Arial and Liberation Sans fallback metrics.
+The upright Source Sans 3 preload still serves KPress’s own reader chrome.
 Squares observed that a late upright face caused a mobile tab to wrap even with a
 preload. The explainer requests the opening faces before the stylesheet links.
 The reading view uses Squares’ regular, italic, and bold serif hints after KPress

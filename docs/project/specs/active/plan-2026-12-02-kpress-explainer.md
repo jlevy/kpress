@@ -17,16 +17,22 @@ Release the public site on demand from `main` after review.
 
 | Navigation | Canonical source | Related pages |
 | --- | --- | --- |
-| Overview | [README](../../../../README.md) | Installation, CLI and typed API examples, and the documentation index |
+| Overview | [README](../../../../README.md) | Core principles, installation, CLI and typed API examples, and the documentation index |
+| Features | [KPress Features](../../../kpress-features.md) | Authoring syntax and expandable samples for Markdown, reading and print, code, math, Mermaid, devices, definitions, and extensions |
 | Design | [KPress Design](../../../kpress-design.md) | Shared [block language](../../../kpress-design.md#block-language), publication design, host integration, and static publishing |
-| Devices | [Devices Module Design](../../../../src/kpress/devices/design-devices-module.md) | Structural devices and icons in their runnable fixtures |
-| Definitions | [Definitions Module Design](../../../../src/kpress/definitions/design-definitions-module.md) | Glossary, checked definitions, and the combined example |
-| Sample Docs | [Module fixtures](../../../../examples/modules/README.md) | Plain Markdown, devices, icons, glossary, combined example, and a Squares packing example with an exact bound |
 
 The build reads the complete files and renders authored headings, links, and examples.
 It resolves repository links to mounted pages when available and leaves other repository
 destinations on GitHub.
 Sample pages use the actual module configuration, including the glossary and previews.
+Features links to the individual module designs and the maintained samples.
+Use ordinary standalone Markdown links in the guide.
+The publication displays each sample in a disclosure with a same-origin preview and a
+link to the full document.
+Each preview uses the same renderer and source as the full sample, and has its own
+document scope for headings, footnotes, and behaviors.
+The Mermaid preview pairs the actual source figure with a static drawing rendered using
+the locked Mermaid version, keeping the site deployable with its current Python build.
 The source chooser shows the original Markdown bytes or the exact rendered page HTML
 using KPress’s syntax palette and the explicit Markdown and HTML lexers.
 Work on the upstream documentation structure is a separate review.
@@ -43,12 +49,12 @@ The standard button switches between adaptive and fully expanded.
 Hosts can also configure a fully collapsed initial outline.
 Keep the same serif reading role from the opening paragraph through the body.
 Use the Thinking contrast glyph for the KPress settings control.
-Keep the theme and PDF controls slightly inset from the viewport edge using the host
-inset tokens. Center the rounded format chooser below each document title and leave the
-contents rail unframed.
-Use the shared sans navigation for sample links.
+Keep the GitHub project link, PDF, and theme controls slightly inset from the viewport
+edge. Center the rounded format chooser below each document title and leave the contents
+rail unframed. Use the shared sans navigation for sample links.
 Size primary links, sample links, and format choices to their text.
-Use the optional navigation font to prevent a late font from reflowing the header.
+Use the system sans face for primary tabs, page titles, and format choices so a late
+reading font cannot move the controls.
 Send the complete reading layout and resolve the saved theme in the generated page.
 Deliver the shared publication CSS as a versioned, render-blocking stylesheet and use
 Squares’ bounded navigation prerender as an enhancement.
@@ -90,6 +96,7 @@ the final Pages artifact and gives a walkthrough of all eight layers.
 | [#104](https://github.com/jlevy/kpress/pull/104) | Pages archive and manual deployment workflow |
 | [#105](https://github.com/jlevy/kpress/pull/105) | First paint, shared asset caching, and review archive preview |
 | [#106](https://github.com/jlevy/kpress/pull/106) | Opaque startup canvas and print defaults for standalone pages and the reference wrapper |
+| [#107](https://github.com/jlevy/kpress/pull/107) | Matched startup palette, stable navigation geometry, and font loading |
 
 ## Acceptance Checks
 
