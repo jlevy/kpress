@@ -63,9 +63,19 @@ def test_explainer_first_paint_is_styled_before_toc_enhancement(explainer_previe
             css: list[Any] = []
             toc_module: list[Any] = []
             prose_font: list[Any] = []
-            page.route(re.compile(r"/explainer\.[0-9a-f]+\.css$"), css.append)
-            page.route(re.compile(r"/js/toc\.[0-9a-f]+\.js$"), toc_module.append)
-            page.route("**/pt-serif-latin-400-normal.woff2", prose_font.append)
+
+            def hold_stylesheet(route: Any) -> None:
+                css.append(route)
+
+            def hold_toc(route: Any) -> None:
+                toc_module.append(route)
+
+            def hold_prose_font(route: Any) -> None:
+                prose_font.append(route)
+
+            page.route(re.compile(r"/explainer\.[0-9a-f]+\.css$"), hold_stylesheet)
+            page.route(re.compile(r"/js/toc\.[0-9a-f]+\.js$"), hold_toc)
+            page.route("**/pt-serif-latin-400-normal.woff2", hold_prose_font)
             page.goto(f"{explainer_preview}design.html", wait_until="commit")
             title = page.locator(".explainer-title h1")
             title.wait_for(state="attached")

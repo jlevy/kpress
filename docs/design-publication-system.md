@@ -103,8 +103,9 @@ Check that the title, notes, complete disclosures, and citations survive paginat
    reference new content-addressed URLs.
    Reuse the same URL for the same asset across routes.
    Serve versioned assets with long-lived caching where the host permits and revalidate
-   stable URLs. The local preview uses immutable caching for files whose name matches
-   their byte digest and conditional requests for stable names.
+   stable URLs. The local preview uses immutable caching for content-addressed files and
+   the versioned asset directory.
+   It uses validators for stable URLs.
 4. **Prioritize the route the reader requested.** Check the cold waterfall before adding
    a font preload. For a preload that improves first paint, match the consuming CSS URL,
    resource type, and credentials mode so the browser can reuse it.
@@ -159,6 +160,22 @@ manifest. Keep the theme and typography configurable through the existing KPress
 Set indexing and HTML cache policy where the host knows which routes are public.
 [Static Publishing](kpress-static-publish.runbook.md) ·
 [Dynamic Render Contract](kpress-operations-and-host-integration.md#dynamic-render-contract)
+
+### Cache Policy
+
+| Host | HTML and stable URLs | Shared CSS, scripts, and fonts |
+| --- | --- | --- |
+| GitHub Pages | Pages supplies the response headers. Check them on the public project URL after deployment. | The publication uses the same versioned URLs across routes so caches can reuse assets for the freshness period Pages supplies. |
+| Static host or CDN with header rules | Use `Cache-Control: no-cache` and an `ETag` or `Last-Modified` validator on stable HTML and unversioned assets. | Use `Cache-Control: public, max-age=31536000, immutable` on URLs whose path identifies fixed bytes. Keep earlier asset versions available while older HTML may still be served. |
+| Dynamic or server-rendered host | Revalidate public HTML according to its content revision. Keep personalized HTML and fragments out of shared caches with `Cache-Control: private, no-cache`. Use `no-store` for sensitive responses that should never be stored. | Apply immutable caching to versioned public assets, and validators to mutable asset routes. Reuse the same asset prefix for documents served by the same host. |
+
+The local preview checks the first render and warm reuse before deployment.
+On the published host, inspect the actual response headers for HTML, a stylesheet, and a
+font. Then navigate between two pages with caching enabled and confirm those shared URLs
+stay fresh. Repeat the header inspection after changing hosts or adding a CDN.
+[GitHub Pages header support](https://github.com/orgs/community/discussions/60087) ·
+[HTTP caching](https://www.rfc-editor.org/rfc/rfc9111.html) ·
+[Immutable responses](https://www.rfc-editor.org/rfc/rfc8246.html)
 
 ## Rendering Review
 
