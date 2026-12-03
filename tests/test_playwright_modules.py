@@ -62,8 +62,10 @@ def test_explainer_first_paint_is_styled_before_toc_enhancement(explainer_previe
             page.add_init_script('localStorage.setItem("kpress.theme", "dark")')
             css: list[Any] = []
             toc_module: list[Any] = []
+            prose_font: list[Any] = []
             page.route(re.compile(r"/explainer\.[0-9a-f]+\.css$"), css.append)
             page.route(re.compile(r"/js/toc\.[0-9a-f]+\.js$"), toc_module.append)
+            page.route("**/pt-serif-latin-400-normal.woff2", prose_font.append)
             page.goto(f"{explainer_preview}design.html", wait_until="commit")
             title = page.locator(".explainer-title h1")
             title.wait_for(state="attached")
@@ -92,16 +94,29 @@ def test_explainer_first_paint_is_styled_before_toc_enhancement(explainer_previe
             )
             assert 0 < len(expected_rows) < outline.count()
             assert outline.evaluate_all(visible_rows) == expected_rows
+            paragraph = page.locator(".kpress-prose p").filter(
+                has_text="KPress provides the same document renderer"
+            )
+            first_height = paragraph.evaluate("p => p.getBoundingClientRect().height")
             (script,) = toc_module
             script.continue_()
             sync_api.expect(toc).to_have_attribute("data-kpress-toc-bound", "true")
             sync_api.expect(toc.locator('[data-active="true"]')).to_have_count(1)
             assert outline.evaluate_all(visible_rows) == expected_rows
+            (face,) = prose_font
+            face.continue_()
+            page.evaluate("document.fonts.ready.then(() => null)")
+            assert paragraph.evaluate("p => p.getBoundingClientRect().height") == first_height
+            assert page.evaluate(
+                """performance.getEntriesByType('resource').some(entry =>
+                    entry.name.endsWith('/pt-serif-latin-400-normal.woff2')
+                      && entry.initiatorType === 'link')"""
+            )
         finally:
             browser.close()
 
 
-def test_explainer_warm_navigation_reuses_versioned_styles(explainer_preview: str) -> None:
+def test_explainer_warm_navigation_reuses_styles_and_shared_fonts(explainer_preview: str) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     with sync_api.sync_playwright() as playwright:
         browser = _browser(playwright.chromium, sync_api)
@@ -109,14 +124,22 @@ def test_explainer_warm_navigation_reuses_versioned_styles(explainer_preview: st
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             page.goto(explainer_preview)
             page.evaluate("document.fonts.ready.then(() => null)")
+            warmed_fonts = page.evaluate(
+                """() => performance.getEntriesByType('resource')
+                  .filter(entry => entry.name.endsWith('.woff2')).map(entry => entry.name)"""
+            )
             page.get_by_role("link", name="Design", exact=True).first.click()
             page.wait_for_url("**/kpress/design.html")
+            page.evaluate("document.fonts.ready.then(() => null)")
             assert page.evaluate(
-                """() => {
-                    const styles = performance.getEntriesByType('resource')
-                      .filter(entry => entry.name.endsWith('.css'));
-                    return styles.length > 0 && styles.every(entry => entry.transferSize === 0);
-                }"""
+                """(warmedFonts) => {
+                    const entries = performance.getEntriesByType('resource');
+                    const styles = entries.filter(entry => entry.name.endsWith('.css'));
+                    const fonts = entries.filter(entry => warmedFonts.includes(entry.name));
+                    return styles.length > 0 && fonts.length >= 4
+                        && [...styles, ...fonts].every(entry => entry.transferSize === 0);
+                }""",
+                warmed_fonts,
             )
         finally:
             browser.close()

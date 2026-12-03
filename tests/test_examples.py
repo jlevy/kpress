@@ -189,6 +189,7 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
         fonts = re.findall(rb'<link rel="preload" href="([^\"]+)" as="font"', head)
         assert len(fonts) == (2 if name.endswith("-source.html") else 4)
         assert all(font.decode().removeprefix("../") in files for font in fonts)
+        assert all(re.search(rb"_kpress/assets/[0-9a-f]{16}/fonts/", font) for font in fonts)
         assert all(head.index(font) < head.index(b'<link rel="stylesheet"') for font in fonts)
         assert any(b"source-sans-3-latin-wght-normal" in font for font in fonts)
         if name.endswith("-source.html"):

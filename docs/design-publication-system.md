@@ -128,13 +128,18 @@ The explainer requests the opening faces before the stylesheet links.
 The reading view uses Squares’ regular, italic, and bold serif hints.
 Literal source views request the regular mono face instead.
 Both share the upright UI face.
+The screen prose stack includes Squares’ adjusted Georgia and Times or Liberation Serif
+faces to keep paragraph measures close while regular PT Serif loads.
 [Squares asset assembly](https://github.com/jlevy/squares/blob/c5775bae40085f67f4c30f8916b0d6e998c304ab/packing/devtools/site_assets.py),
+[Squares prose fallback fix](https://github.com/jlevy/squares/commit/ed9d682a28),
+[Squares first-screen font checks](https://github.com/jlevy/squares/commit/29a79cd106f7c95b88fe46c24da6878d30fd823e),
 [Metabrowser font delivery and asset caching](https://github.com/jlevy/metabrowser/blob/0047ed0abd7037421d2295b3165a7b24de5b912f/src/metabrowser/server.py)
 
 Use the KPress HTTP preview to serve an unpacked review archive at `/kpress/`. It
 revalidates HTML and keeps content-addressed CSS, scripts, and fonts fresh between
-visits. This lets the review exercise the browser’s warm cache without relying on the
-hosting provider’s exact cache lifetime.
+visits. The asset directory carries a fingerprint of the packaged bytes, which allows
+relative font URLs inside CSS to work across reading and source views.
+The same path serves every page, and the fingerprint changes whenever the package does.
 [Preview the Pages archive](../examples/modules/README.md#review-the-github-pages-homepage)
 
 ## Delivery by Host

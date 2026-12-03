@@ -8,10 +8,11 @@ from dataclasses import dataclass, replace
 from functools import partial
 from html import escape, unescape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
 from mimetypes import guess_type
 from pathlib import Path
 from posixpath import relpath
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import quote, unquote, urlsplit
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
@@ -24,10 +25,15 @@ from kpress.format.assets import content_hash, package_asset_output_path, read_p
 from kpress.publish import load_config
 from kpress.publish.frontmatter import read_document_source
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from importlib.resources.abc import Traversable
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 READING_URL = "index.html"
 ASSET_DIR = "_kpress/assets"
+VERSIONED_ASSET = re.compile(rf"^{re.escape(ASSET_DIR)}/[0-9a-f]{{16}}/")
 UI_FONT = "source-sans-3-latin-wght-normal.woff2"
 READING_FONTS = (
     "pt-serif-latin-400-normal.woff2",
@@ -85,10 +91,27 @@ def _relative(origin: str, destination: str) -> str:
     return relpath(destination, Path(origin).parent.as_posix())
 
 
-def _publication_assets() -> tuple[dict[str, bytes], str]:
+def _asset_directory() -> str:
+    """Version the asset tree without changing relative references inside it."""
+
+    def entries(directory: Traversable, prefix: str) -> Iterator[str]:
+        for child in sorted(directory.iterdir(), key=lambda item: item.name):
+            path = f"{prefix}{child.name}"
+            if child.is_dir():
+                yield from entries(child, f"{path}/")
+            elif child.is_file():
+                yield f"{path}:{content_hash(child.read_bytes())}"
+
+    static = resources.files("kpress").joinpath("format", "static")
+    revision = content_hash("\n".join(entries(static, "")).encode())
+    return f"{ASSET_DIR}/{revision}"
+
+
+def _publication_assets(asset_dir: str) -> tuple[dict[str, bytes], str]:
     """Identify the stylesheet and its glyphs by the bytes the browser receives."""
     assets: dict[str, bytes] = {}
     css = (HERE / "explainer.css").read_text(encoding="utf-8")
+    css = css.replace(f"./{ASSET_DIR}/", f"./{asset_dir}/")
     for name in ("contrast-icon", "document-icon"):
         data = (HERE / f"{name}.svg").read_bytes()
         output = f"{name}.{content_hash(data)}.svg"
@@ -134,14 +157,14 @@ def _rebase_links(tree: DocumentTree, page: Page) -> DocumentTree:
     return replace(tree, html=DOCUMENT_LINK.sub(rebase, tree.html))
 
 
-def _add_page(files: dict[str, bytes], route: str, page: RenderedPage) -> None:
+def _add_page(files: dict[str, bytes], route: str, page: RenderedPage, asset_dir: str) -> None:
     if page.diagnostics:
         raise ValueError(f"{route}: received KPress diagnostics {page.diagnostics!r}")
     files[route] = page.html.encode()
     for asset in page.assets.assets:
         if asset.kind != "package" or not asset.output_path:
             raise ValueError(f"{route}: unsupported demo asset {asset.path!r}")
-        dest = f"{ASSET_DIR}/{asset.output_path}"
+        dest = f"{asset_dir}/{asset.output_path}"
         if dest in files:
             if content_hash(files[dest]) != asset.content_hash:
                 raise ValueError(f"{route}: conflicting KPress asset {dest!r}")
@@ -206,11 +229,12 @@ def render_site() -> dict[str, bytes]:
             "doc-actions": {"markdown": False},
         },
     )
-    files, stylesheet = _publication_assets()
+    asset_dir = _asset_directory()
+    files, stylesheet = _publication_assets(asset_dir)
     files[".nojekyll"] = b""
     chrome = templates.get_template("explainer.html")
     fonts = {
-        face: f"{ASSET_DIR}/{package_asset_output_path(f'fonts/{face}', mode=defaults.asset_mode)}"
+        face: f"{asset_dir}/{package_asset_output_path(f'fonts/{face}', mode=defaults.asset_mode)}"
         for face in (UI_FONT, *READING_FONTS, SOURCE_FONT)
     }
     for page in PAGES:
@@ -231,7 +255,7 @@ def render_site() -> dict[str, bytes]:
             if page in SAMPLES
             else []
         )
-        options = replace(defaults, asset_url_prefix=f"./{_relative(page.route, ASSET_DIR)}/")
+        options = replace(defaults, asset_url_prefix=f"./{_relative(page.route, asset_dir)}/")
         sources = (markdown, "")
         for index, route in enumerate(source_routes):
             nav = [
@@ -303,7 +327,7 @@ def render_site() -> dict[str, bytes]:
             rendered = _add_publication_chrome(rendered, chooser, preloads)
             if index == 0:
                 sources = (markdown, rendered.html)
-            _add_page(files, route, rendered)
+            _add_page(files, route, rendered, asset_dir)
     for font in fonts.values():
         if font not in files:
             raise ValueError(f"KPress publication font is missing: {font}")
@@ -341,7 +365,9 @@ def preview_server(files: dict[str, bytes], port: int) -> ThreadingHTTPServer:
             data = files[route]
             digest = digests[route]
             etag = f'"{digest}"'
-            immutable = Path(route).stem.endswith(f".{digest}")
+            immutable = VERSIONED_ASSET.match(route) is not None or Path(route).stem.endswith(
+                f".{digest}"
+            )
             cache_control = "private, max-age=31536000, immutable" if immutable else "no-cache"
             validators = self.headers.get("If-None-Match", "").split(",")
             unchanged = any(value.strip().removeprefix("W/") in (etag, "*") for value in validators)

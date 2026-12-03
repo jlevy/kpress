@@ -65,10 +65,31 @@
   unicode-range: U+0000-00FF;
 }
 
+/* Squares' measured local fallback pair for regular PT Serif. These faces
+   reserve comparable line widths while the opening face is in flight. */
+@font-face {
+  font-family: "Publication Prose Georgia";
+  src: local("Georgia");
+  font-style: normal;
+  font-weight: 400;
+  size-adjust: 101%;
+}
+
+@font-face {
+  font-family: "Publication Prose Times";
+  src: local("Times New Roman"), local("Liberation Serif");
+  font-style: normal;
+  font-weight: 400;
+  size-adjust: 110.5%;
+}
+
 @media screen {
   :root {
     --kpress-host-font-size-base: 18px;
     --kpress-host-settings-inset-inline: 1.5rem;
+    --kpress-host-font-prose:
+      var(--kpress-font-punctuation), "PT Serif", "Publication Prose Georgia",
+      "Publication Prose Times", Georgia, "Times New Roman", serif;
   }
 
   :root:not([data-kpress-font-set="system"])
