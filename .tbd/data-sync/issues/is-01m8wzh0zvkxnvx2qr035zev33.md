@@ -5,7 +5,7 @@ title: Keep the KPress canvas steady during document navigation
 kind: bug
 status: in_progress
 priority: 1
-version: 17
+version: 18
 spec_path: docs/project/specs/active/plan-2026-12-02-kpress-explainer.md
 delegate: codex@spud10
 labels: []
@@ -16,7 +16,7 @@ hold_until: null
 review: pending
 review_changed_at: 2026-12-03T06:05:27.910Z
 created_at: 2026-12-03T03:35:17.754Z
-updated_at: 2026-12-03T06:41:04.855Z
+updated_at: 2026-12-03T07:24:09.124Z
 started_at: 2026-12-03T03:47:37.162Z
 closed_at: null
 close_reason: null
@@ -36,3 +36,5 @@ Implemented and tested on draft PR #107 at 8cf9ed6. At 1080 px with a controlled
 Owner narrowed the intermittent light flash on the PR #107 localhost preview to Overview → Design. Design → Devices appears cleaner. Both routes load the same ordered set of 11 stylesheets. Design HTML is 316,332 bytes with about 4,116 elements, Devices 51,725 bytes with about 751 elements, and Overview 27,990 bytes with about 302 elements. Isolated Chromium captures of both real clicks in saved Light and Dark (opposite the emulated OS scheme) found stable measured tab and chooser bounds and steady post-click canvas gutter samples (white 255 or dark 20 luma). Both destinations fired identical transitions on an active TOC link only, for background-color, border-left-color and color. No authored page transition declarations. Neither recorded click activated prerendering. The native in-app browser tab could not be accessed by the browser tool, so its intermittent light frame remains unreproduced. The page size difference is a route characteristic, not causal evidence.
 
 Owner now reports a text fade between every tab in Arc and clean navigation in Safari. Reviewed Chromium's native Paint Holding, same-origin moderate prerender, and CSS Fonts font-display. Controlled Overview to Design in isolated Chromium with a 1.4 s delay of the regular PT Serif asset and otherwise identical pages: at the first captured Design paragraph after browser paint, block had 0 foreground pixels and swap had 10,869; after the font loaded both had 11,322. The measured paragraph box remained 133 px tall throughout both variants. This demonstrates a content-level invisible-font frame under delay, separate from confirmation in the owner's Arc profile. A local no-delay preview changes PT Serif and Source Sans 3 text faces to swap and leaves print and math font declarations untouched. Keep native same-origin anchors and browser paint holding, compare actual Arc behavior before promoting the font-policy preview, and measure wrap/CLS and print for a shared default change. https://developer.chrome.com/blog/paint-holding/ https://drafts.csswg.org/css-fonts-4/#font-display-desc
+
+Browser comparison reported by the owner: standard Chrome and Safari render smoothly; Arc visibly fades the page on each click; the ChatGPT in-app browser shows an intermittent effect. Similar Chrome and Arc engines do not prove identical compositor or profile behavior; the Arc trigger is not verified. The owner prefers avoiding visible fallback fonts and prioritizing Chrome and Safari. Keep PR #107's bundled reader font policy and native navigation. The swap preview remains an isolated diagnostic, not the proposed default. Existing warm navigation checks cover reuse of shared styles and fonts. No Arc-specific workaround requested.
