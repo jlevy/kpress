@@ -5,7 +5,7 @@ title: Build the source-backed KPress explainer and format chooser
 kind: epic
 status: open
 priority: 1
-version: 21
+version: 22
 spec_path: docs/project/specs/active/plan-2026-12-02-kpress-explainer.md
 labels: []
 dependencies: []
@@ -30,7 +30,8 @@ child_order_hints:
   - is-01m8wh4s9myz79emsfzzkn270t
   - is-01m8whvxsjcramwek5kystqmvs
   - is-01m8whvynm91xjb2w1e0z0rp1t
+  - is-01m8wn8jn75qm646dbx2ewap94
 created_at: 2026-12-02T20:20:54.715Z
-updated_at: 2026-12-02T23:36:35.762Z
+updated_at: 2026-12-03T00:35:55.174Z
 ---
 Deliver one concise KPress reading edition, backed by its maintained docs and runnable fixtures, with source formats and a Squares-style reading shell adapted from the active Ultimate Explainer release branch.
