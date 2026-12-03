@@ -475,13 +475,13 @@ files:
         size: 1722
         source_path: _kpress/assets/js/theme.eef4b6281e1a2cdd.js
       - applied_pipeline: []
-        content_hash: 2e8e3fbb2d7b5f08
+        content_hash: a48dd3ff4d115eef
         kind: html
         path: about.html
-        size: 12109
+        size: 12103
       - applied_pipeline: []
         compression: gzip
-        content_hash: f785543d12648ee2
+        content_hash: 806e42154f378ccd
         kind: gz
         path: about.html.gz
         size: 3904
@@ -492,16 +492,16 @@ files:
         path: assets/logo.svg
         size: 133
       - applied_pipeline: []
-        content_hash: ef65ff88e4e1a05b
+        content_hash: abe485b9396241b5
         kind: html
         path: index.html
-        size: 12367
+        size: 12361
       - applied_pipeline: []
         compression: gzip
-        content_hash: 286fa1dc3c47150d
+        content_hash: 6d0583eb4cf81b4d
         kind: gz
         path: index.html.gz
-        size: 4001
+        size: 4005
         source_path: index.html
       - applied_pipeline: []
         content_hash: 16ceb5ee3e0dc13a
@@ -759,38 +759,7 @@ files:
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="color-scheme" content="light dark">
         <meta name="generator" content="kpress">
-        <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
-         is the single scroll context (no nested window scrollbar). Inlined render-blocking in
-         <head> by render_page only; the embeddable fragment never carries it, so an embedding
-         host's own global styles stay untouched. The root canvas and native controls follow the
-         theme resolved in the head before first paint. KPress's palette roles come from
-         style-tokens.css. See kpress-design.md "Standalone scroll model". */
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        overflow: hidden;
-      }
-
-      @media screen {
-        :root {
-          background-color: var(--kpress-doc-bg);
-          color-scheme: light;
-        }
-
-        :root[data-kpress-resolved-theme="dark"] {
-          color-scheme: dark;
-        }
-      }
-      </style>
-        <meta property="og:title" content="About">
-        <meta property="og:type" content="website">
-        <meta name="twitter:card" content="summary_large_image">
-        <meta name="twitter:title" content="About">
-        <title>About</title>
         <script>// KPress pre-paint bootstrap. Inlined render-blocking into <head> by render_page so
       // persisted reader preferences are applied before first paint (no flash of the wrong
       // theme or fonts). It is a classic IIFE (not an ES module) and reads the server-set
@@ -851,6 +820,37 @@ files:
         }
       })();
       </script>
+        <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
+         is the single scroll context (no nested window scrollbar). Inlined render-blocking in
+         <head> by render_page only; the embeddable fragment never carries it, so an embedding
+         host's own global styles stay untouched. The root canvas and native controls follow the
+         theme resolved before this sheet. Until style-tokens.css arrives, the system
+         Canvas color keeps the surface opaque in that scheme. See kpress-design.md
+         "Standalone scroll model". */
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      @media screen {
+        :root {
+          background-color: var(--kpress-doc-bg, Canvas);
+          color-scheme: light;
+        }
+
+        :root[data-kpress-resolved-theme="dark"] {
+          color-scheme: dark;
+        }
+      }
+      </style>
+        <meta property="og:title" content="About">
+        <meta property="og:type" content="website">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="About">
+        <title>About</title>
         <script type="importmap">{"imports": {"/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js"}}</script>
       <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
@@ -954,7 +954,7 @@ files:
       </html>
   about.html.gz:
     bytes: 3904
-    sha256_16: f785543d12648ee2
+    sha256_16: 806e42154f378ccd
   assets/logo.svg:
     text: |
       <svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" role="img" aria-label="KPress"><text x="0" y="15">KPress</text></svg>
@@ -965,38 +965,7 @@ files:
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="color-scheme" content="light dark">
         <meta name="generator" content="kpress">
-        <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
-         is the single scroll context (no nested window scrollbar). Inlined render-blocking in
-         <head> by render_page only; the embeddable fragment never carries it, so an embedding
-         host's own global styles stay untouched. The root canvas and native controls follow the
-         theme resolved in the head before first paint. KPress's palette roles come from
-         style-tokens.css. See kpress-design.md "Standalone scroll model". */
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        overflow: hidden;
-      }
-
-      @media screen {
-        :root {
-          background-color: var(--kpress-doc-bg);
-          color-scheme: light;
-        }
-
-        :root[data-kpress-resolved-theme="dark"] {
-          color-scheme: dark;
-        }
-      }
-      </style>
-        <meta property="og:title" content="Index">
-        <meta property="og:type" content="website">
-        <meta name="twitter:card" content="summary_large_image">
-        <meta name="twitter:title" content="Index">
-        <title>Index</title>
         <script>// KPress pre-paint bootstrap. Inlined render-blocking into <head> by render_page so
       // persisted reader preferences are applied before first paint (no flash of the wrong
       // theme or fonts). It is a classic IIFE (not an ES module) and reads the server-set
@@ -1057,6 +1026,37 @@ files:
         }
       })();
       </script>
+        <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
+         is the single scroll context (no nested window scrollbar). Inlined render-blocking in
+         <head> by render_page only; the embeddable fragment never carries it, so an embedding
+         host's own global styles stay untouched. The root canvas and native controls follow the
+         theme resolved before this sheet. Until style-tokens.css arrives, the system
+         Canvas color keeps the surface opaque in that scheme. See kpress-design.md
+         "Standalone scroll model". */
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      @media screen {
+        :root {
+          background-color: var(--kpress-doc-bg, Canvas);
+          color-scheme: light;
+        }
+
+        :root[data-kpress-resolved-theme="dark"] {
+          color-scheme: dark;
+        }
+      }
+      </style>
+        <meta property="og:title" content="Index">
+        <meta property="og:type" content="website">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="Index">
+        <title>Index</title>
         <script type="importmap">{"imports": {"/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js"}}</script>
       <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
@@ -1162,8 +1162,8 @@ files:
       </body>
       </html>
   index.html.gz:
-    bytes: 4001
-    sha256_16: 286fa1dc3c47150d
+    bytes: 4005
+    sha256_16: 6d0583eb4cf81b4d
   robots.txt:
     text: |
       User-agent: *

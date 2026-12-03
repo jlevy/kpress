@@ -126,6 +126,46 @@ def test_explainer_first_paint_is_styled_before_toc_enhancement(explainer_previe
             browser.close()
 
 
+@pytest.mark.parametrize("engine", ["chromium", "webkit"])
+def test_explainer_light_canvas_is_opaque_before_shared_styles(
+    explainer_preview: str, engine: str
+) -> None:
+    sync_api = pytest.importorskip("playwright.sync_api")
+    with sync_api.sync_playwright() as playwright:
+        browser = _browser(getattr(playwright, engine), sync_api)
+        try:
+            page = browser.new_page(color_scheme="dark", viewport={"width": 1440, "height": 900})
+            page.add_init_script('localStorage.setItem("kpress.theme", "light")')
+            page.goto(explainer_preview)
+            tokens = re.compile(r"/css/style-tokens\.[0-9a-f]+\.css$")
+            held: list[Any] = []
+
+            def hold_tokens(route: Any) -> None:
+                held.append(route)
+
+            page.route(tokens, hold_tokens)
+            design = page.get_by_role("navigation", name="KPress documentation").get_by_role(
+                "link", name="Design", exact=True
+            )
+            with page.expect_request(tokens):
+                design.click(no_wait_after=True)
+            page.wait_for_url("**/kpress/design.html", wait_until="commit")
+            page.locator(".explainer-title h1").wait_for(state="attached")
+            root = page.locator("html")
+            sync_api.expect(root).to_have_attribute("data-kpress-resolved-theme", "light")
+            sync_api.expect(root).to_have_css("color-scheme", "light")
+            sync_api.expect(root).to_have_css("background-color", "rgb(255, 255, 255)")
+            (stylesheet,) = held
+            stylesheet.continue_()
+            page.wait_for_load_state()
+            assert root.evaluate(
+                "root => getComputedStyle(root).getPropertyValue('--kpress-doc-bg').trim()"
+            )
+            sync_api.expect(root).to_have_css("color-scheme", "light")
+        finally:
+            browser.close()
+
+
 def test_explainer_warm_navigation_reuses_styles_and_shared_fonts(explainer_preview: str) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     with sync_api.sync_playwright() as playwright:

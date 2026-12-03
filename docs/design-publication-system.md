@@ -191,12 +191,16 @@ frame in WebKit as well.
    Look for the final canvas color, placement of the primary tabs and format chooser,
    and legible text in the first visible frame.
    Repeat with a saved theme opposite the OS preference and with JavaScript disabled
-   separately.
+   separately. The standalone head resolves the saved theme before painting the root
+   canvas. The system `Canvas` color supplies an opaque background in that scheme until
+   the shared palette stylesheet arrives.
 2. With caching enabled, record a document tab change, a format change, and Back.
    Compare the filmstrip with the settled page.
    Check that the primary tabs and format chooser stay in place, the canvas avoids a
    flash, and cached styles and fonts avoid a repeat transfer.
    Check keyboard focus and direct URLs for the selected views.
+   Hold the shared palette stylesheet on a navigation with saved Light and a dark OS.
+   Check the incoming canvas while the stylesheet is still held.
 3. Delay the upright UI font in a fresh context at 390 px and again near a tab wrap
    width. Verify the tabs and chooser stay on the same rows when the font arrives.
    Review the network waterfall for stylesheet discovery, CSS and font cache hits,

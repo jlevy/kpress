@@ -2,8 +2,9 @@
    is the single scroll context (no nested window scrollbar). Inlined render-blocking in
    <head> by render_page only; the embeddable fragment never carries it, so an embedding
    host's own global styles stay untouched. The root canvas and native controls follow the
-   theme resolved in the head before first paint. KPress's palette roles come from
-   style-tokens.css. See kpress-design.md "Standalone scroll model". */
+   theme resolved before this sheet. Until style-tokens.css arrives, the system
+   Canvas color keeps the surface opaque in that scheme. See kpress-design.md
+   "Standalone scroll model". */
 html,
 body {
   margin: 0;
@@ -14,7 +15,7 @@ body {
 
 @media screen {
   :root {
-    background-color: var(--kpress-doc-bg);
+    background-color: var(--kpress-doc-bg, Canvas);
     color-scheme: light;
   }
 
