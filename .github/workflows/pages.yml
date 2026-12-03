@@ -9,10 +9,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pages-validation-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     name: Build Pages artifact
     runs-on: ubuntu-latest
+    # The uncached PR build took 10 seconds. Allow headroom for runner setup and downloads.
+    timeout-minutes: 5
     steps:
       - name: Check out the site sources
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -43,6 +49,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    # The deploy action polls for up to 10 minutes. Allow runner setup and cancellation time.
+    timeout-minutes: 15
     concurrency:
       group: github-pages
       cancel-in-progress: false

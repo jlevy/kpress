@@ -155,6 +155,26 @@ def test_explainer_warm_navigation_reuses_styles_and_shared_fonts(explainer_prev
             browser.close()
 
 
+def test_explainer_saved_sans_skips_serif_preloads(explainer_preview: str) -> None:
+    sync_api = pytest.importorskip("playwright.sync_api")
+    with sync_api.sync_playwright() as playwright:
+        browser = _browser(playwright.chromium, sync_api)
+        try:
+            page = browser.new_page()
+            page.add_init_script('localStorage.setItem("kpress.proseFont", "sans")')
+            page.goto(f"{explainer_preview}design.html")
+            sync_api.expect(page.locator("html")).to_have_attribute(
+                "data-kpress-prose-font", "sans"
+            )
+            page.evaluate("document.fonts.ready.then(() => null)")
+            assert page.evaluate(
+                """performance.getEntriesByType('resource').every(entry =>
+                    entry.initiatorType !== 'link' || !entry.name.includes('/fonts/pt-serif-'))"""
+            )
+        finally:
+            browser.close()
+
+
 def test_device_demo_icons_and_native_fold(module_demo: str) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     with sync_api.sync_playwright() as playwright:

@@ -13,12 +13,11 @@ export UV_EXCLUDE_NEWER
 # checked-in configuration explicitly so every command is self-contained and
 # reviewable instead of depending on an inherited UV_CONFIG_FILE setting.
 UV := uv --config-file $(CURDIR)/uv.toml
-UVX := uvx --config-file $(CURDIR)/uv.toml
 UV_RUN := $(UV) run --frozen
 # Use the Python reference while the Rust port changes nested HTML containers.
-# Keep the first-party exemption scoped to Flowmark itself.
-FLOWMARK_VERSION := 0.8.0
-FLOWMARK := $(UVX) --exclude-newer-package flowmark=false --constraints devtools/flowmark-constraints.txt flowmark@$(FLOWMARK_VERSION)
+# Formatting and auditing share this script's isolated, locked dependency graph.
+FLOWMARK_SCRIPT := devtools/format_markdown.py
+FLOWMARK := $(UV) run --locked --no-build --script $(FLOWMARK_SCRIPT)
 
 # Some managed agent environments export pnpm-style npm variables that npm 11
 # treats as unknown configuration. Repository policy lives in .npmrc, so prevent
@@ -92,9 +91,11 @@ audit:
 	npm audit --audit-level=moderate
 	npm --prefix src/kpress/publish/optimizer_tool audit --package-lock-only --audit-level=moderate
 	$(UV) --preview-features audit-command audit --frozen
+	$(UV) --preview-features audit-command audit --locked --no-build --script $(FLOWMARK_SCRIPT)
 
 lock:
 	$(UV) lock
+	$(UV) lock --no-build --script $(FLOWMARK_SCRIPT)
 
 upgrade:
 	$(UV) lock --upgrade

@@ -26,6 +26,10 @@ The delivery plan records current test evidence and the checks required to gradu
 either module to the core contract.
 [Module Delivery Plan](docs/project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md)
 
+The documentation site, sample pages, and Pages workflow are under review in the same
+stack. Epic `kpr-xlsf` tracks site delivery and follow-ups.
+[Publication Plan and Review Order](docs/project/specs/active/plan-2026-12-02-kpress-explainer.md#review-order)
+
 Publication follows an explicit review of `main`, the release gate, and a smoke of the
 registry wheel. [Publishing KPress Releases](docs/publishing.md)
 

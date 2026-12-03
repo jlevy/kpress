@@ -46,6 +46,13 @@ body {
 // hosts never load this bootstrap at all (fragment path).
 (() => {
   const root = document.documentElement;
+  // Match the server's opening outline while the TOC module loads. Install
+  // recovery before opting into collapse: blocked or failed scripts must
+  // leave every navigation link reachable.
+  setTimeout(() => {
+    delete root.dataset.kpressTocPending;
+  }, 3000);
+  root.dataset.kpressTocPending = "true";
   // Native MathML uses the browser's math face. Reserve its space until the
   // enhanced result is ready, with recovery if scripts or font loads fail.
   root.dataset.kpressMathPending = "true";

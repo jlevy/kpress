@@ -50,6 +50,7 @@ if TYPE_CHECKING:
 
 _KIND_RE = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 _STACK_ENV_KEY = "kpress_devices_open"
+_TITLE_TOKEN_META = "kpress_device_title_token"
 _DATA_ATTR_RE = re.compile(r"data-[a-z][a-z0-9-]*")
 _ATTR_TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9_:-]*")
 _DEFINITION_KINDS = frozenset({"term", "glossary"})
@@ -116,6 +117,8 @@ class DevicesModule:
             "kpress_inline_devices",
             lambda state: self._inline_devices(state, host_controls=host_controls),
         )
+        md.core.ruler.before("inline", "kpress_device_titles", _add_title_tokens)
+        md.core.ruler.push("kpress_device_title_cleanup", _remove_title_tokens)
         md.add_render_rule("kpress_device_open", render)
         md.add_render_rule("kpress_device_close", render)
         md.add_render_rule("kpress_device_inline_open", _render_inline_tag)
@@ -218,7 +221,6 @@ class DevicesModule:
         self, md: MarkdownIt, token: Token, env: MutableMapping[str, Any]
     ) -> tuple[str, str]:
         kind_id = str(token.attrGet("kind") or "")
-        title = str(token.attrGet("title") or "").strip()
         fold = token.attrGet("fold")
         if fold not in {None, "open", "closed"}:
             record_module_diagnostic(
@@ -283,7 +285,8 @@ class DevicesModule:
         # The kind's label always shows, so the passage's role survives print, PDF, and
         # assistive technology (the icon is decorative). A title follows it.
         label_html = f'<span class="kpress-device-kind">{escape(kind.label)}</span>'
-        if title:
+        title = cast("Token | None", token.meta.get(_TITLE_TOKEN_META))
+        if title is not None:
             label_html += (
                 '<span class="kpress-device-separator">: </span>'
                 f'<span class="kpress-device-title">{_render_title(md, title, env)}</span>'
@@ -321,18 +324,32 @@ def _render_inline_tag(
     return f"<span{serialize_kblock_attrs(attributes)}>"
 
 
-def _render_title(md: MarkdownIt, title: str, env: MutableMapping[str, Any]) -> str:
-    """Render a one-line title as inline Markdown.
+def _add_title_tokens(state: StateCore) -> None:
+    """Put each title in reading order for inline rules and footnote numbering."""
 
-    The shared environment resolves document references and lets composed modules
-    record usage from the title. Only the inline children render in the label, so
-    document-level output such as the footnote list is not duplicated there.
-    """
+    tokens: list[Token] = []
+    for token in state.tokens:
+        tokens.append(token)
+        if token.type != "kpress_device_open" or _TITLE_TOKEN_META in token.meta:
+            continue
+        if title := str(token.attrGet("title") or "").strip():
+            inline = Token("inline", "", 0, map=token.map, content=title)
+            inline.meta[_TITLE_TOKEN_META] = True
+            token.meta[_TITLE_TOKEN_META] = inline
+            tokens.append(inline)
+    state.tokens = tokens
 
-    parsed = md.parseInline(title, env)
-    children = parsed[0].children if parsed else None
+
+def _remove_title_tokens(state: StateCore) -> None:
+    # The opener renders the already-parsed title in its label.
+    state.tokens = [
+        token for token in state.tokens if token.meta.get(_TITLE_TOKEN_META) is not True
+    ]
+
+
+def _render_title(md: MarkdownIt, title: Token, env: MutableMapping[str, Any]) -> str:
     renderer = cast("RendererHTML", md.renderer)
-    return renderer.renderInline(children or [], md.options, env).strip()
+    return renderer.renderInline(title.children or [], md.options, env).strip()
 
 
 def _author_attrs(

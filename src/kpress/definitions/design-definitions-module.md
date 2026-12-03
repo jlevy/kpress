@@ -332,6 +332,8 @@ engines, preview-only math, PDF, and script-free exports.
 [Reading-edition adoption](https://github.com/jlevy/thinking/pull/15)
 
 `entry_markdown` emits KPress Markdown.
+In a rendered document, generated entries share the document’s link references and
+footnotes. Use unique labels across the articles and entries rendered on the same page.
 A GitHub-readable twin may need host cleanup.
 The labels for related terms and sources accept text and keep the entry’s punctuation
 template. Touch previews and per-record usage qualifiers remain follow-up work.

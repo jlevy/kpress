@@ -2,6 +2,23 @@
 {% for font in fonts %}
 <link rel="preload" href="{{ font }}" as="font" type="font/woff2" crossorigin>
 {% endfor %}
+{% if reading_fonts %}
+<script>
+  (() => {
+    const { kpressProseFont, kpressFontSet } = document.documentElement.dataset;
+    if (kpressProseFont === "sans" || kpressFontSet === "system") return;
+    for (const href of {{ reading_fonts | tojson }}) {
+      const hint = document.createElement("link");
+      hint.rel = "preload";
+      hint.as = "font";
+      hint.type = "font/woff2";
+      hint.crossOrigin = "anonymous";
+      hint.href = href;
+      document.head.append(hint);
+    }
+  })();
+</script>
+{% endif %}
 {% elif part == "head" %}
 {% if source_view %}<meta name="robots" content="noindex, follow">{% endif %}
 <link rel="stylesheet" href="{{ stylesheet }}" blocking="render">

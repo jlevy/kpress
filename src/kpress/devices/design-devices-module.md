@@ -72,6 +72,8 @@ Rotate the key before publishing the bundle.
 ```
 
 The optional title contains inline Markdown.
+Link references and footnotes in a title share the surrounding document’s labels.
+Its footnotes are numbered in reading order.
 The visible kind label leads it.
 
 ```markdown

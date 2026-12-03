@@ -25,7 +25,9 @@ git diff --check
 The formatter also checks maintained examples.
 `make format-markdown` uses Flowmark’s Python reference implementation, which preserves
 HTML tags and blank lines inside a quoted list item.
-The dependency constraints pin the formatter’s separate tool environment.
+The formatter uses the exact pins and artifact hashes in the lock beside
+`devtools/format_markdown.py`. `make audit` checks that graph alongside the project
+dependencies. `make lock` refreshes both Python locks.
 
 Use the [paired-tag form](docs/kpress-design.md#block-language) in Markdown for the
 devices and definitions modules.

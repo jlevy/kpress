@@ -126,8 +126,10 @@ observed that a late upright face caused a mobile tab to wrap even with a preloa
 Following Metabrowser, the navigation face uses `font-display: optional` so late font
 arrival leaves the face and layout already painted for that visit in place.
 The explainer requests the opening faces before the stylesheet links.
-The reading view uses Squares’ regular, italic, and bold serif hints.
-Literal source views request the regular mono face instead.
+The reading view uses Squares’ regular, italic, and bold serif hints after KPress
+resolves the saved font choices.
+Sans prose and system fonts skip the serif hints.
+Literal source views request the regular mono face.
 Both share the upright UI face.
 The screen prose stack includes Squares’ adjusted Georgia and Times or Liberation Serif
 faces to keep paragraph measures close while regular PT Serif loads.
@@ -206,9 +208,11 @@ frame in WebKit as well.
 4. On a wide entry to Design, delay the publication stylesheet and then the TOC module
    separately. Verify the initial styled frame uses the saved theme, title, and controls,
    and the first visible outline has the correct groups before the module binds.
+   Block the TOC module and confirm the full outline returns and its links still work.
    Hold the regular and bold reading faces separately when diagnosing disappearing text.
    Compare the shapes of the title, first paragraph, and rail before and after each
-   asset arrives.
+   asset arrives. Repeat with saved sans prose and verify the browser receives no serif
+   preload hints.
 
 The browser suite checks the wide layout, narrow controls, and script-free reading.
 Use the rendering review when changing the publication shell, styles, asset delivery, or

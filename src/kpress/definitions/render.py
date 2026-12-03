@@ -34,6 +34,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from markdown_it.rules_core import StateCore
 from markdown_it.token import Token
 
 from kpress.definitions.check import url_problem
@@ -53,7 +54,6 @@ from kpress.format.modules import (
 if TYPE_CHECKING:
     from markdown_it import MarkdownIt
     from markdown_it.renderer import RendererHTML
-    from markdown_it.rules_core import StateCore
 
     from kpress.format.assets import AssetLoading, AssetManifest
     from kpress.format.model import AssetMode
@@ -205,7 +205,7 @@ class DefinitionsModule:
                             )
                             out.extend(body)
                         else:
-                            entry_tokens = self._entry_tokens(md, entry, state.env, line)
+                            entry_tokens = self._entry_tokens(md, entry, state.env)
                             entry_tokens[0].attrs.update(attrs)
                             out.extend(entry_tokens)
                             out.extend(body)
@@ -229,9 +229,10 @@ class DefinitionsModule:
                                         _parse_snippet(
                                             md,
                                             f"{'#' * (self.heading_level - 1)} {_escape_md(title)}",
+                                            state.env,
                                         )
                                     )
-                            out.extend(self._entry_tokens(md, entry, state.env, line))
+                            out.extend(self._entry_tokens(md, entry, state.env))
                             out.append(Token("kpress_term_close", "section", -1))
                             rendered.append(entry.id)
                             module_usage(state.env, MODULE_ID).add("entries", entry.id)
@@ -285,12 +286,10 @@ class DefinitionsModule:
         md: MarkdownIt,
         entry: DefinitionEntry,
         env: MutableMapping[str, Any],
-        line: int | None,
     ) -> list[Token]:
-        del env, line
         opener = Token("kpress_term_open", "section", 1)
         opener.meta["entry_id"] = entry.id
-        body = _parse_snippet(md, self.entry_markdown(entry))
+        body = _parse_snippet(md, self.entry_markdown(entry), env)
         # The entry heading carries the authored anchor, reserved ahead of every slug, so
         # a heading rename never moves it and no ordinary heading can take it.
         heading = next(token for token in body if token.type == "heading_open")
@@ -323,12 +322,12 @@ class DefinitionsModule:
                 text = _escape_md(
                     f"{source.label}, {source.locator}" if source.locator else source.label
                 )
-                parts.append(f"[{text}]({source.url})" if source.url else text)
+                parts.append(_markdown_link(text, source.url) if source.url else text)
             blocks.append(f"{{.kpress-term-sources}}\n{self.sources_label}: {'; '.join(parts)}.")
         if entry.teaching_href:
+            label = _escape_md(entry.teaching_label or self.teaching_label)
             blocks.append(
-                f"{{.kpress-term-teaching}}\n[{_escape_md(entry.teaching_label or self.teaching_label)}]"
-                f"(<{entry.teaching_href}>)"
+                f"{{.kpress-term-teaching}}\n{_markdown_link(label, entry.teaching_href)}"
             )
         return "\n\n".join(blocks) + "\n"
 
@@ -572,16 +571,29 @@ def _escape_md(text: str) -> str:
     return _ASCII_PUNCTUATION.sub(r"\\\1", text)
 
 
-def _parse_snippet(md: MarkdownIt, markdown: str) -> list[Token]:
-    """Block tokens for generated Markdown, re-inlined later with the document's env."""
+def _markdown_link(label: str, href: str) -> str:
+    """Emit an escaped label and a destination that can contain parentheses."""
 
-    tokens = md.parse(markdown, {_SNIPPET_ENV_KEY: True})
-    for token in tokens:
-        if token.type == "inline":
-            # The document's own inline pass parses these again with its env, appending
-            # to `children`; start it from empty so nothing renders twice.
-            token.children = []
-    return tokens
+    return f"[{label}](<{escape(href, quote=False)}>)"
+
+
+def _parse_snippet(md: MarkdownIt, markdown: str, env: MutableMapping[str, Any]) -> list[Token]:
+    """Run block rules for generated content in the document's parser environment."""
+
+    state = StateCore(markdown, md, env)
+    env[_SNIPPET_ENV_KEY] = True
+    try:
+        # The outer parse resolves references and collects footnotes once, after both
+        # authored and generated blocks have contributed their definitions.
+        for name, rule in zip(
+            md.core.ruler.get_active_rules(), md.core.ruler.getRules(), strict=True
+        ):
+            if name == "inline":
+                break
+            rule(state)
+    finally:
+        del env[_SNIPPET_ENV_KEY]
+    return state.tokens
 
 
 def _render_inline(md: MarkdownIt, markdown: str, env: MutableMapping[str, Any]) -> str:

@@ -73,13 +73,28 @@ Ultimate Explainer’s active design reference is `claude/ue-release` at `e9b2fa
 [PR #7](https://github.com/jlevy/ultimate-explainer/pull/7) changes test performance.
 The attic checkout pins the release branch.
 
-## Delivery and Acceptance
+## Review Order
 
-1. Keep the original module implementation and explainer foundation in PR #98.
-2. Review the current-doc site in draft PR #101 above it.
-   Verify that every mounted doc has a reading edition and two highlighted source views.
+Native GitHub stack #100 is ordered from the target branch toward the current review
+build. The stack guide on [PR #105](https://github.com/jlevy/kpress/pull/105) points to
+the final Pages artifact and gives a walkthrough of all eight layers.
+
+| Pull request | Review scope |
+| --- | --- |
+| [#96](https://github.com/jlevy/kpress/pull/96) | Module design, adoption evidence, and graduation criteria |
+| [#97](https://github.com/jlevy/kpress/pull/97) | Structural and iconic devices, disclosure, and runnable samples |
+| [#98](https://github.com/jlevy/kpress/pull/98) | Checked definitions, native term links, previews, the shared block language, and combined samples |
+| [#101](https://github.com/jlevy/kpress/pull/101) | Source-backed documentation site, three reading and inspection views, and the math sample |
+| [#102](https://github.com/jlevy/kpress/pull/102) | Pinned Flowmark formatter and Markdown rendering compatibility |
+| [#103](https://github.com/jlevy/kpress/pull/103) | Publication controls, theme roles, contents, code copy, and footnotes |
+| [#104](https://github.com/jlevy/kpress/pull/104) | Pages archive and manual deployment workflow |
+| [#105](https://github.com/jlevy/kpress/pull/105) | First paint, shared asset caching, and review archive preview |
+
+## Acceptance Checks
+
+1. Verify that every mounted doc has a reading edition and two highlighted source views.
    Compare the displayed text to the original files and the corresponding rendered HTML.
-3. Check the wide page geometry, narrow navigation, keyboard focus and hover, and
+2. Check the wide page geometry, narrow navigation, keyboard focus and hover, and
    script-free access to the source views.
    Check that long source lines wrap within the measure and that document icons stay
    with their link text.
@@ -90,23 +105,25 @@ The attic checkout pins the release branch.
    Use the cache-aware server for an unpacked Pages artifact.
    In hosted browser CI, hold the site stylesheet and TOC script independently on Design
    and check the first styled frame and initial outline.
-   Inspect warm stylesheet reuse after a page click.
-4. Open the homepage in the default browser.
+   Hold the regular serif font and compare opening paragraph height before and after
+   release. Check warm stylesheet and font reuse after navigating to Design.
+3. Open the homepage in the default browser.
    Build the Pages artifact from the same entry point and verify it at the `/kpress/`
    project subpath. Review the Pages workflow in its own layer above the publication
    controls. Expect the deploy job to be skipped on the PR. The
    [publication procedure](../../../../examples/modules/README.md#publish-to-github-pages)
    covers enabling the source and dispatching the public deployment from `main` after
    the stack lands.
-5. Format all maintained examples with the pinned Flowmark reference implementation.
+4. Format all maintained examples with the pinned Flowmark reference implementation.
    The lint gate compares KPress output before and after formatting a document with a
    quoted device, a glossary, a core container, math, and a footnote.
 
 Epic `kpr-xlsf` tracks assembly (`kpr-8ald`), verification (`kpr-n57r`), publication
-design and navigation (`kpr-fj2i`), first paint and asset delivery (`kpr-uno6`), and the
-homepage (`kpr-k4uq`). Formatter compatibility is tracked in `kpr-w9i7`. Follow-ups
-cover upstream document organization (`kpr-db5f`), basic metadata presentation
-(`kpr-fvrm`), and a possible shared chooser (`kpr-ev9n`).
+design and navigation (`kpr-fj2i`), first paint and asset delivery (`kpr-hl71`), and the
+homepage (`kpr-k4uq`). Bead `kpr-3pof` links the stack review and its findings.
+Formatter compatibility is tracked in `kpr-w9i7`. Follow-ups cover upstream document
+organization (`kpr-db5f`), basic metadata presentation (`kpr-fvrm`), and a possible
+shared chooser (`kpr-ev9n`).
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

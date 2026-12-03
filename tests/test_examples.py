@@ -187,7 +187,7 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     for name in ("index.html", "index-source.html", "samples/plain.html"):
         head = files[name].partition(b"</head>")[0]
         fonts = re.findall(rb'<link rel="preload" href="([^\"]+)" as="font"', head)
-        assert len(fonts) == (2 if name.endswith("-source.html") else 4)
+        assert len(fonts) == (2 if name.endswith("-source.html") else 1)
         assert all(font.decode().removeprefix("../") in files for font in fonts)
         assert all(re.search(rb"_kpress/assets/[0-9a-f]{16}/fonts/", font) for font in fonts)
         assert all(head.index(font) < head.index(b'<link rel="stylesheet"') for font in fonts)
@@ -195,7 +195,12 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
         if name.endswith("-source.html"):
             assert any(b"planetaire-mono-text-latin-400-normal" in font for font in fonts)
         else:
-            assert sum(b"pt-serif" in font for font in fonts) == 3
+            serif_hints = re.findall(rb'"([^\"]*/fonts/pt-serif[^\"]+\.woff2)"', head)
+            assert len(serif_hints) == 3
+            for hint in serif_hints:
+                assert hint.decode().removeprefix("../") in files
+                assert head.index(b"root.dataset.kpressProseFont") < head.index(hint)
+                assert head.index(hint) < head.index(b'<link rel="stylesheet"')
         links = re.findall(
             rb'<link rel="stylesheet" href="((?:\.\./)?explainer\.[0-9a-f]+\.css)" blocking="render">',
             head,

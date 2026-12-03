@@ -22,6 +22,7 @@ from pygments.lexers import get_lexer_by_name  # pyright: ignore[reportUnknownVa
 
 from kpress.format import DocumentInput, DocumentTree, RenderedPage, RenderOptions, render_page
 from kpress.format.assets import content_hash, package_asset_output_path, read_package_bytes
+from kpress.output import write_bytes_atomic
 from kpress.publish import load_config
 from kpress.publish.frontmatter import read_document_source
 
@@ -197,7 +198,7 @@ def _add_publication_chrome(page: RenderedPage, chooser: str, preloads: str) -> 
     heading = DOCUMENT_TITLE.search(content)
     if heading is None:
         raise ValueError("The KPress publication requires a visible document title")
-    shell = shell.replace("<title>", f"{preloads}<title>", 1)
+    shell = shell.replace('<link rel="stylesheet"', f'{preloads}<link rel="stylesheet"', 1)
     before, after = content[: heading.start()], content[heading.end() :]
     # The explainer's source views omit the pathname, so this header holds only
     # the heading. Reading views retain the body heading's rendered text and id.
@@ -319,10 +320,12 @@ def render_site() -> dict[str, bytes]:
                     rendered, sources[index - 1], "markdown" if index == 1 else "html"
                 )
             chooser = chrome.render(part="formats", formats=formats)
-            opening_faces = READING_FONTS if index == 0 else (SOURCE_FONT,)
+            static_faces = (UI_FONT,) if index == 0 else (UI_FONT, SOURCE_FONT)
+            reading_faces = READING_FONTS if index == 0 else ()
             preloads = chrome.render(
                 part="preloads",
-                fonts=[_relative(route, fonts[face]) for face in (UI_FONT, *opening_faces)],
+                fonts=[_relative(route, fonts[face]) for face in static_faces],
+                reading_fonts=[_relative(route, fonts[face]) for face in reading_faces],
             )
             rendered = _add_publication_chrome(rendered, chooser, preloads)
             if index == 0:
@@ -337,9 +340,7 @@ def render_site() -> dict[str, bytes]:
 def build(output_dir: Path) -> Path:
     """Write the static edition and return the entry page."""
     for name, content in render_site().items():
-        path = output_dir / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content)
+        write_bytes_atomic(output_dir / name, content)
     return output_dir / READING_URL
 
 

@@ -87,6 +87,8 @@ cool-off.
 GitHub Actions.
 The normal lint, test, audit, and build commands enforce everything owned
 by their standard configuration files.
+`make audit` checks the project lock and the separate Flowmark script lock.
+The formatter uses the same script lock and accepts wheels only.
 
 ## Exception Process for Third-Party Packages
 

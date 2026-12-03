@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from kpress.devices.catalog import DEVICE_ICONS
+from kpress.output import write_text_atomic
 
 ROOT = Path(__file__).resolve().parents[1]
 DEVICES_STATIC = ROOT / "src" / "kpress" / "format" / "static" / "modules" / "devices"
@@ -99,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{OUTPUT} is stale; run python -m devtools.build_device_icons", file=sys.stderr)
             return 1
         return 0
-    OUTPUT.write_text(expected, encoding="utf-8")
+    write_text_atomic(OUTPUT, expected)
     return 0
 
 

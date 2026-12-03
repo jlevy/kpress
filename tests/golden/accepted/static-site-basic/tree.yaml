@@ -1,10 +1,10 @@
 files:
-  _kpress/assets/css/components.7d85ba4b02abf265.css:
-    bytes: 91876
-    sha256_16: 7d85ba4b02abf265
-  _kpress/assets/css/components.7d85ba4b02abf265.css.gz:
-    bytes: 24706
-    sha256_16: 801fd28c276aec92
+  _kpress/assets/css/components.252615ad60b05a81.css:
+    bytes: 92191
+    sha256_16: 252615ad60b05a81
+  _kpress/assets/css/components.252615ad60b05a81.css.gz:
+    bytes: 24816
+    sha256_16: 9df0a86c4b5f0263
   _kpress/assets/css/document.2e21f183c50d3e96.css:
     bytes: 16121
     sha256_16: 2e21f183c50d3e96
@@ -168,17 +168,17 @@ files:
     json:
       files:
       - applied_pipeline: []
-        content_hash: 7d85ba4b02abf265
+        content_hash: 252615ad60b05a81
         kind: css
-        path: _kpress/assets/css/components.7d85ba4b02abf265.css
-        size: 91876
+        path: _kpress/assets/css/components.252615ad60b05a81.css
+        size: 92191
       - applied_pipeline: []
         compression: gzip
-        content_hash: 801fd28c276aec92
+        content_hash: 9df0a86c4b5f0263
         kind: gz
-        path: _kpress/assets/css/components.7d85ba4b02abf265.css.gz
-        size: 24706
-        source_path: _kpress/assets/css/components.7d85ba4b02abf265.css
+        path: _kpress/assets/css/components.252615ad60b05a81.css.gz
+        size: 24816
+        source_path: _kpress/assets/css/components.252615ad60b05a81.css
       - applied_pipeline: []
         content_hash: 2e21f183c50d3e96
         kind: css
@@ -475,16 +475,16 @@ files:
         size: 1722
         source_path: _kpress/assets/js/theme.eef4b6281e1a2cdd.js
       - applied_pipeline: []
-        content_hash: 746df7c247020c8b
+        content_hash: 2e8e3fbb2d7b5f08
         kind: html
         path: about.html
-        size: 11798
+        size: 12109
       - applied_pipeline: []
         compression: gzip
-        content_hash: dd6c2bf7560b3b23
+        content_hash: f785543d12648ee2
         kind: gz
         path: about.html.gz
-        size: 3799
+        size: 3904
         source_path: about.html
       - applied_pipeline: []
         content_hash: 5945811896b61c26
@@ -492,16 +492,16 @@ files:
         path: assets/logo.svg
         size: 133
       - applied_pipeline: []
-        content_hash: 78abd49a70af866c
+        content_hash: ef65ff88e4e1a05b
         kind: html
         path: index.html
-        size: 12056
+        size: 12367
       - applied_pipeline: []
         compression: gzip
-        content_hash: d7312d71859dcd31
+        content_hash: 286fa1dc3c47150d
         kind: gz
         path: index.html.gz
-        size: 3896
+        size: 4001
         source_path: index.html
       - applied_pipeline: []
         content_hash: 16ceb5ee3e0dc13a
@@ -509,10 +509,10 @@ files:
         path: robots.txt
         size: 23
       assets:
-      - content_hash: 7d85ba4b02abf265
+      - content_hash: 252615ad60b05a81
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/components.7d85ba4b02abf265.css
+        output_path: _kpress/assets/css/components.252615ad60b05a81.css
         path: css/components.css
         source: package
       - content_hash: 2e21f183c50d3e96
@@ -802,6 +802,13 @@ files:
       // hosts never load this bootstrap at all (fragment path).
       (() => {
         const root = document.documentElement;
+        // Match the server's opening outline while the TOC module loads. Install
+        // recovery before opting into collapse: blocked or failed scripts must
+        // leave every navigation link reachable.
+        setTimeout(() => {
+          delete root.dataset.kpressTocPending;
+        }, 3000);
+        root.dataset.kpressTocPending = "true";
         // Native MathML uses the browser's math face. Reserve its space until the
         // enhanced result is ready, with recovery if scripts or font loads fail.
         root.dataset.kpressMathPending = "true";
@@ -848,7 +855,7 @@ files:
       <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
       <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/components.7d85ba4b02abf265.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/components.252615ad60b05a81.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
@@ -946,8 +953,8 @@ files:
       </body>
       </html>
   about.html.gz:
-    bytes: 3799
-    sha256_16: dd6c2bf7560b3b23
+    bytes: 3904
+    sha256_16: f785543d12648ee2
   assets/logo.svg:
     text: |
       <svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" role="img" aria-label="KPress"><text x="0" y="15">KPress</text></svg>
@@ -1001,6 +1008,13 @@ files:
       // hosts never load this bootstrap at all (fragment path).
       (() => {
         const root = document.documentElement;
+        // Match the server's opening outline while the TOC module loads. Install
+        // recovery before opting into collapse: blocked or failed scripts must
+        // leave every navigation link reachable.
+        setTimeout(() => {
+          delete root.dataset.kpressTocPending;
+        }, 3000);
+        root.dataset.kpressTocPending = "true";
         // Native MathML uses the browser's math face. Reserve its space until the
         // enhanced result is ready, with recovery if scripts or font loads fail.
         root.dataset.kpressMathPending = "true";
@@ -1047,7 +1061,7 @@ files:
       <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
       <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/components.7d85ba4b02abf265.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/components.252615ad60b05a81.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
@@ -1148,8 +1162,8 @@ files:
       </body>
       </html>
   index.html.gz:
-    bytes: 3896
-    sha256_16: d7312d71859dcd31
+    bytes: 4001
+    sha256_16: 286fa1dc3c47150d
   robots.txt:
     text: |
       User-agent: *

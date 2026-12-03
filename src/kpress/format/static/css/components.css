@@ -701,9 +701,10 @@
   display: none;
 }
 
-/* First paint and binding apply visibility immediately. Motion starts with a
-   toggle or settled scroll handoff. Without scripting every link stays visible.
-   The zero-specificity nav scope lets the reduced-motion rule take precedence. */
+/* First paint and binding apply visibility immediately. The head bootstrap
+   gives the module a bounded window to bind; otherwise every row stays visible.
+   Motion starts with a toggle or settled scroll handoff. The zero-specificity
+   nav scope lets the reduced-motion rule take precedence. */
 @media not (scripting: none) {
   :where(.kpress-toc[data-kpress-toc-collapse-depth]) .toc-list > li {
     interpolate-size: allow-keywords;
@@ -717,7 +718,12 @@
       visibility var(--kpress-transition-med);
   }
 
-  :where(.kpress-toc[data-kpress-toc-collapse-depth]) .toc-list > li.kpress-toc-collapsed {
+  :where(.kpress-toc[data-kpress-toc-collapse-depth]):where(
+      [data-kpress-toc-pending="true"] *,
+      [data-kpress-toc-bound="true"]
+    )
+    .toc-list
+    > li.kpress-toc-collapsed {
     block-size: 0;
     opacity: 0;
     visibility: hidden;
@@ -2503,9 +2509,10 @@
     display: block;
   }
 
-  /* Without scripting the full outline remains in the document flow. */
+  /* An unbound outline returns to document flow when bootstrap recovery runs,
+     and never leaves it when scripting or the inline bootstrap is blocked. */
   @media not (scripting: none) {
-    .kpress-toc {
+    .kpress-toc:where([data-kpress-toc-pending="true"] *, [data-kpress-toc-bound="true"]) {
       -webkit-overflow-scrolling: touch;
       background: var(--kpress-doc-code-bg);
       color: var(--color-secondary);

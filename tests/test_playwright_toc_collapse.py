@@ -178,3 +178,70 @@ def test_toc_collapse_applies_without_transition_under_reduced_motion(tmp_path: 
         playwright.stop()
         server.shutdown()
         thread.join(timeout=5)
+
+
+def test_toc_links_recover_when_scripts_are_unavailable(tmp_path: Path) -> None:
+    sync_api = pytest.importorskip("playwright.sync_api")
+    public = _build_collapse_site(tmp_path)
+    handler = partial(_QuietHandler, directory=str(public))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        playwright, browser = _launch_browser(sync_api)
+        try:
+            url = f"http://127.0.0.1:{server.server_address[1]}/"
+            for width in (1400, 390):
+                page = browser.new_page(viewport={"width": width, "height": 700})
+                page.clock.install(time="2024-01-01T00:00:00Z")
+                page.clock.pause_at("2024-01-01T01:00:00Z")
+                page.route(re.compile(r"/toc(?:\.[0-9a-f]+)?\.js$"), lambda route: route.abort())
+                page.goto(url)
+                toc = page.locator(".kpress-toc")
+                link = toc.locator('a[href="#sub-31"]')
+                sync_api.expect(toc.locator("[data-kpress-toc-expand-all]")).to_be_disabled()
+                sync_api.expect(link).not_to_be_visible()
+                page.clock.fast_forward(3000)
+                sync_api.expect(link).to_be_visible()
+                page.clock.resume()
+                link.click()
+                sync_api.expect(page).to_have_url(re.compile(r"#sub-31$"))
+                page.close()
+
+                # Blocking the early bootstrap too must expose the outline
+                # immediately, without relying on a timer to undo collapse.
+                page = browser.new_page(viewport={"width": width, "height": 700})
+
+                def block_scripts(route: Any) -> None:
+                    response = route.fetch()
+                    route.fulfill(
+                        response=response,
+                        headers={
+                            **response.headers,
+                            "Content-Security-Policy": "script-src 'none'",
+                        },
+                    )
+
+                page.route(url, block_scripts)
+                page.goto(url)
+                link = page.locator('.kpress-toc a[href="#sub-31"]')
+                sync_api.expect(link).to_be_visible()
+                link.click()
+                sync_api.expect(page).to_have_url(re.compile(r"#sub-31$"))
+                page.close()
+
+            page = browser.new_page(viewport={"width": 1400, "height": 700})
+            page.clock.install()
+            page.goto(url)
+            toc = page.get_by_role("navigation", name="Table of contents")
+            sync_api.expect(toc).to_have_attribute("data-kpress-toc-bound", "true")
+            page.clock.fast_forward(3000)
+            link = toc.locator('a[href="#sub-31"]')
+            sync_api.expect(link).not_to_be_visible()
+            toc.locator("[data-kpress-toc-expand-all]").click()
+            sync_api.expect(link).to_be_visible()
+            page.close()
+        finally:
+            browser.close()
+            playwright.stop()
+            server.shutdown()
+            thread.join(timeout=5)

@@ -1,7 +1,0 @@
-# Runtime versions from Flowmark's upstream lockfile.
-marko==2.2.3
-pathspec==1.1.1
-regex==2026.6.28
-strif==3.1.0
-tomli==2.4.1
-typing-extensions==4.15.0

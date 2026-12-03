@@ -84,12 +84,12 @@ plain and combined pages.
 | --- | --- |
 | KPress | Six CI jobs passed on runtime `1e7de36`. The browser suite ran the published demo in Chromium, Firefox and WebKit and reported 86 passes and one expected failure. [CI run](https://github.com/jlevy/kpress/actions/runs/46827099031) |
 | Ojoshe | PR #14 at `97f6a4d` ran all four jobs on that pin. The site verified 1,099 same-origin links and assets, 20 glossary destinations, and zero module diagnostics. It uses KPress for block and inline callouts and deliberately retains its host fold controller and admitted control kinds. [Ojoshe PR](https://github.com/jlevy/ojoshe/pull/14) · [CI run](https://github.com/jlevy/ojoshe/actions/runs/46828487807) |
-| Thinking | PR #15 at `c2846d0` rebuilt both web editions, PDFs and standalone copies on the same pin. The checks preserved every existing HTML ID and verified 53 and 14 unique glossary destinations for the two papers. The tracked Markdown still uses ordinary glossary links. [Thinking PR](https://github.com/jlevy/thinking/pull/15) · [Rebuild run](https://github.com/jlevy/thinking/actions/runs/46827252620) |
+| Thinking | The rebuild recorded on PR #15 at `c2846d0` covers both web editions, PDFs and standalone copies on the same pin. It preserved every existing HTML ID and verified 53 and 14 unique glossary destinations for the two papers. The tracked Markdown still uses ordinary glossary links. [Thinking PR and rebuild notes](https://github.com/jlevy/thinking/pull/15) |
 
-The formal review order is [#96 design](https://github.com/jlevy/kpress/pull/96),
-[#97 devices](https://github.com/jlevy/kpress/pull/97) and
-[#98 definitions and integration](https://github.com/jlevy/kpress/pull/98). The
-whole-stack guide lives on #98. Epic `kpr-dutr` tracks the delivery.
+Review the design, devices, and definitions in the first three layers of the KPress
+stack. The [review order](plan-2026-12-02-kpress-explainer.md#review-order) includes the
+publication work built on those layers.
+Epic `kpr-dutr` tracks the module delivery.
 Bead `kpr-0yuf` records the implemented migration and `kpr-83lv` records the settled
 alpha decisions.
 

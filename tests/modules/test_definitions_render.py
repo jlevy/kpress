@@ -143,6 +143,66 @@ def test_term_entry_has_authored_anchor_heading_and_details() -> None:
     assert body.count("A <strong>directed acyclic graph (DAG)</strong>") == 1
 
 
+def test_entry_content_joins_document_references_and_footnotes() -> None:
+    records = _defs()
+    dag, vertex, order = records.entries
+    vertex = replace(
+        vertex,
+        detail=(
+            "Read [the source][source] and [the guide][guide].[^vertex]\n\n"
+            "- [x] Confirm the term\n- [ ] Review the example\n\n"
+            "[source]: https://example.org/reference\n"
+            "[^vertex]: The entry footnote.\n"
+        ),
+    )
+    module = DefinitionsModule(definitions=replace(records, entries=(dag, vertex, order)))
+    rendered = render_fragment(
+        _doc(
+            '<k-block kind="term" ref="vertex">\n\n</k-block>\n\n'
+            "[guide]: https://example.org/guide\n"
+        ),
+        RenderOptions(modules=(module,)),
+    )
+    assert re.search(r'<a href="https://example\.org/reference"[^>]*>the source</a>', rendered.html)
+    assert re.search(r'<a href="https://example\.org/guide"[^>]*>the guide</a>', rendered.html)
+    assert 'href="#fn-1" id="fnref-1"' in rendered.html
+    assert 'id="fn-1"' in rendered.html
+    assert rendered.html.count('type="checkbox"') == 2
+    assert rendered.diagnostics == []
+
+
+def test_checked_source_urls_preserve_parentheses_and_ampersands() -> None:
+    records = _defs()
+    dag, vertex, order = records.entries
+    source = replace(dag.sources[0], url="https://example.org/a)b?x=1&y=2")
+    vertex = replace(vertex, sources=(source,))
+    module = DefinitionsModule(definitions=replace(records, entries=(dag, vertex, order)))
+    rendered = render_fragment(
+        _doc('<k-block kind="term" ref="vertex">\n\n</k-block>'), RenderOptions(modules=(module,))
+    )
+    assert 'href="https://example.org/a)b?x=1&amp;y=2"' in rendered.html
+    assert rendered.diagnostics == []
+
+
+def test_device_titles_share_document_references_and_footnotes() -> None:
+    module = DefinitionsModule(definitions=_defs(), glossary_href="glossary.html", previews=True)
+    rendered = render_fragment(
+        _doc(
+            '<k-block kind="note" title="Read [guide][guide] and [vertex](term:vertex)[^title]">\n\n'
+            "A body note.[^body]\n\n</k-block>\n\n"
+            "[guide]: https://example.org/guide\n[^title]: The title note.\n[^body]: The body note.\n"
+        ),
+        RenderOptions(modules=(DevicesModule(), module)),
+    )
+    title = rendered.html.split('class="kpress-device-title">', 1)[1].split("</span>", 1)[0]
+    assert re.search(r'<a href="https://example\.org/guide"[^>]*>guide</a>', title)
+    assert 'href="glossary.html#term-vertex"' in title
+    assert 'href="#fn-1" id="fnref-1"' in title
+    assert 'id="fn-1"' in rendered.html and 'id="fn-2"' in rendered.html
+    assert 'data-kpress-term-preview="vertex"' in rendered.html
+    assert rendered.diagnostics == []
+
+
 def test_glossary_renders_groups_in_declared_order() -> None:
     body = _body(_render('# Doc\n\n<k-block kind="glossary">\n\n</k-block>\n').html)
     order = [
