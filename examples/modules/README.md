@@ -23,10 +23,11 @@ The reading and format navigation implements the
 ## Review the GitHub Pages Homepage
 
 Download the `github-pages` artifact from the **GitHub Pages** workflow on the PR. Unzip
-the download and unpack `artifact.tar` into a `kpress/` directory.
-From its parent, run `python -m http.server --bind 127.0.0.1 8000` and open
-`http://127.0.0.1:8000/kpress/`. Check the Overview, the Design tab, and **Sample Docs →
-Math** in all three formats.
+the download and unpack `artifact.tar` into a directory.
+With KPress installed, run `python examples/modules/build.py --serve DIRECTORY` from the
+repository root and open the printed URL. This serves the exact archive at `/kpress/`
+with versioned asset caching.
+Check the Overview, the Design tab, and **Sample Docs → Math** in all three formats.
 The archive includes `.nojekyll`, the `_kpress` assets, and the original fixture pages
 under `samples/`.
 

@@ -118,14 +118,9 @@ def _has_css_class(html: str, css_class: str) -> bool:
     )
 
 
-def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
+def _render_toc(tree: DocumentTree, options: RenderOptions, *, standalone_page: bool) -> str:
     if not _should_include_toc(tree, options):
         return ""
-    items = "".join(
-        f'<li class="kpress-toc-level-{entry.level} toc-h{entry.level}">'
-        f'<a class="toc-link" href="{escape(entry.href)}">{escape(entry.title)}</a></li>'
-        for entry in tree.toc
-    )
     # Host transforms may retain a root level above 1. Leading entries without
     # a visible parent stay on the outline when it is collapsed.
     collapse_depth = options.toc_collapse_depth or min(
@@ -134,12 +129,32 @@ def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
     collapsible = any(
         parent.level <= collapse_depth < child.level for parent, child in pairwise(tree.toc)
     )
+    mode = options.toc_mode or ("adaptive" if options.toc_expand_on_scroll else "collapsed")
+    expanded = mode == "expanded"
+    # Standalone pages ship the behavior and can paint its top-of-page state
+    # immediately. Hosts decide whether to bind, so fragments keep every row.
+    collapse_at_paint = (
+        collapsible and standalone_page and options.asset_policy != "none" and not expanded
+    )
+    open_groups = (
+        1 if mode == "adaptive" and tree.toc and tree.toc[0].level <= collapse_depth else 0
+    )
+    groups = 0
+    items = []
+    for entry in tree.toc:
+        deep = entry.level > collapse_depth
+        if not deep:
+            groups += 1
+        hide = collapse_at_paint and deep and groups > open_groups
+        collapsed_class = " kpress-toc-collapsed" if hide else ""
+        items.append(
+            f'<li class="kpress-toc-level-{entry.level} toc-h{entry.level}{collapsed_class}">'
+            f'<a class="toc-link" href="{escape(entry.href)}">{escape(entry.title)}</a></li>'
+        )
     title_link = (
         '<a href="#" class="kpress-toc-title toc-link toc-title" data-kpress-toc-top>Contents</a>'
     )
     if collapsible:
-        mode = options.toc_mode or ("adaptive" if options.toc_expand_on_scroll else "collapsed")
-        expanded = mode == "expanded"
         label = "Collapse TOC" if expanded else "Expand TOC"
         # Both state icons render; CSS shows one per the button's aria-expanded
         # state (no innerHTML swapping in the behavior).
@@ -185,7 +200,7 @@ def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
             f"data-kpress-toc{nav_settings}>",
             header,
             '<ol class="toc-list">',
-            items,
+            *items,
             "</ol></nav>",
         ]
     )
@@ -245,7 +260,9 @@ def _body_h1_is_title(tree: DocumentTree, title: str) -> bool:
     )
 
 
-def _render_document(document: DocumentInput, options: RenderOptions) -> tuple[str, DocumentTree]:
+def _render_document(
+    document: DocumentInput, options: RenderOptions, *, standalone_page: bool
+) -> tuple[str, DocumentTree]:
     title = document.frontmatter.get("title") or document.title
     header_id = f"kpress-title-{_slug_class(str(title))}"
     if document.body_html is not None:
@@ -278,7 +295,7 @@ def _render_document(document: DocumentInput, options: RenderOptions) -> tuple[s
     # tree.toc itself (see RenderOptions.transform_tree).
     if options.transform_tree is not None:
         tree = options.transform_tree(tree)
-    toc = _render_toc(tree, options)
+    toc = _render_toc(tree, options, standalone_page=standalone_page)
     # Held-open-but-empty rail (RenderOptions.toc_rail): the wide-band grid keys
     # off this stamp so the reading column keeps the sidebar layout's position
     # and measure even though this document earned no TOC.
@@ -435,7 +452,7 @@ def _render_fragment(
     tree: DocumentTree | None = None
 
     if profile == "document":
-        html, tree = _render_document(document, options)
+        html, tree = _render_document(document, options, standalone_page=standalone_page)
     else:
         html = _render_source(document, profile, options)
     # Inline the icon sprite once so `<use href="#kpress-icon-*">` (server chrome + client

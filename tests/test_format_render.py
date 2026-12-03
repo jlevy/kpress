@@ -709,23 +709,26 @@ _COLLAPSIBLE_DOC = "# One\n\n## Two\n\n### Deep A\n\n## Three\n\n### Deep B\n"
 def test_nested_toc_outline_modes(
     mode: TocOutlineMode | None, follow: bool, expanded: bool, collapsed: bool
 ) -> None:
-    page = render_page(
-        DocumentInput(
-            title="Doc",
-            source_text=_COLLAPSIBLE_DOC,
-            source_path="doc.md",
-            body_markdown=_COLLAPSIBLE_DOC,
-        ),
-        RenderOptions(include_toc="on", toc_mode=mode, toc_expand_on_scroll=follow),
+    document = DocumentInput(
+        title="Doc",
+        source_text=_COLLAPSIBLE_DOC,
+        source_path="doc.md",
+        body_markdown=_COLLAPSIBLE_DOC,
     )
+    options = RenderOptions(include_toc="on", toc_mode=mode, toc_expand_on_scroll=follow)
+    page = render_page(document, options)
     assert 'data-kpress-toc-collapse-depth="1"' in page.html
     label = "Collapse TOC" if expanded else "Expand TOC"
     assert (
         f'disabled aria-expanded="{str(expanded).lower()}" aria-label="{label}" title="{label}"'
         in page.html
     )
-    assert 'class="kpress-toc-collapsed"' not in page.html
+    hidden_link = 'kpress-toc-collapsed"><a class="toc-link" href="'
+    assert (f'{hidden_link}#deep-a"' in page.html) == collapsed
+    assert (f'{hidden_link}#deep-b"' in page.html) == (not expanded)
     assert ('data-kpress-toc-expand-on-scroll="false"' in page.html) == collapsed
+    assert hidden_link not in render_fragment(document, options).html
+    assert hidden_link not in render_page(document, replace(options, asset_policy="none")).html
 
 
 @pytest.mark.parametrize(

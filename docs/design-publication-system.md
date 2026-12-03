@@ -124,18 +124,18 @@ uses Squares’ measured Arial and Liberation Sans fallback metrics for the UI. 
 observed that a late upright face caused a mobile tab to wrap even with a preload.
 Following Metabrowser, the navigation face uses `font-display: optional` so late font
 arrival leaves the face and layout already painted for that visit in place.
-Squares preloads several PT Serif faces for its article openings.
-KPress allows a different saved reading face and its source views have no serif prose,
-so the shared preload covers only the common UI face.
-Add a route-specific font hint if a cold waterfall shows a first-screen need.
+The explainer requests the opening faces before the stylesheet links.
+The reading view uses Squares’ regular, italic, and bold serif hints.
+Literal source views request the regular mono face instead.
+Both share the upright UI face.
 [Squares asset assembly](https://github.com/jlevy/squares/blob/c5775bae40085f67f4c30f8916b0d6e998c304ab/packing/devtools/site_assets.py),
 [Metabrowser font delivery and asset caching](https://github.com/jlevy/metabrowser/blob/0047ed0abd7037421d2295b3165a7b24de5b912f/src/metabrowser/server.py)
 
-Squares and Metabrowser place their font hints before their style links.
-The explainer uses KPress’s existing host head slot, which follows core asset tags and
-precedes the publication stylesheet.
-The HTTP preview exercises the same font request mode as a published site.
-Serve the review archive over local HTTP when opening it outside CI.
+Use the KPress HTTP preview to serve an unpacked review archive at `/kpress/`. It
+revalidates HTML and keeps content-addressed CSS, scripts, and fonts fresh between
+visits. This lets the review exercise the browser’s warm cache without relying on the
+hosting provider’s exact cache lifetime.
+[Preview the Pages archive](../examples/modules/README.md#review-the-github-pages-homepage)
 
 ## Delivery by Host
 
@@ -181,6 +181,12 @@ frame in WebKit as well.
    with the browser, viewport, cache, and throttling settings alongside them.
    Compare with the previous build under the same conditions.
    Investigate first-frame defects even when aggregate metrics pass.
+4. On a wide entry to Design, delay the publication stylesheet and then the TOC module
+   separately. Verify the initial styled frame uses the saved theme, title, and controls,
+   and the first visible outline has the correct groups before the module binds.
+   Hold the regular and bold reading faces separately when diagnosing disappearing text.
+   Compare the shapes of the title, first paragraph, and rail before and after each
+   asset arrives.
 
 The browser suite checks the wide layout, narrow controls, and script-free reading.
 Use the rendering review when changing the publication shell, styles, asset delivery, or

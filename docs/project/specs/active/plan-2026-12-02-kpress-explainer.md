@@ -87,6 +87,10 @@ The attic checkout pins the release branch.
    Pages-shaped project subpath.
    Review the first frame, cache reuse, and navigation filmstrip using the
    [publication rendering review](../../../design-publication-system.md#rendering-review).
+   Use the cache-aware server for an unpacked Pages artifact.
+   In hosted browser CI, hold the site stylesheet and TOC script independently on Design
+   and check the first styled frame and initial outline.
+   Inspect warm stylesheet reuse after a page click.
 4. Open the homepage in the default browser.
    Build the Pages artifact from the same entry point and verify it at the `/kpress/`
    project subpath. Review the Pages workflow in its own layer above the publication

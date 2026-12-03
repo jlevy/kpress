@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 from runpy import run_path
+from threading import Thread
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
@@ -16,6 +17,7 @@ from tests.test_examples import EXAMPLES, serve_example
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from http.server import ThreadingHTTPServer
 
 
 @pytest.fixture
@@ -32,6 +34,92 @@ def _browser(engine: Any, sync_api: Any) -> Any:
         if os.environ.get("KPRESS_REQUIRE_BROWSER") == "1":
             pytest.fail(str(exc))
         pytest.skip(str(exc))
+
+
+@pytest.fixture
+def explainer_preview() -> Iterator[str]:
+    builder = run_path(str(EXAMPLES / "modules" / "build.py"))
+    render_site = cast("Callable[[], dict[str, bytes]]", builder["render_site"])
+    preview_server = cast(
+        "Callable[[dict[str, bytes], int], ThreadingHTTPServer]", builder["preview_server"]
+    )
+    with preview_server(render_site(), 0) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/kpress/"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_explainer_first_paint_is_styled_before_toc_enhancement(explainer_preview: str) -> None:
+    sync_api = pytest.importorskip("playwright.sync_api")
+    with sync_api.sync_playwright() as playwright:
+        browser = _browser(playwright.chromium, sync_api)
+        try:
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.add_init_script('localStorage.setItem("kpress.theme", "dark")')
+            css: list[Any] = []
+            toc_module: list[Any] = []
+            page.route(re.compile(r"/explainer\.[0-9a-f]+\.css$"), css.append)
+            page.route(re.compile(r"/js/toc\.[0-9a-f]+\.js$"), toc_module.append)
+            page.goto(f"{explainer_preview}design.html", wait_until="commit")
+            title = page.locator(".explainer-title h1")
+            title.wait_for(state="attached")
+            # Give Chromium time to paint while the publication stylesheet is still held.
+            page.evaluate("new Promise((resolve) => setTimeout(resolve, 120))")
+            assert page.evaluate("performance.getEntriesByType('paint').length") == 0
+            (stylesheet,) = css
+            stylesheet.continue_()
+
+            page.wait_for_function("performance.getEntriesByName('first-contentful-paint').length")
+            sync_api.expect(title).to_have_css("font-size", "28.5px")
+            sync_api.expect(page.locator("html")).to_have_css("color-scheme", "dark")
+            toc = page.get_by_role("navigation", name="Table of contents")
+            outline = toc.locator(".toc-list li")
+            visible_rows = """rows => rows.flatMap((row, index) =>
+              getComputedStyle(row).visibility === 'visible' && row.offsetHeight ? [index] : [])"""
+            expected_rows = outline.evaluate_all(
+                """rows => {
+                    let section = 0;
+                    return rows.flatMap((row, index) => {
+                        const root = row.classList.contains('kpress-toc-level-1');
+                        if (root) section += 1;
+                        return root || section === 1 ? [index] : [];
+                    });
+                }"""
+            )
+            assert 0 < len(expected_rows) < outline.count()
+            assert outline.evaluate_all(visible_rows) == expected_rows
+            (script,) = toc_module
+            script.continue_()
+            sync_api.expect(toc).to_have_attribute("data-kpress-toc-bound", "true")
+            sync_api.expect(toc.locator('[data-active="true"]')).to_have_count(1)
+            assert outline.evaluate_all(visible_rows) == expected_rows
+        finally:
+            browser.close()
+
+
+def test_explainer_warm_navigation_reuses_versioned_styles(explainer_preview: str) -> None:
+    sync_api = pytest.importorskip("playwright.sync_api")
+    with sync_api.sync_playwright() as playwright:
+        browser = _browser(playwright.chromium, sync_api)
+        try:
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.goto(explainer_preview)
+            page.evaluate("document.fonts.ready.then(() => null)")
+            page.get_by_role("link", name="Design", exact=True).first.click()
+            page.wait_for_url("**/kpress/design.html")
+            assert page.evaluate(
+                """() => {
+                    const styles = performance.getEntriesByType('resource')
+                      .filter(entry => entry.name.endsWith('.css'));
+                    return styles.length > 0 && styles.every(entry => entry.transferSize === 0);
+                }"""
+            )
+        finally:
+            browser.close()
 
 
 def test_device_demo_icons_and_native_fold(module_demo: str) -> None:

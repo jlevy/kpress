@@ -186,8 +186,15 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
     stylesheets: set[str] = set()
     for name in ("index.html", "index-source.html", "samples/plain.html"):
         head = files[name].partition(b"</head>")[0]
-        (font,) = re.findall(rb'<link rel="preload" href="([^\"]+)" as="font"', head)
-        assert font.decode().removeprefix("../") in files
+        fonts = re.findall(rb'<link rel="preload" href="([^\"]+)" as="font"', head)
+        assert len(fonts) == (2 if name.endswith("-source.html") else 4)
+        assert all(font.decode().removeprefix("../") in files for font in fonts)
+        assert all(head.index(font) < head.index(b'<link rel="stylesheet"') for font in fonts)
+        assert any(b"source-sans-3-latin-wght-normal" in font for font in fonts)
+        if name.endswith("-source.html"):
+            assert any(b"planetaire-mono-text-latin-400-normal" in font for font in fonts)
+        else:
+            assert sum(b"pt-serif" in font for font in fonts) == 3
         links = re.findall(
             rb'<link rel="stylesheet" href="((?:\.\./)?explainer\.[0-9a-f]+\.css)" blocking="render">',
             head,

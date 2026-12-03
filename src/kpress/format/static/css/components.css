@@ -701,27 +701,27 @@
   display: none;
 }
 
-/* Collapsed entries animate closed rather than display:none (which cannot
-   transition): each row eases its block-size and opacity to zero with the
-   standard motion tokens, and visibility drops the hidden links from the
-   tab order when the transition ends. Scoped to collapse-enabled navs so
-   documents without the feature keep today's exact row styling. The
-   :where() keeps the ancestor scope at zero specificity so the global
-   prefers-reduced-motion block (`.kpress [class]`, later in this file) still
-   outranks the transition and suppresses the motion. */
-:where(.kpress-toc[data-kpress-toc-collapse-depth]) .toc-list > li {
-  interpolate-size: allow-keywords;
-  overflow: hidden;
-  transition:
-    block-size var(--kpress-transition-med),
-    opacity var(--kpress-transition-med),
-    visibility var(--kpress-transition-med);
-}
+/* First paint and binding apply visibility immediately. Motion starts with a
+   toggle or settled scroll handoff. Without scripting every link stays visible.
+   The zero-specificity nav scope lets the reduced-motion rule take precedence. */
+@media not (scripting: none) {
+  :where(.kpress-toc[data-kpress-toc-collapse-depth]) .toc-list > li {
+    interpolate-size: allow-keywords;
+    overflow: hidden;
+  }
 
-:where(.kpress-toc[data-kpress-toc-collapse-depth]) .toc-list > li.kpress-toc-collapsed {
-  block-size: 0;
-  opacity: 0;
-  visibility: hidden;
+  :where(.kpress-toc[data-kpress-toc-motion]) .toc-list > li {
+    transition:
+      block-size var(--kpress-transition-med),
+      opacity var(--kpress-transition-med),
+      visibility var(--kpress-transition-med);
+  }
+
+  :where(.kpress-toc[data-kpress-toc-collapse-depth]) .toc-list > li.kpress-toc-collapsed {
+    block-size: 0;
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 /* `position: fixed` resolves against the non-scrolling `.kpress-frame` (the

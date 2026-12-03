@@ -331,6 +331,14 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     });
   }
 
+  // A runtime depth override replaces the first-paint state. Clear its row
+  // classes even if the new depth makes every entry visible.
+  if (typeof config.collapseDepth === "number") {
+    for (const row of list.querySelectorAll(":scope > li.kpress-toc-collapsed")) {
+      row.classList.remove("kpress-toc-collapsed");
+    }
+  }
+
   // A runtime override can explicitly disable server-configured collapse.
   // Remove the CSS activation hook, keep the always-expanded rows, and hide
   // the now-inert control; disposal restores the server markup for rebind.
@@ -403,7 +411,10 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
       let allExpanded = serverExpanded && typeof config.collapseDepth !== "number";
       /** @type {Element | null} */
       let activeGroup = (initialLink && groupOfLink.get(initialLink)) ?? null;
-      const applyCollapseState = () => {
+      const applyCollapseState = (animate = false) => {
+        if (animate) {
+          toc.setAttribute("data-kpress-toc-motion", "");
+        }
         for (const row of rows) {
           const visible =
             !row.deep ||
@@ -489,7 +500,7 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
           activeGroup = pendingGroup;
         }
         setButtonState(allExpanded);
-        applyCollapseState();
+        applyCollapseState(true);
       });
       followActiveGroup = (link) => {
         if (!expandOnScroll) {
@@ -508,12 +519,13 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
         settleTimer = setTimeout(() => {
           settleTimer = null;
           activeGroup = pendingGroup;
-          applyCollapseState();
+          applyCollapseState(true);
         }, TOC_SCROLL_FOLLOW_SETTLE_MS);
       };
       applyCollapseState();
       cleanups.push(() => {
         cancelSettle();
+        toc.removeAttribute("data-kpress-toc-motion");
         setButtonState(serverExpanded);
         expandAllButton.toggleAttribute("disabled", originallyDisabled);
         for (const row of rows) {

@@ -1,6 +1,9 @@
-{% if part == "head" %}
+{% if part == "preloads" %}
+{% for font in fonts %}
+<link rel="preload" href="{{ font }}" as="font" type="font/woff2" crossorigin>
+{% endfor %}
+{% elif part == "head" %}
 {% if source_view %}<meta name="robots" content="noindex, follow">{% endif %}
-<link rel="preload" href="{{ ui_font }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ stylesheet }}" blocking="render">
 <script type="speculationrules">
 {

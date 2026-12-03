@@ -28,7 +28,13 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 READING_URL = "index.html"
 ASSET_DIR = "_kpress/assets"
-UI_FONT = "fonts/source-sans-3-latin-wght-normal.woff2"
+UI_FONT = "source-sans-3-latin-wght-normal.woff2"
+READING_FONTS = (
+    "pt-serif-latin-400-normal.woff2",
+    "pt-serif-latin-400-italic.woff2",
+    "pt-serif-latin-700-normal.woff2",
+)
+SOURCE_FONT = "planetaire-mono-text-latin-400-normal.woff2"
 REPO_URL = "https://github.com/jlevy/kpress"
 SOURCE_MARKER = "KPRESS_EXPLAINER_SOURCE_CONTENT"
 DOCUMENT_LINK = re.compile(r'(<(?P<kind>a|img)\b[^>]*?\s(?:href|src)=")([^"]+)("[^>]*>)')
@@ -161,13 +167,14 @@ def _highlight_source(page: RenderedPage, source: str, language: str) -> Rendere
     )
 
 
-def _add_publication_title(page: RenderedPage, chooser: str) -> RenderedPage:
-    """Give the rendered heading and chooser one layout above the article body."""
+def _add_publication_chrome(page: RenderedPage, chooser: str, preloads: str) -> RenderedPage:
+    """Start the opening faces early and give the title and chooser one layout."""
     shell, article, remainder = page.html.partition('<article class="kpress ')
     attributes, close, content = remainder.partition(">")
     heading = DOCUMENT_TITLE.search(content)
     if heading is None:
         raise ValueError("The KPress publication requires a visible document title")
+    shell = shell.replace("<title>", f"{preloads}<title>", 1)
     before, after = content[: heading.start()], content[heading.end() :]
     # The explainer's source views omit the pathname, so this header holds only
     # the heading. Reading views retain the body heading's rendered text and id.
@@ -202,7 +209,10 @@ def render_site() -> dict[str, bytes]:
     files, stylesheet = _publication_assets()
     files[".nojekyll"] = b""
     chrome = templates.get_template("explainer.html")
-    ui_font = f"{ASSET_DIR}/{package_asset_output_path(UI_FONT, mode=defaults.asset_mode)}"
+    fonts = {
+        face: f"{ASSET_DIR}/{package_asset_output_path(f'fonts/{face}', mode=defaults.asset_mode)}"
+        for face in (UI_FONT, *READING_FONTS, SOURCE_FONT)
+    }
     for page in PAGES:
         doc = read_document_source(REPO / page.source)
         markdown = (REPO / page.source).read_bytes().decode("utf-8")
@@ -243,7 +253,6 @@ def render_site() -> dict[str, bytes]:
                 head_extra_html=chrome.render(
                     part="head",
                     stylesheet=_relative(route, stylesheet),
-                    ui_font=_relative(route, ui_font),
                     source_view=index != 0,
                 ),
                 header_html=chrome.render(
@@ -286,12 +295,18 @@ def render_site() -> dict[str, bytes]:
                     rendered, sources[index - 1], "markdown" if index == 1 else "html"
                 )
             chooser = chrome.render(part="formats", formats=formats)
-            rendered = _add_publication_title(rendered, chooser)
+            opening_faces = READING_FONTS if index == 0 else (SOURCE_FONT,)
+            preloads = chrome.render(
+                part="preloads",
+                fonts=[_relative(route, fonts[face]) for face in (UI_FONT, *opening_faces)],
+            )
+            rendered = _add_publication_chrome(rendered, chooser, preloads)
             if index == 0:
                 sources = (markdown, rendered.html)
             _add_page(files, route, rendered)
-    if ui_font not in files:
-        raise ValueError(f"KPress publication UI font is missing: {ui_font}")
+    for font in fonts.values():
+        if font not in files:
+            raise ValueError(f"KPress publication font is missing: {font}")
     return files
 
 
@@ -304,9 +319,8 @@ def build(output_dir: Path) -> Path:
     return output_dir / READING_URL
 
 
-def serve(port: int) -> None:
-    """Serve the generated edition on loopback without writing build artifacts."""
-    files = render_site()
+def preview_server(files: dict[str, bytes], port: int) -> ThreadingHTTPServer:
+    """Serve a generated or unpacked Pages payload with browser cache validators."""
     digests = {route: content_hash(data) for route, data in files.items()}
 
     class Handler(BaseHTTPRequestHandler):
@@ -319,7 +333,8 @@ def serve(port: int) -> None:
             self._send_file(write_body=False)
 
         def _send_file(self, *, write_body: bool) -> None:
-            route = urlsplit(self.path).path.lstrip("/") or READING_URL
+            route = unquote(urlsplit(self.path).path).removeprefix("/kpress/").lstrip("/")
+            route = route or READING_URL
             if route not in files:
                 self.send_error(404)
                 return
@@ -343,21 +358,38 @@ def serve(port: int) -> None:
             if write_body:
                 self.wfile.write(data)
 
-    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
-        print(f"KPress at http://127.0.0.1:{server.server_port}/", flush=True)
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def serve(port: int, output_dir: Path | None = None) -> None:
+    """Serve the current build or an unpacked artifact under its Pages subpath."""
+    if output_dir is None:
+        files = render_site()
+    else:
+        if not (output_dir / READING_URL).is_file():
+            raise ValueError(f"No {READING_URL} in the unpacked Pages directory: {output_dir}")
+        files = {
+            path.relative_to(output_dir).as_posix(): path.read_bytes()
+            for path in output_dir.rglob("*")
+            if path.is_file()
+        }
+    with preview_server(files, port) as server:
+        print(f"KPress at http://127.0.0.1:{server.server_port}/kpress/", flush=True)
         server.serve_forever()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output_dir", type=Path, nargs="?", default=HERE / "public")
-    parser.add_argument("--serve", action="store_true", help="Serve the edition without writing it")
+    parser.add_argument("output_dir", type=Path, nargs="?")
+    parser.add_argument(
+        "--serve", action="store_true", help="Serve the edition or an unpacked archive"
+    )
     parser.add_argument("--port", type=int, default=8000, help="Loopback port for --serve")
     args = parser.parse_args()
     if args.serve:
-        serve(args.port)
+        serve(args.port, args.output_dir)
     else:
-        print(build(args.output_dir))
+        print(build(args.output_dir or HERE / "public"))
 
 
 if __name__ == "__main__":
