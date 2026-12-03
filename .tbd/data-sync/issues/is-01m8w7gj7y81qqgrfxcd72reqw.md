@@ -5,7 +5,7 @@ title: Stage the KPress explainer as a reviewable Pages homepage
 kind: task
 status: in_progress
 priority: 1
-version: 5
+version: 6
 spec_path: docs/project/specs/active/plan-2026-12-02-kpress-explainer.md
 delegate: codex@spud10
 labels: []
@@ -16,11 +16,11 @@ hold_until: null
 review: pending
 review_changed_at: 2026-12-02T21:02:06.688Z
 created_at: 2026-12-02T20:35:36.825Z
-updated_at: 2026-12-02T22:24:37.954Z
+updated_at: 2026-12-03T00:25:22.385Z
 started_at: 2026-12-02T20:37:39.180Z
 ---
-Build a project-subpath-safe homepage, retain samples, add a review artifact, and leave deployment inactive.
+Prepare a project-subpath-safe Pages homepage, the PR review artifact, and a manual deployment workflow for main. Record rollout steps and keep the stack available for review.
 
 ## Notes
 
-Draft PR #101 at 4143a3cd passed all six gates in GitHub Actions run 46982846161. Review archive 15661382667 was inspected and contains 48 HTML pages, a verified shared stylesheet, MathML and .nojekyll. 1400 same-site references resolve under /kpress/. Deployment remains inactive.
+Draft PR #104 is the final layer of native stack #100. The workflow packages the site for each draft and deploys only on a manual dispatch from main. Astra independently reproduced all 131 files. Local validation checked 48 routes, 1,673 references under /kpress/, and browser navigation across the Math sample formats. GitHub Pages source enablement and the first deployment follow stack review.
