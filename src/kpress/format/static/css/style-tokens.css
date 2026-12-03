@@ -352,20 +352,22 @@
   --kpress-print-footer: "Formatted by KPress";
 
   /* =============== 7. COLOR -- theme-independent roles ================= */
-  /* Most color roles (--kpress-doc-bg/text/muted/border/link/code-bg + the
-     surface hover/selected steps, success, danger) are set per theme x palette in
-     the "Color -- palette x theme" section below, on :root (standalone) and
-     .kpress (embedded), so they cascade to the whole shell (gear, tooltips, TOC)
-     with no host-var / literal-fallback indirection that could silently theme-swap
-     on a typo. The three roles below derive from those theme values, so they live here:
-       accent     -- a fixed teal used for small accents
-       surface-bg -- the subtle fill shared by code blocks, table headers, and the
-                     metadata block (an alias of the code bg) so they read as one
-                     family; the hover/selected interaction steps that DO vary are
-                     set per palette below
-       code-border -- the shared quiet solid edge for inline and block code. */
-  --kpress-doc-accent: oklch(51.09% 0.0861 186.4);
+  /* Each foundation scope resolves these roles against its own palette. Use
+     surface-bg for quiet insets (code, table headings, metadata). Use
+     surface-hover for transient interaction and surface-selected for persistent
+     selection or an open control. Settings, document actions, the TOC, and
+     host navigation share these state roles. Both highlights tint the same
+     opaque page canvas, giving each state an identical fill on any surface.
+     Accent also supplies current-state edges and control focus rings. Hosts
+     can tune the interaction family together by changing the accent. Body,
+     border, link, accent, code, and status colors are set per palette below. */
   --kpress-doc-surface-bg: var(--kpress-doc-code-bg);
+  --kpress-doc-surface-hover: color-mix(in srgb, var(--kpress-doc-accent) 8%, var(--kpress-doc-bg));
+  --kpress-doc-surface-selected: color-mix(
+    in srgb,
+    var(--kpress-doc-accent) 16%,
+    var(--kpress-doc-bg)
+  );
   --kpress-code-border: color-mix(in srgb, var(--kpress-doc-border) 55%, transparent);
 
   /* ===================== 8. COMPATIBILITY ALIASES ===================== */
@@ -520,8 +522,15 @@
 
    ROLE ORDER within each block (a color family taxonomy -- the same grouping the
    playground palette editor uses): foreground (text, muted) -> hairline (border)
-   -> interactive (link) -> surfaces (bg, code-bg, surface-hover, surface-selected)
+   -> interactive (link, accent) -> surfaces (bg, code-bg)
    -> status (success, danger).
+
+   HOST THEMES: Tune text, muted text, borders, and code fill with the page
+   canvas. Pick a link color for prose links and an accent for control states.
+   Check the accent against both the canvas and its derived hover and selected
+   fills. Those two roles recompute from the accent on each KPress scope.
+   Success and danger are separate semantic colors. Match light and dark roles
+   independently and keep syntax foreground in syntax.css.
 
    Design: `warm` is modeled on textpress/kash and is GENTLE. The warmth is ONLY
    the cream code/surface background (hue ~83). Text, muted, border and link stay
@@ -531,7 +540,8 @@
    ============================================================================ */
 
 /* neutral -- light (default; also the pre-JS / no-attribute state). :root drives
-   the standalone shell; .kpress drives the embedded fragment. */
+   the standalone shell; .kpress drives the embedded fragment. Code fills match
+   Metabrowser's embedded-code palette in both themes. */
 :root,
 .kpress {
   --kpress-doc-text: oklch(21.01% 0.0318 264.7);
@@ -541,10 +551,9 @@
      border-hairline (hsl 188 2% 34%) was a *dark* thin line, not a faint one. */
   --kpress-doc-border-hairline: oklch(42.00% 0.006 260.7);
   --kpress-doc-link: oklch(45.76% 0.1445 254.7);
+  --kpress-doc-accent: oklch(51.09% 0.0861 186.4);
   --kpress-doc-bg: oklch(100.00% 0 0);
-  --kpress-doc-code-bg: oklch(97.85% 0.0045 258.3);
-  --kpress-doc-surface-hover: color-mix(in srgb, var(--kpress-doc-link) 8%, transparent);
-  --kpress-doc-surface-selected: color-mix(in srgb, var(--kpress-doc-link) 10%, transparent);
+  --kpress-doc-code-bg: oklch(97.6% 0.004 247.9);
   --kpress-doc-success: oklch(52.73% 0.1371 150.1);
   --kpress-doc-danger: oklch(50.03% 0.1821 29.5);
 }
@@ -568,10 +577,9 @@
   --kpress-doc-border: oklch(89.90% 0.0151 260.7);
   --kpress-doc-border-hairline: oklch(42.00% 0.006 260.7);
   --kpress-doc-link: oklch(45.76% 0.1445 254.7);
+  --kpress-doc-accent: oklch(51.09% 0.0861 186.4);
   --kpress-doc-bg: oklch(100.00% 0 0);
-  --kpress-doc-code-bg: oklch(97.85% 0.0045 258.3);
-  --kpress-doc-surface-hover: color-mix(in srgb, var(--kpress-doc-link) 8%, transparent);
-  --kpress-doc-surface-selected: color-mix(in srgb, var(--kpress-doc-link) 10%, transparent);
+  --kpress-doc-code-bg: oklch(97.6% 0.004 247.9);
   --kpress-doc-success: oklch(52.73% 0.1371 150.1);
   --kpress-doc-danger: oklch(50.03% 0.1821 29.5);
   --kpress-card-shadow:
@@ -617,10 +625,9 @@
   --kpress-doc-border: oklch(33.73% 0.0207 254.1);
   --kpress-doc-border-hairline: oklch(80.00% 0.008 254.1);
   --kpress-doc-link: oklch(76.68% 0.1208 255.4);
+  --kpress-doc-accent: oklch(71% 0.105 186.4);
   --kpress-doc-bg: oklch(18.98% 0.0094 255.6);
-  --kpress-doc-code-bg: oklch(24.16% 0.0153 256.8);
-  --kpress-doc-surface-hover: color-mix(in srgb, var(--kpress-doc-muted) 85%, var(--kpress-doc-bg));
-  --kpress-doc-surface-selected: color-mix(in srgb, var(--kpress-doc-link) 10%, transparent);
+  --kpress-doc-code-bg: oklch(25% 0.017 264.2);
   --kpress-doc-success: oklch(72.27% 0.192 149.6);
   --kpress-doc-danger: oklch(59.30% 0.128 29);
   /* Deeper card shadow so the sheet still reads against the dark page. */

@@ -10,14 +10,16 @@ description: Package contract for KPress document rendering, document components
 
 ## Purpose
 
-KPress is a standalone document viewing and publishing layer.
-It provides a reusable format runtime for embedding host applications and a static
-publisher for creating publishable HTML/CSS/JavaScript/PDF artifacts from Markdown,
-source files, and document inputs.
+KPress provides the same document renderer to a Python host and a static site builder.
+Use it when you want Markdown with reader features such as footnotes, mathematics, and
+print styles across embedded fragments and standalone pages.
+Enable devices or checked definitions when the material needs them.
 
 KPress owns document presentation.
 Host applications own browser chrome, navigation, workspace state, tabs, file trees,
 authentication, deployment, and service-specific publishing.
+Hosts building a reading edition can start with the
+[suggested publication design](design-publication-system.md).
 
 ## Core Principles
 
@@ -132,6 +134,7 @@ feature guarantees); the sections named in the table carry the architecture deta
 | Fonts | Vendored PT Serif / Source Sans 3 / quote subset with `custom`/`system` modes and per-role host overrides | Theme and Fonts |
 | Widgets and extensions | Page-model block, widget registry (settings gear, choosers), tree/page transforms, head/header/footer slots | Extension and Injection Model |
 | Document dialect | Open custom-tag admission for host plugins (preprocessors emit tags; hosts style them) | Plugins and the Document Dialect |
+| Opt-in content modules | One paired `<k-block>` language, independently configured devices and definitions, assets selected from actual use | [Module design](modules/README.md) |
 | Static publishing | Config, source discovery, routes, manifests, site files, and `hosted`/`linked`/`hashed` site asset modes | Static Publishing; Asset Model |
 | Optimization | Optional HTML/CSS/JS minification and gzip/Brotli precompression sidecars (`kpress[optimize]`) | Optimizer and Precompression |
 | PDF | Deterministic print-profile PDF artifacts; browser-backed generation behind `kpress[pdf]` | Feature Catalog subsections below |
@@ -285,9 +288,9 @@ feature guarantees); the sections named in the table carry the architecture deta
   answering a hover the way the document’s other small controls do (link colour,
   link-coloured border, the shared hover wash), so a host restyles them by setting the
   link and surface tokens rather than by matching selectors.
-- **Footnote tooltips.** Hover, focus, and touch previews with truncation, a navigation
-  link, delayed hide, and a trigger-to-tooltip hover bridge; accidental footnote
-  navigation is prevented.
+- **Footnote tooltips.** Close and Go to footnote share one aligned action row.
+  Hover, focus, and touch previews support truncation, a navigation link, delayed hide,
+  and a trigger-to-tooltip hover bridge; accidental footnote navigation is prevented.
   The proposed replacement for this current alpha behavior is specified in
   [Interactive Footnote Popovers](interactive-footnote-popovers.plan.md): transient
   previews remain descriptive, while deliberate activation pins an accessible surface
@@ -616,7 +619,8 @@ The contract module also declares:
 
 - `PUBLIC_PACKAGE_API`: top-level importable names from `kpress`
 - `PUBLIC_FORMAT_API`: names from `kpress.format`, including `AssetMode`, `MathMode`,
-  `RenderOptions`, `FontSpec`, `TocMode`, `TrustMode`, and `DiagramMode`
+  `RenderOptions`, `FontSpec`, `TocMode`, `TocOutlineMode`, `TrustMode`, and
+  `DiagramMode`
 - `PUBLIC_PUBLISH_API`: names from `kpress.publish`, including `BuildOptions`,
   `BuildReport`, `OptimizerOptions`, `PublishConfig`, `get_optimizer`, and
   `optimize_text`
@@ -694,7 +698,34 @@ Design rules live close to their implementation: CSS owns token values and surfa
 rules, while this document explains their boundaries and rationale without copying every
 declaration.
 
-Two sources of truth:
+### Stylesheet Order
+
+The standalone page emits
+[`page-reset.css`](../src/kpress/format/static/css/page-reset.css) in the head.
+It owns the root canvas, native color scheme, and scroll reset.
+An embedded fragment starts with the reader styles and takes its shell from its host.
+
+The [asset manifest](../src/kpress/format/assets.py) loads the reader styles in this
+order:
+
+1. `style-tokens.css` defines palette, type, measure, shape, and motion on the document
+   scopes. Semantic roles derive from those values on each scope.
+2. `syntax.css` and `document.css` style highlighted code tokens and Markdown prose.
+3. `components.css` styles shared components, including the contents rail and drawer,
+   settings, and document actions.
+   Components read the semantic roles.
+4. `print.css` and `print-fonts.css` apply print rules and declare print faces.
+   Opt-in modules append styles for the markup they own through the same manifest.
+
+The host stylesheet follows the manifest links.
+This order keeps the same document styles available to standalone and embedded readers
+and lets hosts use their existing cascade.
+The documentation site applies one small
+[publication layer](design-publication-system.md) for its layout and navigation.
+
+### Tokens and Icons
+
+The CSS and icon sprite hold the design values and glyphs:
 
 - **Tokens:** `format/static/css/style-tokens.css`. The `--kpress-*` token tree:
   typography (families/sizes/weights/caps), color and a shared `--kpress-doc-surface-bg`
@@ -718,6 +749,26 @@ It consumes KPress’s document-level CSS, icons, and `--kpress-*` / `data-kpres
 contracts instead of copying their implementation.
 The standalone page, static publisher, and host embed therefore share one document
 layer.
+
+### Theme Overrides
+
+A theme pairs a light palette and a dark palette with a shared set of type and spacing
+choices. Set start values on the KPress scopes described in
+[Host Integration](kpress-operations-and-host-integration.md).
+Most hosts can keep the shipped defaults and change only the roles below that apply to
+their design.
+
+| Group | Set together | Derived or shared roles |
+| --- | --- | --- |
+| Reading surfaces | `--kpress-doc-bg`, `--kpress-doc-text`, `--kpress-doc-muted`, `--kpress-doc-border` | Canvas, text, and borders across the page, menus, and forms |
+| Quiet insets | `--kpress-doc-code-bg` with the reading surfaces | Code, table headings, and metadata share `--kpress-doc-surface-bg` |
+| Interaction | `--kpress-doc-accent` for controls, `--kpress-doc-link` for prose links | The accent drives the active TOC edge, control focus rings, and hover and selected canvas tints |
+| Type and measure | `--kpress-host-font-size-base`, optional `--kpress-host-font-prose` and `--kpress-host-font-sans` | The type ramp and default reading measure derive from the base. Navigation and widgets use the sans face. |
+
+Check text and links on the canvas and insets, and check the accent against the canvas
+and selected fill, in each theme.
+Keep success and danger colors for their named states.
+Use system colors for interactive states in forced-colors mode.
 
 ## Icon System
 
@@ -989,25 +1040,27 @@ enforce “always use CSS vars”).
 - **Motion:** `--kpress-ease` plus `--kpress-transition-fast | -med | -slow | -fade`.
   `-fast` is the default for hovers and size/shape changes; `-fade` is for overlay
   opacity/visibility. The `prefers-reduced-motion` block suppresses them.
-- **Surface fill:** `--kpress-doc-surface-bg` is the single subtle fill shared by code
-  blocks, table headers, and (where applicable) metadata/shaded surfaces.
-  `--kpress-doc-surface-hover` and `--kpress-doc-surface-selected` extend the family for
-  interaction highlights (TOC hover/active, hovered controls), deepening with
-  interaction strength.
+- **Surface fill:** `--kpress-doc-surface-bg` is the shared fill for quiet insets such
+  as code blocks, table headers, and metadata.
+  Use `--kpress-doc-surface-hover` for transient interaction and
+  `--kpress-doc-surface-selected` for the current section, selected value, or open
+  control. Both interaction fills tint the page canvas with `--kpress-doc-accent`, so a
+  state looks the same in the TOC, settings, and host navigation.
+  The palette still supplies the canvas, foreground, and code fill.
   All three are public document variables, so a host can override them directly on the
   KPress document scope.
-  The neutral default is a subtle link tint, re-derived per light/dark theme.
+  The neutral preset takes its light and dark code fills from Metabrowser.
+  [Light code fill](https://github.com/jlevy/metabrowser/blob/b4a96ca079ade9723a65853f00bd6816aff7a36e/src/metabrowser/static/styles.css#L897)
+  ·
+  [Dark code fill](https://github.com/jlevy/metabrowser/blob/b4a96ca079ade9723a65853f00bd6816aff7a36e/src/metabrowser/static/styles.css#L1564).
   All first-party color literals are written as `oklch()` (exact, round-trip-verified
   conversions; see `devtools/css_to_oklch.py`).
 - **Palette presets:** default sets for common cases, each a named bundle of public
   document color tokens keyed on `.kpress[data-kpress-palette="<name>"]` and selected
-  via `RenderOptions.palette` / `format.palette`. `neutral` is the default (no
-  overrides); `warm` is *systematic with neutral*: every token keeps neutral’s lightness
-  and near-identical chroma, and only a few are tastefully warm instead of neutral gray:
-  ink/muted/border and the surface fills rotate to a warm greige/tan hue, the link keeps
-  the warm preset’s own teal, and the hover/selected interaction tints are deliberately
-  a step lighter than the plain rotation: gentle, quiet tan highlights.
-  Everything else (page bg, success, selection strength) inherits neutral unchanged.
+  via `RenderOptions.palette` / `format.palette`. `neutral` is the default.
+  `warm` uses cream code surfaces in light mode and a warm tint in dark mode, with teal
+  ink, borders and links.
+  The document canvas and status colors are shared by both presets.
   A host can select a preset and still override any single var on top: *simple stays
   simple, complex stays possible.*
 - **Content card:** the reading column rendered as a bordered sheet floating over the
@@ -1038,14 +1091,12 @@ than re-styling:
   Glyphs come from the shared [Icon System](#icon-system).
 - **Icon-button hover contract:** every icon-only control that performs an operation
   (settings gear, chooser segments, TOC drawer toggle, TOC expand-all, code copy, video
-  close) hovers identically: the light hover fill (`--color-hover-bg`) plus slight text
-  darkening (`--kpress-doc-text`), on the fast motion token — and **never a border
-  introduced or recolored on hover**. Resting borders that exist for layout or
-  legibility (the code-copy outline, the drawer toggle’s transparent border) stay
-  untouched; selected/checked state uses `--color-bg-selected` + the link color, and
-  state feedback (code-copy copied/error) may recolor its border — those are states, not
-  hover. Enforced by `tests/test_icon_button_hover.py`, which pins the control list; a
-  new icon control joins that list when added.
+  close) uses the shared hover fill (`--kpress-doc-surface-hover`) and text color
+  (`--kpress-doc-text`), with the fast motion token.
+  The resting border stays in place on hover.
+  A checked choice uses the selected fill and accent.
+  Code-copy success and error can recolor their own border.
+  `tests/test_icon_button_hover.py` checks hover on each icon control.
 
 These primitives and tokens live in the KPress static layer deliberately: an embedding
 host app consumes the same design (sharing the Lucide icon set) rather than
@@ -2482,33 +2533,40 @@ A host that wants the historical count-only behavior sets `toc_min_words: 0` and
 
 ### Collapsible TOC
 
-Long documents overflow the TOC pane, so the TOC supports depth collapse, off by
-default:
+Nested TOCs default to **adaptive** mode.
+The TOC shows its top-level sections and the subsections of the section currently being
+read. **Expand TOC** shows every entry and keeps them open as the reader scrolls.
+**Collapse TOC** returns to the current section.
+A flat outline needs no disclosure button.
+The server renders the button beside Contents with space for both icon states; it
+remains disabled until the behavior binds.
+Every link works without JavaScript.
 
-- `format.toc_collapse_depth` (`RenderOptions.toc_collapse_depth`, YAML key
-  `toc_collapse_depth`; also on `KPressRenderRequest` for the dynamic path): the deepest
-  **normalized TOC depth** that stays visible when collapsed.
-  `None`/absent (the default) disables the feature; the markup is byte-identical to the
-  always-expanded TOC. Must be an integer ≥ 1 (validated at the YAML and dynamic-request
-  boundaries). Depth is `TocEntry.level`, not the heading tag: the title H1 is dropped
-  and level gaps are closed, so in the common one-H1-title document depth 1 is the H2
-  spine, depth 2 reaches H3, and depth 3 reaches H4.
-- `format.toc_expand_on_scroll` (default `true`, meaningful only with collapse on):
-  scroll-follow — the top-level group containing the scroll-spy’s active entry is always
-  expanded, so the reader sees the subsections of where they are.
-  Collapse-all returns to this baseline, which still shows the active group.
+`format.toc_mode`, `RenderOptions.toc_mode`, and `KPressRenderRequest.toc_mode` accept
+three initial outline modes:
 
-When collapse is on *and* at least one entry is deeper than the threshold, the server
-wraps the Contents title in `kpress-toc-header` and renders the `kpress-toc-expand-all`
-icon button — a deliberately quiet chevrons control (both sprite glyphs
-`chevrons-up-down` / `chevrons-down-up` render, colored like the Contents label; CSS
-shows one per `aria-expanded` state) — plus `data-kpress-toc-collapse-depth` /
-`data-kpress-toc-expand-on-scroll` on the nav.
-The `toc` behavior partitions the flat entry list into spine groups (entries before the
-first spine entry form an always-visible head group), and a deep row is visible iff
-expand-all is on or scroll-follow marks its group active; hidden rows carry
-`kpress-toc-collapsed` and animate closed with the standard motion tokens
-(reduced-motion suppression applies).
+| Mode | Initial outline | After expanding and collapsing |
+| --- | --- | --- |
+| `adaptive` | Current section and its subsections, plus the other top-level sections | Follow the current section |
+| `collapsed` | Top-level sections only | Return to top-level sections only |
+| `expanded` | Every entry | Follow the current section |
+
+With no explicit mode, `toc_expand_on_scroll` selects the baseline: its default `true`
+enables adaptive mode, and `false` selects collapsed mode.
+
+`toc_collapse_depth` sets the deepest level that always stays visible.
+The default is the shallowest emitted level.
+Positive integers use normalized TOC depth.
+In a document with one H1 title, depth 1 usually shows the H2 sections; depth 2 keeps
+their H3 subsections visible, too.
+An explicit depth that includes every entry needs no disclosure button.
+
+The server renders both chevron glyphs in `kpress-toc-expand-all`. CSS selects the
+visible glyph from `aria-expanded`. The nav carries `data-kpress-toc-collapse-depth` and
+an optional `data-kpress-toc-expand-on-scroll`. The behavior groups each entry at the
+chosen depth with its following descendants.
+Entries before the first parent stay visible.
+Closed rows carry `kpress-toc-collapsed` and respect reduced-motion preferences.
 The scroll-follow handoff waits for the reading position to **settle** in one group
 (`TOC_SCROLL_FOLLOW_SETTLE_MS` in `toc.js`): rapid scrolling and the smooth glide after
 a TOC click sweep the scroll-spy across intermediate sections, and only the group the
@@ -2524,7 +2582,7 @@ hierarchy and active marker on the correct side in right-to-left documents.
 JS-channel config `collapseDepth` / `expandOnScroll` via
 `kpress.behaviors.configure("toc", ...)` overrides the data attributes (a config
 `collapseDepth` of `0` disables collapse).
-When JS config enables collapse on server markup that rendered the feature off, the
+When JS config enables collapse on server markup without a disclosure button, the
 behavior creates the same accessible header and expand-all chrome and adds the CSS
 activation attribute for that binding.
 Disposal removes generated chrome, restores the original attribute, clears collapsed
@@ -2800,8 +2858,133 @@ KPress is a configurable tag-admission and styling mechanism (the
 [HTML Contract](#html-contract)) plus a front-end extension model (the
 [Extension and Injection Model](#extension-and-injection-model)). Together these are the
 substrate for **plugins**, how a host adds content features without editing KPress.
-KPress assigns no meaning to a plugin’s tags; it admits, styles, and binds them.
-It documents *conventions*, not a closed HTML dialect.
+Host plugins own the meaning of their admitted tags.
+The core renderer installs the shared block grammar when the host enables content
+modules. Each module interprets the kinds it owns.
+With no modules enabled, the tags follow ordinary Markdown and the document’s HTML trust
+policy.
+
+### Block Language
+
+Authors and host adapters can write the same paired `<k-block>` tag and use ordinary
+Markdown in its body.
+KPress reserves the `k-*` namespace for documented extensions.
+This contract assigns `k-block`.
+
+#### Write a Block
+
+Put each delimiter on its own line within the same Markdown container.
+Leave a blank line around the body, including between the delimiters of an empty block.
+Use ordinary Markdown for headings, footnotes, lists, quotations, links and code.
+To nest blocks, give each an independent opening and closing tag.
+
+```markdown
+<k-block kind="warning" id="cache-keys" title="Check the *cache key*" fold="closed">
+
+A missing locale can make two requests resolve to the same cached result.[^cache]
+
+<k-block kind="tip">
+
+Include the locale in the key.
+
+</k-block>
+
+</k-block>
+
+[^cache]: The key also includes the schema version.
+```
+
+Use an inline pair for a device inside a paragraph or list item.
+
+```markdown
+- <k-block kind="tip">Index the result by **locale**.</k-block>
+```
+
+#### Grammar
+
+- The element name is the lowercase literal `k-block`. End the pair with `</k-block>`.
+  Self-closing tags are outside the grammar.
+- The opening delimiter occupies one physical line.
+  Write attributes as `name="value"` or `name='value'`; names start with an ASCII
+  lowercase letter and continue with lowercase letters, digits or hyphens.
+  Each name appears at most once.
+  Attribute order is immaterial.
+- Values are text. The parser decodes HTML character references once.
+  Use `&quot;` for a double quote in a double-quoted value and `&amp;` for a literal
+  ampersand. Numeric references can represent line breaks or carriage returns in opaque
+  metadata. KPress escapes values again when emitting HTML. HTML processing can normalize
+  carriage returns to line feeds.
+- A block pair must be within the same Markdown container.
+  A pair in one list item or quote cannot cross into a sibling.
+  Inline pairs must fit within one paragraph and one enclosing inline structure.
+- The maximum tag nesting is 32 levels within a block or inline token stream.
+  Deeper delimiters fall back to normal HTML handling with a `kblock_nesting_limit`
+  diagnostic.
+- Code, comments and raw HTML blocks follow their normal Markdown rules.
+  For example, a delimiter inside a fenced example or inside the text of a raw HTML
+  block does not participate in a pair.
+  Unrecognized and unpaired spellings continue through normal Markdown and its document
+  trust policy.
+
+#### Kind Ownership
+
+| Kind | Owner | Scope and attributes |
+| --- | --- | --- |
+| `glossary` | Definitions | Block. Optional `group` selects a record group. |
+| `term` | Definitions | Block. Required `ref` names a checked record. |
+| A device catalog kind, such as `warning` | Devices | Block or inline. Block devices can use Markdown `title` and `fold="open"` or `fold="closed"`. |
+
+The names `glossary` and `term` are reserved even when definitions are disabled.
+A device kind is chosen by its catalog ID. Both modules use the same document parser and
+trust policy. Enabling the modules in either order gives the same interpretation of the
+source.
+
+Use `id` for an authored wrapper anchor, `class` for local styling and `data-*` for
+opaque host metadata.
+KPress reserves the `data-kpress-*` namespace for rendered behavior.
+A module owns the interpretation of its attributes, the diagnostics it reports, and the
+HTML it emits. The ordinary HTML admission configuration applies to raw or unclaimed
+tags. A host that explicitly admits raw `k-block` can carry kinds outside the configured
+device catalog for its own presentation.
+Valid unknown kinds otherwise receive the Devices module’s diagnostic when that module
+is enabled.
+
+#### Portability
+
+Keeping a blank line between a block delimiter and body lets renderers that handle the
+tag as raw HTML resume normal Markdown parsing.
+GitHub Markdown removes the custom tag and its attributes, while the spaced body can
+retain its formatting.
+Include a written label when the context must survive outside KPress.
+For native GitHub alerts, use its supported marker-only form in source and translate it
+in the publishing adapter.
+[Portability evidence](project/research/research-2026-12-01-device-formats-and-portability.md)
+
+Use ordinary glossary links in Markdown meant to be read outside KPress.
+The Definitions module can resolve a selected `term:` reference during a KPress build.
+[Definitions design](../src/kpress/definitions/design-definitions-module.md)
+
+KPress renders owned tags as standard HTML. Script-free output and print retain the
+complete rendered device and glossary bodies.
+Loading styles and behaviors depends on actual module use on that page.
+[Module design](modules/README.md) ·
+[Devices design](../src/kpress/devices/design-devices-module.md)
+
+### How Content Modules Compose
+
+The host can pass configured modules to the Python renderer or enable them in the site
+configuration. Markdown determines the boundaries of ordinary blocks and inline content.
+The paired-tag grammar recognizes authored module constructs inside those boundaries.
+Each module claims its kinds, then contributes ordinary document markup, diagnostics,
+and usage facts.
+
+Headings and notes inside a device or a glossary remain part of the document’s heading
+and footnote sequences.
+A definition link in a device resolves in the same way as a definition link in a
+paragraph. Stable IDs, sanitization, asset policies, and standalone or embedded delivery
+remain renderer responsibilities.
+A page that leaves a module unused keeps its ordinary output and asset references.
+[Module design and package references](modules/README.md)
 
 ### What a Plugin Is
 
@@ -2864,7 +3047,8 @@ KPress documents the conventions; the tag vocabularies are the plugins’ busine
   in the admission config; data payloads follow a matching `data-…` convention.
   The `k-*` tag prefix and the `kpress-*` class/data/id prefix are reserved for KPress’s
   own use by convention, so plugins do not squat them.
-  This is a governance signal, not a hard-coded list.
+  The [block language](#block-language) assigns `k-block`; future meanings in the
+  namespace require an explicit specification.
 - **Attributes.** Plugin tags carry clean inert attributes.
   A plugin declares its semantic attribute names (`kind`, `term`, …) through
   `format.html.extra_attributes` and they survive `sanitized` on whitelisted tags, so

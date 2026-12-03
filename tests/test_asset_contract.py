@@ -223,7 +223,7 @@ def test_doc_actions_widget_has_reader_css_states() -> None:
         ".kpress-doc-actions",
         ".kpress-doc-actions-badge",
         ".kpress-doc-actions-btn",
-        ".kpress-doc-actions-btn:hover",
+        ".kpress-doc-actions-btn:is(:hover, :focus-visible)",
         ".kpress-doc-actions-btn:focus-visible",
         ".kpress-long-text:has(.kpress-doc-actions):not(:has(> h1:first-child))",
     ]:
@@ -245,8 +245,7 @@ def test_toc_and_footnote_transitions_are_property_scoped() -> None:
         assert "color var(--kpress-transition-fast)" in rule
         assert "background-color var(--kpress-transition-fast)" in rule
         assert "background var(--kpress-transition-fast)" not in rule
-        # The hover draws a border in the link colour; it is transparent at rest, so
-        # it animates in rather than appearing.
+        # The interaction border is transparent at rest and animates in.
         assert "border-color var(--kpress-transition-fast)" in rule
 
 

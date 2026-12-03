@@ -90,6 +90,62 @@ afterEach(() => {
 });
 
 describe("collapsible TOC", () => {
+  it("opens a configured expanded outline and returns to adaptive on collapse", async () => {
+    const { initKpressToc } = await importFresh("toc.js");
+    collapsibleTocMarkup();
+    const button = expandAllButton();
+    button.setAttribute("disabled", "");
+    button.setAttribute("aria-expanded", "true");
+    button.setAttribute("aria-label", "Collapse TOC");
+    button.setAttribute("title", "Collapse TOC");
+
+    const dispose = initKpressToc(document);
+    expect(button.disabled).toBe(false);
+    const toc = document.querySelector("[data-kpress-toc]");
+    expect(toc.hasAttribute("data-kpress-toc-motion")).toBe(false);
+    clickLink("#a");
+    settle();
+    expect(document.querySelectorAll(".kpress-toc-collapsed")).toHaveLength(0);
+    button.click();
+    expect(toc.hasAttribute("data-kpress-toc-motion")).toBe(true);
+    expect(isCollapsed("#a1")).toBe(false);
+    expect(isCollapsed("#b1")).toBe(true);
+    expect(button.getAttribute("aria-label")).toBe("Expand TOC");
+    button.click();
+    expect(document.querySelectorAll(".kpress-toc-collapsed")).toHaveLength(0);
+
+    const override = { collapseDepth: 2 };
+    dispose();
+    expect(toc.hasAttribute("data-kpress-toc-motion")).toBe(false);
+    expect(button.disabled).toBe(true);
+    const restore = initKpressToc(document, override);
+    expect(isCollapsed("#a2")).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    restore();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-label")).toBe("Collapse TOC");
+    expect(button.disabled).toBe(true);
+  });
+
+  it("opens the first group immediately and returns to the current group after expand all", async () => {
+    const { initKpressToc } = await importFresh("toc.js");
+    collapsibleTocMarkup();
+    rowFor("#pre").remove();
+    initKpressToc(document);
+    expect(isCollapsed("#a1")).toBe(false);
+    expect(isCollapsed("#b1")).toBe(true);
+
+    const button = expandAllButton();
+    button.click();
+    clickLink("#b");
+    expect(isCollapsed("#a1")).toBe(false);
+    expect(isCollapsed("#b1")).toBe(false);
+    // A manual collapse also honors a new active section before scrolling settles.
+    button.click();
+    expect(isCollapsed("#a1")).toBe(true);
+    expect(isCollapsed("#b1")).toBe(false);
+  });
+
   it("starts with deep entries collapsed, spine and pre-spine head visible", async () => {
     const { initKpressToc } = await importFresh("toc.js");
     collapsibleTocMarkup();
@@ -236,9 +292,11 @@ describe("collapsible TOC", () => {
     document.body.innerHTML = "";
     collapsibleTocMarkup();
     const toc = document.querySelector("[data-kpress-toc]");
+    rowFor("#b1").classList.add("kpress-toc-collapsed");
     const disabledDispose = initKpressToc(document, { collapseDepth: 0 });
     expect(isCollapsed("#a1")).toBe(false);
     expect(isCollapsed("#a2")).toBe(false);
+    expect(isCollapsed("#b1")).toBe(false);
     expect(toc.getAttribute("data-kpress-toc-collapse-depth")).toBeNull();
     expect(expandAllButton().hasAttribute("hidden")).toBe(true);
     disabledDispose();

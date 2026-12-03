@@ -16,11 +16,14 @@ import threading
 import urllib.request
 import zipfile
 from collections.abc import Generator
+from html import unescape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
 from types import ModuleType
 
 import pytest
+
+from kpress.format.assets import content_hash
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -172,8 +175,100 @@ def test_wrapped_site_zip_bundles_transitive_assets(tmp_path: Path) -> None:
                     assert "/".join(parts) in names, f"{name} imports unbundled {spec}"
 
 
+def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
+    builder = _load("example_modules_explainer", EXAMPLES / "modules" / "build.py")
+    files: dict[str, bytes] = builder.render_site()
+    assert files[".nojekyll"] == b""
+    assert (
+        b'"selector_matches": ":is(.explainer-header nav, .explainer-formats) a[href]:not([aria-current])"'
+        in files["index.html"]
+    )
+    stylesheets: set[str] = set()
+    for name in ("index.html", "index-source.html", "samples/plain.html"):
+        head = files[name].partition(b"</head>")[0]
+        fonts = re.findall(rb'<link rel="preload" href="([^\"]+)" as="font"', head)
+        assert len(fonts) == (2 if name.endswith("-source.html") else 1)
+        assert all(font.decode().removeprefix("../") in files for font in fonts)
+        assert all(re.search(rb"_kpress/assets/[0-9a-f]{16}/fonts/", font) for font in fonts)
+        assert all(head.index(font) < head.index(b'<link rel="stylesheet"') for font in fonts)
+        assert any(b"source-sans-3-latin-wght-normal" in font for font in fonts)
+        if name.endswith("-source.html"):
+            assert any(b"planetaire-mono-text-latin-400-normal" in font for font in fonts)
+        else:
+            serif_hints = re.findall(rb'"([^\"]*/fonts/pt-serif[^\"]+\.woff2)"', head)
+            assert len(serif_hints) == 3
+            for hint in serif_hints:
+                assert hint.decode().removeprefix("../") in files
+                assert head.index(b"root.dataset.kpressProseFont") < head.index(hint)
+                assert head.index(hint) < head.index(b'<link rel="stylesheet"')
+        links = re.findall(
+            rb'<link rel="stylesheet" href="((?:\.\./)?explainer\.[0-9a-f]+\.css)" blocking="render">',
+            head,
+        )
+        assert len(links) == 1
+        stylesheets.add(links[0].decode().removeprefix("../"))
+        assert links[0].startswith(b"../") == name.startswith("samples/")
+    (stylesheet,) = stylesheets
+    css = files[stylesheet]
+    assert stylesheet == f"explainer.{content_hash(css)}.css"
+    for name in ("contrast-icon", "document-icon"):
+        (asset,) = re.findall(rf"\./({name}\.[0-9a-f]+\.svg)", css.decode())
+        assert asset == f"{name}.{content_hash(files[asset])}.svg"
+    assert b"explainer-yaml.html" not in files["index.html"]
+    assert b"explainer-json.html" not in files["index.html"]
+    assert b'href="samples/plain.html"' in files["index.html"]
+    assert b'href="index.html#worked-example"' in files["samples/glossary.html"]
+    assert b'href="glossary.html#term-cache-key"' in files["samples/combined.html"]
+    assert b'href="design.html" data-explainer-doc-link' in files["index.html"]
+    assert b'href="plain.html">Plain Markdown</a>' in files["samples/combined.html"]
+    assert b'href="plain.html" data-explainer-doc-link' not in files["samples/combined.html"]
+    assert (
+        b'href="glossary.html#term-cache-key" data-explainer-doc-link'
+        not in files["samples/combined.html"]
+    )
+    assert b"data-kpress-term-previews" in files["samples/combined.html"]
+    assert b"closed-note" in files["samples/index.html"]
+    assert b"kpress-footnote-ref" in files["samples/plain.html"]
+    assert b"<mtable" in files["samples/math.html"]
+    assert b"<msqrt" in files["samples/math.html"]
+    for suffix in ("", "-source", "-html"):
+        html = files[f"samples/math{suffix}.html"]
+        assert b"<title>Packing Unit Squares</title>" in html
+        assert re.search(rb"</h1>\s*<div class=\"explainer-view-tools", html)
+
+    original_paths = {
+        "index": "README.md",
+        "design": "docs/kpress-design.md",
+        "devices": "src/kpress/devices/design-devices-module.md",
+        "definitions": "src/kpress/definitions/design-definitions-module.md",
+        "samples/combined": "examples/modules/content/combined.md",
+        "samples/math": "examples/modules/content/math.md",
+    }
+    for stem, path in original_paths.items():
+        reading = files[f"{stem}.html"]
+        assert b'data-kpress-profile="document"' in reading
+        assert b'class="explainer-tabs"' in reading
+        assert b'<meta name="robots" content="noindex, follow">' not in reading
+        original = (EXAMPLES.parent / path).read_bytes()
+        for suffix, content in (("source", original), ("html", reading)):
+            view = files[f"{stem}-{suffix}.html"].decode()
+            assert "kpress-source-truncation-warning" not in view
+            assert '<meta name="robots" content="noindex, follow">' in view
+            assert '<p class="kpress-source-meta">' not in view
+            visible = re.search(r'<pre class="kpress-code"><code[^>]*>(.*?)</code>', view, re.S)
+            assert visible and "kpress-token-" in visible[1]
+            text = re.sub(r"</?span[^>]*>", "", visible[1])
+            assert unescape(text).encode() == content
+
+    assert b'id="block-language"' in files["design.html"]
+    assert b'href="design.html#block-language" data-explainer-doc-link' in files["devices.html"]
+    assert b'href="design.html#block-language" data-explainer-doc-link' in files["definitions.html"]
+    for name in ("devices.html", "definitions.html"):
+        assert b">Live example</a>" not in files[name]
+
+
 @contextlib.contextmanager
-def _serve(directory: Path) -> Generator[str, None, None]:
+def serve_example(directory: Path) -> Generator[str, None, None]:
     """Serve ``directory`` on an ephemeral port for the duration of the block."""
 
     handler = functools.partial(SimpleHTTPRequestHandler, directory=str(directory))
@@ -208,7 +303,7 @@ def test_built_site_is_navigable_over_http(
     build_mod = _load(module_name, build_path)
     build_mod.build(tmp_path)
 
-    with _serve(tmp_path) as base_url:
+    with serve_example(tmp_path) as base_url:
         status, home = _get(base_url, "/")
         assert status == 200
         assert b'class="kpress' in home, "home page is missing the rendered document"

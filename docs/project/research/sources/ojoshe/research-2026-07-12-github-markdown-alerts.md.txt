@@ -1,0 +1,211 @@
+---
+title: "Research: GitHub Markdown alerts and structural-device compatibility"
+description: "Document GitHub's alert syntax, production rendering behavior, public implementation clues, and the compatibility design for ojoshe structural devices."
+---
+# Research: GitHub Markdown Alerts and Structural-Device Compatibility
+
+**Date:** 2026-07-12 (last updated 2026-07-12)
+
+**Author:** Codex, for Joshua Levy
+
+**Status:** Complete
+
+## Overview
+
+GitHub recognizes five blockquote-based alert markers—`NOTE`, `TIP`, `IMPORTANT`,
+`WARNING`, and `CAUTION`—and renders them as titled callouts.
+This research establishes the exact production behavior relevant to ojoshe,
+distinguishes it from similar open-source parsers, and defines how the syntax should
+desugar into the existing structural-device wrapper.
+
+The motivating example was:
+
+```markdown
+> [!NOTE] **A note about blah**
+> Bla blah
+```
+
+That custom-title form is useful, but GitHub itself does **not** currently recognize it
+as an alert. ojoshe therefore supports it as an explicit local extension, alongside
+GitHub’s standard marker-only form.
+
+## Questions Answered
+
+1. Which alert types and source forms does GitHub document?
+2. What does GitHub’s production renderer actually recognize and emit?
+3. Is the exact implementation public, and what do GitHub’s public renderer projects
+   reveal?
+4. How should alerts and optional titles map onto ojoshe’s structural devices?
+
+## Scope
+
+Included: GitHub’s five alert types, case handling, title behavior, nesting, multiline
+content, emitted HTML, public renderer source, and the ojoshe compatibility mapping.
+
+Excluded: copying GitHub’s visual design, accepting arbitrary admonition names, or
+moving the host-owned structural-device plugin into kpress core.
+
+## Findings
+
+### Official authoring contract
+
+GitHub documents alerts as a Markdown extension based on blockquotes.
+The first quoted line contains one of five markers by itself, and the following quoted
+lines contain the body:
+
+```markdown
+> [!NOTE]
+> Useful information.
+```
+
+The five supported types are `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, and `CAUTION`.
+GitHub advises using alerts sparingly and states that alerts cannot be nested within
+other elements.
+Its own Docs style guide further distinguishes warning (a potential risk)
+from caution (a dangerous or destructive action, especially security or data loss).
+
+### Production renderer behavior
+
+GitHub’s documented `POST /markdown` endpoint was probed in `gfm` mode on 2026-07-12.
+This invokes GitHub’s production renderer and is the highest-confidence executable
+contract available publicly.
+
+The standard form emits a non-blockquote callout container:
+
+```html
+<div class="markdown-alert markdown-alert-note" dir="auto">
+  <p class="markdown-alert-title" dir="auto">[info SVG]Note</p>
+  <p dir="auto">Body.</p>
+</div>
+```
+
+The probes established:
+
+- Alert names are ASCII-case-insensitive: `[!NOTE]` and `[!note]` both render.
+- Only the five documented names render; `[!UNKNOWN]` remains an ordinary blockquote.
+- The marker must begin the first line.
+  A prefix before `[!NOTE]` prevents recognition.
+- The marker must occupy its line.
+  Both `[!NOTE] Plain title` and `[!NOTE] **Bold title**` remain ordinary blockquotes.
+- Multiple quoted paragraphs are retained inside one alert.
+- Alerts nested in a list item or another blockquote remain ordinary blockquotes,
+  matching the documentation’s no-nesting rule.
+- The generated title and icon are renderer chrome, not content copied from the marker
+  line.
+
+### Public code: useful, but not the production contract
+
+GitHub’s public `github-markup` repository selects a renderer rather than implementing
+all GitHub.com post-processing.
+At commit `2abe5966d`, its Markdown adapter uses `commonmarker` 2.8.2. The adapter
+accepts an opt-in `:alerts` extension, although alerts are not among its default
+extension list. GitHub’s older `cmark-gfm` repository has no alert implementation.
+
+`commonmarker` 2.8.2 delegates alerts to the Rust `comrak` parser.
+Its public tests show the same five types and the same `markdown-alert-*` HTML class
+family. They also permit plain custom title text after the marker and alerts inside list
+items. The title is escaped rather than parsed as Markdown.
+
+Those extra behaviors do **not** match GitHub.com’s current Markdown API. The most
+likely interpretation is that GitHub’s production pipeline enables or post-processes
+alerts under a narrower policy than the open-source parser exposes.
+No public GitHub source was found for the production-only recognition policy or SVG
+injection. Therefore:
+
+- use GitHub Docs for the supported authoring contract;
+- use `POST /markdown` for executable production behavior;
+- use `github-markup` and `commonmarker` only as implementation clues, not as normative
+  compatibility tests.
+
+## Compatibility Design
+
+### Marker mapping
+
+The final version-2 catalog maps GitHub’s five types one-to-one instead of collapsing
+different source semantics onto the same structural device or icon:
+
+| GitHub marker | ojoshe kind | GitHub Octicon | ojoshe Lucide icon |
+| --- | --- | --- | --- |
+| `[!NOTE]` | `note` | `info` | `notebook-pen` |
+| `[!TIP]` | `tip` | `light-bulb` | `lightbulb` |
+| `[!IMPORTANT]` | `important` | `report` | `badge-alert` |
+| `[!WARNING]` | `warning` | `alert` | `triangle-alert` |
+| `[!CAUTION]` | `caution` | `stop` | `octagon-alert` |
+
+Each form emits the same catalog-driven `<k-block kind="…" data-st-family="callout">`
+component used by glyph and Obsidian adapters.
+This keeps one rendering component, retains configurable vocabulary, and requires no
+kpress changes. `danger` remains a distinct local/Obsidian family with the `skull` icon
+rather than serving as a lossy alias for GitHub caution.
+
+### Titles
+
+The standard GitHub form receives a visible default title (`Note`, `Tip`, and so on),
+matching GitHub’s functional behavior.
+
+ojoshe additionally accepts a bold, same-line custom title:
+
+```markdown
+> [!NOTE] **A note about blah**
+> Bla blah
+```
+
+The parallel preferred glyph form for a note is:
+
+```markdown
+📝 **A note about blah**
+Bla blah
+```
+
+The portable and Obsidian profiles accept general inline Markdown titles; the existing
+bold phrase remains a compatible subset.
+The strict GitHub profile rejects every same-line title, matching production GitHub.
+The rewrite separates title and body into rendered content inside the wrapper and adds
+`data-st-title="true"`; CSS never generates the title text.
+
+### Nesting and degradation
+
+The explicit `github` profile recognizes bracket alerts only on a top-level blockquote.
+Unknown, titled, metadata-bearing, folded, list-nested, and blockquote-nested forms
+remain byte-identical ordinary Markdown.
+The `portable` profile adds same-line Markdown titles and direct local kinds.
+The `obsidian` profile separately owns aliases, custom fallback, metadata, folds, and
+nesting; the engine never guesses a profile from content.
+
+## Recommendations
+
+1. Treat GitHub’s marker-only form as the compatibility baseline.
+2. Keep the requested bold custom title as a documented ojoshe extension; do not claim
+   GitHub accepts it.
+3. Route alerts through explicit catalog profiles and the shared `<k-block>` component.
+4. Test source rewrite invariants and the fully sanitized kpress output, including title
+   text and `data-st-title` survival.
+5. Keep GitHub’s no-nesting behavior for bracket alerts even though some third-party
+   parsers are more permissive.
+6. Keep every GitHub type semantically and visually distinct; only true source aliases
+   may inherit a canonical icon.
+
+## Methodology
+
+- Reviewed GitHub’s current writing syntax, Docs style guide, changelog, and Markdown
+  REST API documentation.
+- Rendered standard, lowercase, custom-title, unknown, prefixed, multiline, list-nested,
+  and blockquote-nested samples through `POST /markdown` in `gfm` mode.
+- Searched GitHub’s public code and inspected local checkouts of `github/markup`,
+  `github/cmark-gfm`, and `gjtorikian/commonmarker` 2.8.2.
+- Compared public parser behavior with production API output before selecting the local
+  compatibility boundary.
+
+## References
+
+- [GitHub: Basic writing and formatting syntax—Alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts)
+- [GitHub Docs style guide—Alerts](https://docs.github.com/en/contributing/style-guide-and-content-model/style-guide#alerts)
+- [GitHub REST API: Render a Markdown document](https://docs.github.com/en/rest/markdown/markdown#render-a-markdown-document)
+- [GitHub changelog: Markdown alerts launch](https://github.blog/changelog/2023-12-14-new-markdown-extension-alerts-provide-distinctive-styling-for-significant-content/)
+- [`github/markup` Markdown adapter at `2abe5966d`](https://github.com/github/markup/blob/2abe5966d4a28f445bd80ec1f18a94b552821ea4/lib/github/markup/markdown.rb)
+- [`commonmarker` 2.8.2 alert tests](https://github.com/gjtorikian/commonmarker/blob/v2.8.2/test/alert_test.rb)
+- [`commonmarker` alert extension option](https://github.com/gjtorikian/commonmarker/blob/v2.8.2/ext/commonmarker/src/options.rs)
+
+<!-- This document follows common-doc-guidelines.md.
+See github.com/jlevy/practical-prose and review guidelines before editing.
+-->

@@ -7,8 +7,18 @@ Use this index for implementation, maintenance, and release work.
 
 ## Architecture and Public Contracts
 
-- [KPress Design](kpress-design.md): architecture, public contracts, extension seams,
-  static publishing, assets, icons, and optimization
+- [KPress Explainer](../examples/modules/README.md) presents core Markdown, structural
+  devices, and definitions as a runnable reading edition with source views.
+- [KPress Design](kpress-design.md) covers architecture, public contracts, static
+  publishing, and extension points.
+- [Suggested Publication Design](design-publication-system.md) gives guidance on
+  typography, navigation, source views, and print for a KPress host.
+- [KPress Modules](modules/README.md) explains opt-in configuration, asset selection,
+  and alpha stability.
+  - [Devices Module Design](../src/kpress/devices/design-devices-module.md) covers
+    structural blocks, icons, folds, inline forms, and host adapters.
+  - [Definitions Module Design](../src/kpress/definitions/design-definitions-module.md)
+    covers record checking, glossary entries, term links, and previews.
 - [Font and Math Loading](project/architecture/arch-2026-09-08-font-and-math-loading.md):
   font composition, layout, readiness, prepared geometry, hydration, fallback, and print
 - [Rendering Mathematics in a Host](math-rendering-api.md): the shared runtime API
@@ -39,6 +49,16 @@ Use this index for implementation, maintenance, and release work.
 - [Backlog and Status](../TODO.md): current capability evidence, release gates, and
   tracked follow-up work
 
+## Structural Devices and Definitions Delivery
+
+- [KPress Block Language](kpress-design.md#block-language): shared paired-tag grammar
+  and portability behavior
+- [KPress Modules](modules/README.md): how modules compose and where each design lives
+- [Delivery Plan](project/specs/active/plan-2026-12-01-structural-blocks-and-definitions.md):
+  PR order, acceptance criteria, and adopter checks
+- [KPress Research](project/research/README.md): predecessor studies, source captures,
+  and comparisons of device and definition formats
+
 ## Setup and Maintenance
 
 - [Installation](installation.md): supported platforms and installing uv and Python
@@ -62,6 +82,11 @@ Use this index for implementation, maintenance, and release work.
 - [End-to-End Testing](kpress-e2e-testing.runbook.md): real-browser reader checks that
   automated tests cannot fully establish
 - [Release Publishing](publishing.md): trusted PyPI release procedure
+
+## Release Notes
+
+- [KPress 0.4.0 draft](releases/0.4.0.md) covers the opt-in devices and definitions
+  modules under review.
 - [KPress 0.3.13](releases/0.3.13.md): mobile footnote fixes and dependency security
   updates
 - [KPress 0.3.12](releases/0.3.12.md): Contents docks at 70 rem of document width
@@ -83,8 +108,8 @@ Use this index for implementation, maintenance, and release work.
   scoped to the wrong box — table code sizing and the content card’s pane threshold
 - [KPress 0.3.1](releases/0.3.1.md): release-candidate notes for the opt-in reserved TOC
   rail and dependency audit hygiene
-- [KPress 0.3.0](releases/0.3.0.md): current published alpha with root-independent
-  sizing, single-scope theming, and host-safe fragment assets
+- [KPress 0.3.0](releases/0.3.0.md): root-independent sizing, single-scope theming, and
+  host-safe fragment assets
 - [KPress 0.2.4](releases/0.2.4.md): previous alpha with anchor migration, presentation,
   and release hardening
 - [KPress 0.2.3](releases/0.2.3.md): navigation and rendering maintenance release
@@ -95,8 +120,10 @@ Use this index for implementation, maintenance, and release work.
 
 ## Examples
 
-The [examples index](../examples/README.md) covers full static generation, host-wrapped
+The [examples index](../examples/README.md) covers static generation, host-wrapped
 fragments, and typed programmatic builds.
+The [module demo](../examples/modules/README.md) shows devices and definitions together
+and includes a plain Markdown control page.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

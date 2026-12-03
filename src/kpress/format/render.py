@@ -6,6 +6,7 @@ import json
 import re
 from functools import lru_cache
 from html import escape
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -117,25 +118,44 @@ def _has_css_class(html: str, css_class: str) -> bool:
     )
 
 
-def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
+def _render_toc(tree: DocumentTree, options: RenderOptions, *, standalone_page: bool) -> str:
     if not _should_include_toc(tree, options):
         return ""
-    items = "".join(
-        f'<li class="kpress-toc-level-{entry.level} toc-h{entry.level}">'
-        f'<a class="toc-link" href="{escape(entry.href)}">{escape(entry.title)}</a></li>'
-        for entry in tree.toc
+    # Host transforms may retain a root level above 1. Leading entries without
+    # a visible parent stay on the outline when it is collapsed.
+    collapse_depth = options.toc_collapse_depth or min(
+        (entry.level for entry in tree.toc), default=1
     )
-    # Collapse renders only when the setting is on AND something is actually
-    # deeper than the threshold; otherwise the markup stays byte-identical to
-    # the always-expanded TOC (existing hosts and goldens see no change).
-    collapse_depth = options.toc_collapse_depth
-    collapsible = collapse_depth is not None and any(
-        entry.level > collapse_depth for entry in tree.toc
+    collapsible = any(
+        parent.level <= collapse_depth < child.level for parent, child in pairwise(tree.toc)
     )
+    mode = options.toc_mode or ("adaptive" if options.toc_expand_on_scroll else "collapsed")
+    expanded = mode == "expanded"
+    # Standalone pages ship the behavior and can paint its top-of-page state
+    # immediately. Hosts decide whether to bind, so fragments keep every row.
+    collapse_at_paint = (
+        collapsible and standalone_page and options.asset_policy != "none" and not expanded
+    )
+    open_groups = (
+        1 if mode == "adaptive" and tree.toc and tree.toc[0].level <= collapse_depth else 0
+    )
+    groups = 0
+    items: list[str] = []
+    for entry in tree.toc:
+        deep = entry.level > collapse_depth
+        if not deep:
+            groups += 1
+        hide = collapse_at_paint and deep and groups > open_groups
+        collapsed_class = " kpress-toc-collapsed" if hide else ""
+        items.append(
+            f'<li class="kpress-toc-level-{entry.level} toc-h{entry.level}{collapsed_class}">'
+            f'<a class="toc-link" href="{escape(entry.href)}">{escape(entry.title)}</a></li>'
+        )
     title_link = (
         '<a href="#" class="kpress-toc-title toc-link toc-title" data-kpress-toc-top>Contents</a>'
     )
     if collapsible:
+        label = "Collapse TOC" if expanded else "Expand TOC"
         # Both state icons render; CSS shows one per the button's aria-expanded
         # state (no innerHTML swapping in the behavior).
         header = "".join(
@@ -143,7 +163,7 @@ def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
                 '<div class="kpress-toc-header">',
                 title_link,
                 '<button class="kpress-toc-expand-all" type="button" data-kpress-toc-expand-all ',
-                'aria-expanded="false" aria-label="Expand TOC" title="Expand TOC">',
+                f'disabled aria-expanded="{str(expanded).lower()}" aria-label="{label}" title="{label}">',
                 _icon(
                     "chevrons-up-down",
                     css_class="kpress-toc-expand-all-icon",
@@ -158,7 +178,7 @@ def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
             ]
         )
         nav_settings = f' data-kpress-toc-collapse-depth="{collapse_depth}"'
-        if not options.toc_expand_on_scroll:
+        if mode == "collapsed":
             nav_settings += ' data-kpress-toc-expand-on-scroll="false"'
     else:
         header = title_link
@@ -180,7 +200,7 @@ def _render_toc(tree: DocumentTree, options: RenderOptions) -> str:
             f"data-kpress-toc{nav_settings}>",
             header,
             '<ol class="toc-list">',
-            items,
+            *items,
             "</ol></nav>",
         ]
     )
@@ -240,7 +260,9 @@ def _body_h1_is_title(tree: DocumentTree, title: str) -> bool:
     )
 
 
-def _render_document(document: DocumentInput, options: RenderOptions) -> tuple[str, DocumentTree]:
+def _render_document(
+    document: DocumentInput, options: RenderOptions, *, standalone_page: bool
+) -> tuple[str, DocumentTree]:
     title = document.frontmatter.get("title") or document.title
     header_id = f"kpress-title-{_slug_class(str(title))}"
     if document.body_html is not None:
@@ -265,6 +287,7 @@ def _render_document(document: DocumentInput, options: RenderOptions) -> tuple[s
             extra_attributes=options.extra_attributes,
             table_wide_min_columns=options.table_wide_min_columns,
             table_wide_min_row_chars=options.table_wide_min_row_chars,
+            modules=options.modules,
         )
     # Build-time tree transform (BuildExtensions.transform_tree): applied after
     # parse_markdown has already computed tree.toc, but before the TOC and page model
@@ -272,7 +295,7 @@ def _render_document(document: DocumentInput, options: RenderOptions) -> tuple[s
     # tree.toc itself (see RenderOptions.transform_tree).
     if options.transform_tree is not None:
         tree = options.transform_tree(tree)
-    toc = _render_toc(tree, options)
+    toc = _render_toc(tree, options, standalone_page=standalone_page)
     # Held-open-but-empty rail (RenderOptions.toc_rail): the wide-band grid keys
     # off this stamp so the reading column keeps the sidebar layout's position
     # and measure even though this document earned no TOC.
@@ -383,6 +406,11 @@ def _render_source(document: DocumentInput, profile: PrintProfile, options: Rend
     total_bytes = _metadata_size(document, len(document.source_text.encode("utf-8")))
     body = escape(preview)
     title = escape(document.title)
+    source_label = (
+        f'<p class="kpress-source-meta">{escape(document.source_path)}</p>'
+        if document.source_path
+        else ""
+    )
     warning = (
         _render_source_truncation_warning(shown_bytes=shown_bytes, total_bytes=total_bytes)
         if clipped or total_bytes > shown_bytes
@@ -392,8 +420,7 @@ def _render_source(document: DocumentInput, profile: PrintProfile, options: Rend
         f'<article class="kpress kpress-source kpress-{_slug_class(profile)} '
         f'kpress-print-surface" data-kpress-profile="source" '
         f'data-kpress-fonts="{escape(options.font_mode)}">'
-        f'<header class="kpress-source-header"><h1>{title}</h1>'
-        f'<p class="kpress-source-meta">{escape(document.source_path)}</p></header>'
+        f'<header class="kpress-source-header"><h1>{title}</h1>{source_label}</header>'
         f"{warning}"
         '<div class="kpress-code-scroll">'
         f'<pre class="kpress-code"><code class="language-{escape(lang)}">{body}</code></pre>'
@@ -425,7 +452,7 @@ def _render_fragment(
     tree: DocumentTree | None = None
 
     if profile == "document":
-        html, tree = _render_document(document, options)
+        html, tree = _render_document(document, options, standalone_page=standalone_page)
     else:
         html = _render_source(document, profile, options)
     # Inline the icon sprite once so `<use href="#kpress-icon-*">` (server chrome + client
@@ -453,6 +480,26 @@ def _render_fragment(
     )
 
 
+def _module_asset_manifest(tree: DocumentTree | None, options: RenderOptions) -> AssetManifest:
+    """The page-scoped assets of every opt-in module this document used.
+
+    Asked only of a module with usage facts on this tree, so a document that does not
+    use a module carries none of its assets under any asset policy but ``none``.
+    """
+
+    manifest = AssetManifest()
+    if tree is None:
+        return manifest
+    for module in options.modules:
+        usage = tree.module_usage.get(module.module_id)
+        if usage is None:
+            continue
+        manifest = manifest.merged(
+            module.asset_manifest(usage, mode=options.asset_mode, prefix=options.asset_url_prefix)
+        )
+    return manifest
+
+
 def _render_asset_manifest(
     *,
     html: str,
@@ -464,16 +511,21 @@ def _render_asset_manifest(
     if options.asset_policy == "none":
         return AssetManifest()
     if options.asset_policy == "all":
-        return package_asset_manifest(
-            mode=options.asset_mode,
-            prefix=options.asset_url_prefix,
-            mono_font=options.mono_font,
-            mono_weights=options.mono_weights,
-        ).merged(
-            katex_asset_manifest(
+        # "all" keeps its complete base closure; module assets stay page-scoped.
+        return (
+            package_asset_manifest(
                 mode=options.asset_mode,
                 prefix=options.asset_url_prefix,
+                mono_font=options.mono_font,
+                mono_weights=options.mono_weights,
             )
+            .merged(
+                katex_asset_manifest(
+                    mode=options.asset_mode,
+                    prefix=options.asset_url_prefix,
+                )
+            )
+            .merged(_module_asset_manifest(tree, options))
         )
     if options.asset_policy != "auto":
         msg = (
@@ -526,7 +578,7 @@ def _render_asset_manifest(
                 prefix=options.asset_url_prefix,
             )
         )
-    return assets
+    return assets.merged(_module_asset_manifest(tree, options))
 
 
 _INLINE_FONT_URL_RE = re.compile(

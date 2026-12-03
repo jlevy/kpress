@@ -200,4 +200,17 @@ describe("pre-paint bootstrap", () => {
     expect(root.dataset.kpressProseFont).toBeUndefined();
     expect(root.dataset.kpressFontSet).toBeUndefined();
   });
+
+  it("releases the initial TOC state when its module never binds", () => {
+    vi.useFakeTimers();
+    try {
+      runBootstrap();
+      const root = document.documentElement;
+      expect(root.dataset.kpressTocPending).toBe("true");
+      vi.advanceTimersByTime(3000);
+      expect(root.dataset.kpressTocPending).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

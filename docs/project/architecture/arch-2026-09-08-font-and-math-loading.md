@@ -207,7 +207,7 @@ reservation. Host canvas work also needs an explicit completion path: deferring 
 map on screen must not omit it from a PDF. Print visibility is determined by computed
 CSS, which can differ from an element’s `hidden` attribute.
 
-## Trade-offs and Alternatives
+## Trade-Offs and Alternatives
 
 Prepared geometry adds publication work and HTML bytes in exchange for stable initial
 space and less client layout work.

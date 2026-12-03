@@ -40,12 +40,8 @@ pre-commit:
       run: uv --config-file uv.toml run --frozen codespell --write-changes --skip='tests/fixtures/*,tests/golden/accepted/*,tests/e2e/docs/*,*/static/katex/*,*/static/icons/*,*/kpress/licenses/*' {staged_files}
       stage_fixed: true
 
-    # Markdown formatting with flowmark-rs. Whole-repo, not {staged_files}:
-    # flowmark-rs only reads .flowmarkignore relative to its target arg, so
-    # passing subsets bypasses the exclusion list and damages fixtures and
-    # e2e showcase docs. The `glob: '*.md'` filter just means the hook only
-    # fires when at least one staged file is Markdown; the whole-tree scan is
-    # fast (well under a second).
+    # Start at the repository root so Flowmark applies .flowmarkignore to curated
+    # fixtures. Run only when at least one staged file is Markdown.
     format-markdown:
       glob: "*.md"
       run: make format-markdown

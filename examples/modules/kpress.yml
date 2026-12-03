@@ -1,0 +1,27 @@
+sources:
+  - path: content
+
+format:
+  modules:
+    devices:
+      kinds:
+        context: { label: Context, tone: neutral, element: aside }
+    definitions:
+      file: glossary.json
+      glossary_href: glossary.html
+      previews: true
+
+publish:
+  output_dir: public
+  asset_mode: hashed
+
+site:
+  header_html: >-
+    <nav aria-label="Sample documents">
+    <a href="plain.html">Plain Markdown</a> ·
+    <a href="index.html">Structural Devices</a> ·
+    <a href="icons.html">Icon Gallery</a> ·
+    <a href="glossary.html">Glossary</a> ·
+    <a href="combined.html">Combined</a> ·
+    <a href="math.html">Math</a>
+    </nav>

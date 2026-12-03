@@ -1,0 +1,956 @@
+---
+title: "The modern build-system ecosystem and the plugin boundary: lessons for the kpress dialect architecture"
+description: "How the modern build ecosystem handles files-to-files / strings-to-strings transformation with arbitrary plugins: the fast JS/TS bundlers (esbuild, Rolldown, Rspack, Turbopack, Bun, Rollup/Vite/Parcel/swc/Oxc), the remark/unified AST-as-contract framework, the classic language-neutral build lineage (Make/redo/Ninja/Tup/Bazel/Buck2/Nix), static-site generators (Sphinx/MkDocs/Markdoc/Hugo/Zola/Eleventy) as kpress's true peers, and the directly-usable Python-native transformer spine (Lightning CSS, minify-html, esbuild, pyvips), and what all of it teaches the kpress document-dialect design. Central findings: every durable plugin system contracts on text/files or a public spec, never a private internal AST; kpress stays light because it lacks the bundler's module-graph problem; and a near-zero-Node, pip-installable asset pipeline is within reach."
+author: Joshua Levy (github.com/jlevy) with LLM assistance
+---
+# Research: The modern build-system ecosystem and the plugin boundary
+
+**Date:** 2026-06-11 (last updated 2026-06-11)
+
+**Author:** Joshua Levy
+
+**Status:** Complete
+
+## Overview
+
+This research backs the **kpress document dialect** spec
+(`plan-2026-06-11-kpress-document-dialect-rev2.md`). That spec makes a specific
+architectural bet: kpress owns *assembly and the dialect contract*, and pushes content
+semantics out into host-owned **preprocessors** that are files-to-files /
+strings-to-strings, written in any language, and deliberately denied any token or AST
+API into kpress (Principle 2; the “no markdown-parser extension hook” non-goal).
+Packaging downstream is likewise files-to-files pluggable stages.
+
+The JS build-tool world has been solving—and struggling with—exactly this shape of
+problem for over a decade: **arbitrary plugins performing files-to-files and
+strings-to-strings transformations against a performance-critical core.** The question
+this doc answers: how do the modern fast (Rust/Go/Zig) build systems handle plugins,
+what have they learned the hard way, and which of those lessons transfer to kpress:
+either to borrow, to deliberately avoid, or to reassure us we are on the right path.
+
+The motivating decision: validate (or correct) the Rev 2 architecture before it ships
+its two enabling seams, and harvest concrete patterns for the parts the spec flags as
+weak: preprocessor orchestration, cache correctness, and the Rust-portability claim.
+
+This revision broadens the original scope (the fast JS/TS bundlers) to the wider build
+ecosystem the same problem lives in: the **remark/unified** content-transformation
+framework (the one major system that makes a *public* AST the plugin contract, and
+largely succeeds); the **classic, language-neutral build lineage** (Make, redo, Ninja,
+Tup, Bazel, Buck2, Nix) that solved files-to-files-with-caching decades before the
+bundlers; **static site generators** (Sphinx, MkDocs, Markdoc, Hugo, Zola, Eleventy,
+Jekyll), which are kpress’s true peers and split on exactly the text-vs-AST axis below;
+and the **directly-usable standalone transformers** (Lightning CSS, esbuild, and a
+surprisingly complete set of `pip`-installable Rust-backed wheels) that drop cleanly
+into kpress’s Python build phases.
+Two design steers from the spec author shape the recommendations: orchestration should
+be **straight Python** (no workflow framework), and the build-tool/workflow frameworks
+are valuable as *sources of abstractions to reimplement*, never as dependencies to
+adopt.
+
+## Questions to Answer
+
+1. How do fast Rust/Go/Zig-cored build systems expose plugins, and what crosses the
+   native↔plugin boundary: strings, files, or ASTs?
+2. What do these tools **deliberately refuse** to let plugins do, and why?
+3. What is the right level for a plugin contract, and is kpress’s “dialect as contract”
+   at that level?
+4. Why are these tools so heavy to set up, and does that heaviness apply to kpress?
+5. Can kpress **work alongside** these tools rather than competing with them?
+6. What concrete patterns should kpress borrow for orchestration and caching?
+7. Is the Rust-portability claim (flowmark → flowmark-rs) well-founded?
+8. Where do **static site generators**—kpress’s true peers—sit on the text-vs-AST
+   axis, and what do their extension and incremental-build models teach?
+9. Which standalone transformers drop **cleanly into a Python build** (pip wheel vs
+   single binary vs npm), and what is the best near-zero-Node asset pipeline?
+10. remark/unified makes a *public* AST the plugin contract and largely succeeds: does
+    that refute the text-not-AST thesis, or sharpen it?
+
+## Scope
+
+Included: the plugin architecture, boundary design, and extensibility trade-offs of
+esbuild, Rolldown, Rspack, Turbopack, Bun (native cores); Rollup, Vite, Parcel, unplugin
+(the JS plugin lingua franca and pipeline-stage models); swc, Oxc, Lightning CSS,
+Tailwind Oxide (the AST-plugin cautionary tale and the native-reimplementation trend);
+incremental-cache correctness (Turbopack, Parcel, Turborepo/Bazel); **remark/unified**
+(mdast/hast/MDX); the **classic build lineage** (Make/redo/Ninja/Tup/Bazel/Buck2/Pants/
+Shake/Nix); **task runners and monorepo caches** (Turborepo/Nx/moon/Earthly) and
+**Python workflow engines** (doit/Snakemake) as *pattern sources only*; **static site
+generators** (Sphinx, MkDocs, Markdoc, MyST, Hugo, Zola, Eleventy, Gatsby, Jekyll,
+Pelican); and the **standalone Python-native / single-binary transformer toolchain**
+(Lightning CSS, minify-html, esbuild, pyvips/Pillow, pyoxipng, fonttools, brotli/zstd,
+selectolax).
+
+Excluded: HMR/dev-server internals, bundle-splitting algorithms, and JS-runtime concerns
+that have no analog in a document CMS. Performance multipliers cited from vendors are
+flagged and not independently benchmarked.
+
+## Findings
+
+### 1. Nobody exposes the AST to plugins: the boundary is text or files
+
+The single most consistent finding across every tool surveyed: **the plugin contract is
+source text and file paths, never the tool’s internal parse tree.**
+
+- **esbuild (Go)** has exactly five hooks (`onResolve`, `onLoad`, `onStart`, `onEnd`,
+  `onDispose`) and exchanges only strings, paths, and file contents.
+  The docs state the refusal plainly: modifying the AST is not possible, “to preserve
+  the excellent performance characteristics of esbuild as well as to avoid exposing too
+  much API surface … and [to not] prevent improvements that involve changing the AST.”
+  Evan Wallace, on why he won’t even expose the internal Go AST: it “is not designed for
+  this use case at all … uses a lot of internal data structures, has implicit invariants
+  … does some weird things for performance reasons.”
+  His prescription is *exactly the kpress layering*: “preprocess the input …
+  post-process the output … or replace esbuild entirely.”
+- **Rollup (JS),** the de-facto plugin lingua franca, makes its richest hooks
+  (`transform(code, id)`, `load`, `renderChunk(code)`) take and return **plain source
+  strings**. A plugin can be a pure string-to-string function; Rollup re-parses returned
+  code with its own parser, so plugins never bind to Rollup’s node shapes.
+  (The `ast` field is optional and rarely used.)
+- **Rolldown (Rust/Oxc)**, **Rspack (Rust)**, **Bun (Zig)** all keep their native AST
+  internal and pass strings/paths across the boundary.
+  Rspack’s loaders operate on UTF-8 strings/Buffers; Bun’s `onLoad` returns `contents` +
+  a loader; Rolldown’s plugins get `this.parse` but not the internal Oxc tree.
+
+The contrast that proves the rule is **swc**, which made its **internal AST the plugin
+contract** (plugins compiled to WASM, operating on the serialized AST). The result is a
+years-long, well-documented disaster:
+
+- **ABI / schema versioning hell.** Adding, removing, or renaming any field on any AST
+  node breaks existing plugins.
+  The swc maintainer calls this “by far the biggest blocker for the official release for
+  the plugin feature” (issue #5060). Users need a *compatibility matrix* and a web
+  lookup tool (plugins.swc.rs) to pair plugin builds with host versions; plugins must be
+  recompiled and republished on host updates.
+- **Serialization cost.** The original zero-copy format (rkyv) required exact
+  memory-layout agreement; the fix toward a self-describing format (CBOR) plus
+  `Unknown`/default fields to survive additive changes cost ~3–5× in
+  serialization/invoke latency (single-PR benchmark, #9470), and still only rescues
+  *additive* changes; removals/renames remain hard breaks.
+
+Oxc states the underlying physics directly: “ASTs are really big — much much larger than
+the source code they represent,” and serializing them across a language boundary is “the
+biggest barrier to performant interop,” compounded by GC pressure when rehydrating into
+JS objects. This is why Oxc refuses JS transform plugins outright and swc abandoned JS
+for WASM.
+
+> **Why this works, and the precise rule.** The naive version is “text beats AST.” The
+> exact version, which the remark/unified case (Finding 8) forces, is: **never expose
+> your *private, internal* AST; a *public, separately-specified* AST can be a durable
+> contract, but only within one runtime.** Source text (and a restricted HTML profile)
+> changes only when the *language* changes; an internal AST changes every time the
+> *tool’s implementation* changes, which is why binding plugins to it forces a
+> version-compatibility matrix onto users.
+> “A compatibility matrix is a smell.” A text/files contract never needs one.
+> kpress goes one step further than even a public AST spec: it has *no tree schema to
+> version at all*.
+
+**Direct read for kpress:** Rev 2’s Principle 2 (“no token APIs, no Python-only
+callbacks at these layers”) and the sealed-parser non-goal are not merely defensible:
+they are the *independently rediscovered industry consensus*. The kpress dialect (a
+restricted HTML profile and sidecar JSON) is a text/file contract at exactly the level
+esbuild, Rollup, and unplugin converged on.
+We are protecting ourselves from the swc trap by construction.
+
+### 2. The portable plugin core is tiny: resolve → load → transform
+
+**unplugin**—the meta-framework that runs one plugin across Vite, Rollup, webpack,
+esbuild, Rspack, Rolldown, Farm, and Bun—reveals the greatest-common-divisor of every
+bundler’s plugin model.
+The *universally* supported hooks are exactly three:
+
+- **resolveId:** turn a name/specifier into an id (string → id)
+- **load:** turn an id into source text (id → string)
+- **transform:** turn source text into source text (string → string)
+
+plus lifecycle (`buildStart`/`buildEnd`/`writeBundle`). Everything richer—`enforce`
+ordering, `watchChange`, AST access, output-graph manipulation—is **non-portable** and
+lives behind per-tool escape hatches.
+
+Two adjacent patterns are worth lifting:
+
+- **The `resolveId`/`load` + `\0` virtual-module handshake.** To inject content that is
+  not a file on disk, a plugin recognizes a magic specifier in `resolveId`, returns a
+  sentinel-prefixed id (`\0`, which signals “other plugins keep out”), and serves the
+  text from `load`. No temp files, no AST: pure strings.
+  This is the canonical way build tools model *synthetic/generated data in a file-shaped
+  pipeline*.
+- **`this.emitFile` / asset emission.** Rollup/Vite let a plugin emit an arbitrary
+  output file and get back a stable reference id, decoupling “I produced this artifact”
+  from “here is its final hashed URL.”
+
+### 3. Pipelines are typed, ordered, named stage lists: Parcel is the reference
+
+**Parcel 2** models a build as a fixed sequence of **named plugin stage types**, each
+selected by name (via glob maps) in `.parcelrc`:
+
+```
+resolvers → transformers → bundler → namers → runtimes → packagers → optimizers → compressors
+```
+
+The data flow is explicit and typed: specifier → file path → asset(s) → asset graph →
+bundle graph → filename → packaged file → optimized file → compressed file.
+Each stage type has a defined *arity*: resolvers and namers are **ordered lists** (run
+until one returns); transformers and optimizers are **series pipelines**; the bundler is
+a **single** plugin.
+A `"..."` spread token extends a default pipeline without re-specifying it.
+
+This is a mature, legible validation of kpress’s own “three-shapes guardrail (published
+data, registries, **ordered stage lists**)” and its packaging layer [4]. Parcel shows
+the shape works at production scale and gives a vocabulary for it.
+
+### 4. The heaviness is the module graph, which kpress does not have
+
+JS build tools are heavy *even when “zero-config.”* The Turbopack team is explicit about
+why: build artifacts “form complex many-to-many relationships with input files.”
+The weight is inherent to five tightly-coupled, whole-program problems:
+
+- **resolution** (every import specifier → a real file, across Node resolution,
+  `exports` maps, symlinks, workspaces),
+- **bundling** (build the whole module graph),
+- **tree-shaking** (whole-program dead-code analysis across ESM + CJS + dynamic import),
+- **code-splitting** (compute chunk boundaries for shared deps),
+- **HMR** (maintain a live graph and hot-swap modules).
+
+Zero-config does not remove this weight; it relocates it from your config file into the
+tool’s engine. These tools lean on multi-core parallelism and elaborate incremental
+caches precisely to *manage graph complexity.*
+
+> **The key liberating insight for kpress:** kpress documents are **independent**:
+> there is no import graph between content pages, no tree to shake, no chunks to split,
+> no live graph to hot-swap.
+> kpress does not share the bundler’s core problem, so it must **not** inherit the
+> bundler’s machinery.
+> “A Python script and the kpress library builds an entire site” is not kpress being
+> primitive; it is kpress correctly declining a problem it does not have.
+> The plugin pain in bundler-land is largely a consequence of plugins needing to
+> participate in the *module graph* (virtual modules, resolution, HMR boundaries),
+> which kpress’s documents simply don’t.
+
+### 5. Cache correctness is input fingerprinting, and there are two schools
+
+This finding directly answers the spec’s sharpest admitted weakness—“Where Rev 2
+strains #1: kpress’s publish cache cannot see preprocessor inputs (a stale dialect file
+looks fresh)”—and the open question on preprocessor cache awareness.
+
+The whole field reduces correctness to: **fingerprint a transform’s inputs so a stale
+output is detected.** Two schools:
+
+- **Automatic capture** (Turbopack’s `turbo-tasks`, Parcel).
+  Turbopack memoizes every function; *reading* a value-cell records the reading function
+  as dependent on it, so the dependency graph is captured automatically at read time:
+  “the cache cannot go stale because the dependency edges are captured automatically.”
+  Parcel automatically tracks all files, config, plugins, and dev-deps and granularly
+  invalidates. Powerful, but it requires owning the execution model (every transform runs
+  *inside* the engine).
+- **Explicit declared-inputs and content hash** (Turborepo, Bazel).
+  A task declares its inputs and outputs; the tool content-hashes the inputs (plus
+  config and relevant env), and a cache hit restores declared outputs.
+  Simpler, no special runtime, but **only as correct as the declaration is complete**
+  (the classic hermeticity pitfall: an undeclared input is a silent staleness bug).
+
+**For kpress:** a host Python `build.py` orchestrating external preprocessors cannot use
+the automatic-capture model (it does not own the preprocessors’ execution).
+The pragmatic fit is the **Turborepo/Bazel school**: each preprocessor invocation
+declares its inputs (source files and the preprocessor’s own version/config), content-hash
+them, and skip re-running when the hash is unchanged, emitting the dialect file only on
+a miss.
+The spec already leans here (“the worked example should at least show mtime-based
+skipping”); content-hashing is the strict upgrade over mtime, and the honest caveat to
+document is that **under-declared inputs are the failure mode**, which is exactly why
+this stays host orchestration and never kpress machinery.
+
+### 6. The native-reimplementation trade, and why kpress escapes it
+
+Lightning CSS (Rust, replacing the PostCSS chain), Tailwind v4’s Oxide engine (Rust),
+and Oxc (one shared Rust AST under a linter/formatter/transformer/minifier) all make the
+same bet: a **native, JS-AST-free, multi-threaded core covering the common 90%** beats
+an open plugin ecosystem covering 100%. The gain is 1–2 orders of magnitude plus a
+unified pipeline; the loss, every time, is **the long tail of community plugins**
+(Lightning CSS cannot run the 350+ PostCSS plugins; Oxlint does not host the ESLint
+plugin world).
+
+The tools that *kept* an open plugin ecosystem on a native core (Rolldown, Rspack) pay
+the **Rust↔JS boundary cost** and engineer hard around it: napi-rs bindings,
+ThreadsafeFunction (which funnels all JS callbacks back through a single thread), and
+**hook filters evaluated in Rust before crossing into JS** so a plugin only fires on
+matching files (Rolldown measured 10 naive JS plugins at 3.74× slower; filters brought
+it back to ~1×). esbuild pioneered this by evaluating its `filter` regex in Go, not JS.
+
+> **kpress gets the native speed without the closed ecosystem, because its boundary is
+> the *process*, not in-process FFI.** A Rust preprocessor and a Python preprocessor are
+> interchangeable because they meet at the dialect (files/strings), so kpress can adopt
+> native speed *per preprocessor* without ever closing the contract or paying an FFI/ABI
+> cost. The native tools had to choose between “fast closed core” and “slow open
+> boundary”; kpress’s files-as-contract sidesteps the dilemma.
+> This only works because kpress’s granularity is **coarse** (a handful of large
+> documents), where subprocess spawn cost is negligible. The same subprocess boundary
+> would be fatal for a bundler touching thousands of modules.
+> The granularity difference is *why* kpress may do what a bundler cannot.
+
+### 7. The Rust-portability claim is well-founded, with one caveat
+
+flowmark → flowmark-rs is the same move the whole industry made: swc, Lightning CSS,
+Tailwind Oxide, and Oxc all demonstrate that **strings-to-strings / files-to-files
+transforms port cleanly to Rust** for 10–100× speedups.
+The spec’s trajectory claim (“the shape is deliberately Rust-portable”) is correct and
+well-precedented.
+
+The caveat worth recording: those ports earned their speed by **also** closing their
+plugin ecosystems. kpress only keeps the Rust path *and* the open ecosystem because the
+contract lives at the dialect, not at a plugin ABI. The lesson is to **hold the contract
+at the files/strings level forever**: the moment a future kpress is tempted to expose
+an in-process Rust preprocessor API richer than “bytes in, bytes out,” it re-enters
+swc’s versioning hell.
+
+### 8. remark / unified: when AST-as-contract works
+
+The strongest case *against* this doc’s thesis is **unified** (remark/rehype), which
+makes the AST **the** plugin contract and largely succeeds.
+Examining *why* it succeeds sharpens the thesis rather than weakening it.
+
+unified runs a three-phase pipeline—**parse → run → stringify**—over public
+syntax-tree specs: `remark-parse` turns markdown into **mdast** (Markdown AST),
+`remark-rehype` bridges mdast → **hast** (HTML AST), and `rehype-stringify` emits HTML.
+Plugins are attachers returning a transformer `(tree) => tree` that mutate the tree in
+place (via `unist-util-visit`). Crucially, mdast and hast are **separately specified,
+independently versioned public standards** in their own repos, not a tool’s private
+in-memory type. That single fact is what rescues the AST-as-contract model that swc’s
+private AST doomed.
+
+This yields a **three-point contract-stability spectrum**:
+
+- **swc:** plugins bind to the tool’s *private, internal* AST, serialized over a WASM
+  ABI. Breaks on every implementation refactor (continuously).
+- **remark:** plugins bind to a *public, separately-versioned* AST spec.
+  Breaks rarely and on a public schedule: the remark 13 micromark rewrite swapped the
+  entire parser internals while mdast-tree plugins kept working.
+  (mdast still ships breaking majors: documented node renames like
+  `horizontalRule`→`thematicBreak`, so this is *rarer*, not *never*; and the
+  parser-*extension* sub-layer, now a two-part `micromark-extension-*` + `mdast-util-*`,
+  took swc-grade damage in that rewrite.)
+- **kpress:** plugins bind to a *restricted HTML profile and JSON sidecars* (text/files).
+  Breaks only when HTML itself changes—effectively never—because there is no tree
+  schema to version at all.
+
+remark earned most of swc’s stability by *promoting its AST to a public spec*; kpress
+gets the rest by *not having a tree contract*. The catch: remark’s stability is
+**JS-runtime-locked**: `markdown-rs` ports the mdast *schema* to Rust, but the
+*plugins* don’t port.
+So remark is a viable kpress **preprocessor substrate for JS hosts** (parse →
+restructure → emit dialect HTML and sidecars, files-to-files, kpress untouched), but it
+pulls in Node and advances no Rust-portability.
+The borrow worth keeping: unified’s factoring of unist and mdast/hast as separate
+versioned specs is the model for **versioning the kpress dialect as a named,
+separately-documented spec**: the dialect is to kpress what mdast is to remark.
+
+Finally, **MDX vs kpress islands: the same problem, opposite execution model.** MDX
+compiles components-in-markdown to **JavaScript** a framework must *execute* to produce
+HTML (runtime-locked *and* execution-locked); kpress islands are **sanitized HTML born
+once, server-side**: inert text, no runtime, no hydration.
+MDX makes “component in prose” a code-execution problem; kpress makes it a
+sanitized-markup problem.
+
+> **Verdict: [PATTERN-ONLY] as architecture.** The lesson is the public-AST-spec idea,
+> not a tree API in kpress’s core, **with a narrow [USE-DIRECTLY] carve-out** for
+> remark as a JS-host preprocessor substrate (Node cost accepted, Rust-portability not
+> advanced).
+
+### 9. The allied build lineage: kpress is redo/Shake for documents, not primitive Make
+
+The files-to-files-with-caching problem the JS bundlers wrestle with was solved decades
+earlier by a **language-neutral build lineage** with no module graph in sight, which is
+exactly kpress’s altitude.
+The organizing lens is *Build Systems à la Carte* (Mokhov, Mitchell & Peyton Jones,
+2018): every build system factors into a **Rebuilder** (mtime → verifying traces →
+constructive traces / content-addressed) × **Scheduler** (topological → restarting →
+suspending). Read through it, the slogan “JS bundlers reinvented Make” is wrong in a
+useful way: **they reinvented something between Shake and Bazel** (dynamic dependencies
+\+ verifying traces + early cutoff), then welded it to the JS module graph so none of it
+is reusable. The classic lineage offers the same incremental-correctness power
+*graph-free and language-neutral*.
+
+This gives a concrete **antidote ladder for strain #1** (“a stale dialect file looks
+fresh”), in increasing cost/correctness:
+
+- **Rung 1, mtime (Make):** what the spec currently proposes; the documented source of
+  both spurious *and* missed rebuilds.
+  The anti-pattern to beat.
+- **Rung 2, content-hash with early cutoff (redo, Shake, Ninja, Gradle):** the cheap
+  correct default. Needs no framework: just the ~30-line helper of Finding 5. **This is
+  the recommendation.**
+- **Rung 3, content-addressed shared cache (Bazel, Buck2, moon):** available
+  off-the-shelf via the open **Bazel remote-cache protocol** (`bazel-remote`, which
+  `moon` also speaks) if shared CI/contributor caching is ever wanted, *without
+  adopting any of those build tools*.
+
+Three named antidotes to under-declaration, as a sub-ladder: **(a) declared-input
+hashing** (Bazel/Turborepo: only as correct as the declaration; the spec’s lean), **(b)
+used-subset dep-files** (Buck2: declare conservatively, invalidate on what was actually
+read), **(c) auto-traced read-sets** (Tup, redo: observe real file opens; *cannot*
+under-declare, at the cost of FUSE/strace portability. Tup’s macOS friction keeps it
+pattern-only). And the piece declared-input hashing usually forgets—**Shake’s
+“oracle”**: fold the *preprocessor version/config* into the hash as a first-class
+non-file dependency.
+kpress already has the operational form of the oracle in hand: **`uv.lock` pins the
+preprocessor toolchain**, so the tool version is available to mix into the cache key
+with no new tool (no need for `mise`, doit’s `config_changed`, or a Nix flake, though
+**Nix** is the purest expression of the rung-3 ideal, content-addressing the *entire*
+toolchain, and is worth a `[PATTERN-ONLY]` mention).
+
+Of the orchestration tools themselves, only **redo** (apenwarr’s, per-target `.do`
+scripts, runtime-declared deps via `redo-ifchange`, content-stamp via `redo-stamp`,
+early cutoff) is light enough to actually model a kpress build; it’s the concrete shape
+to copy in straight Python, not adopt.
+The verdict to record: **don’t say “reinvented Make, worse.”** Say *kpress’s “Python
+program + library + content-hash skip” is redo/Shake for documents, a well-precedented
+Rebuilder×Scheduler point, not a primitive one.*
+
+### 10. Static site generators are kpress’s true peers, and they split on the same axis
+
+The closest prior art is not bundlers at all; it is the static-site-generator world, and
+it divides on **exactly the text-vs-AST axis of Finding 1**:
+
+- **AST-as-contract camp (the swc trap, in SSG form):** docutils/Sphinx node tree,
+  Python-Markdown’s block/tree/inline *treeprocessors*, remark/rehype (Astro, Gatsby).
+  They live with version-coupling pain, and **Sphinx has kpress’s exact admitted
+  weakness**: a known transitive-dependency cache limitation (#5506) where a stale page
+  looks fresh.
+- **Text/dialect camp (kpress’s camp):** Hugo shortcodes and render hooks, Zola
+  shortcodes, MkDocs’s string-only event API, Markdoc’s schema-validated tags,
+  MyST/Sphinx directives.
+
+The sharpest analogies, ranked:
+
+- **Markdoc (Stripe): the closest analog to kpress’s *dialect itself*.** One syntactic
+  extension (`{% tag %}`) declared in a **schema** with typed/validated attributes;
+  “docs as data, not docs as code”; a bad attribute **throws** instead of silently
+  mis-rendering. It validates kpress’s central bet and argues kpress should
+  **schema-validate its `k-*` tags and JSON sidecars.**
+- **MkDocs: the closest *plugin-model* analog.** A pure **string-contract event API
+  that exposes no AST**: `on_page_markdown` (string→string) and `on_page_content`
+  (decorate rendered HTML) map almost exactly onto kpress’s “preprocessor produces
+  dialect, front-end decorates assembled HTML” split, just in-process.
+  Its `event_priority()` ordering validates the “ordered stage list” guardrail.
+- **MyST: the markdown-dialect precedent.** A CommonMark superset whose `:::`-fence
+  directives are chosen for **graceful degradation in non-MyST renderers**, the same
+  “declare a recognizable surface syntax that round-trips” instinct behind kpress’s
+  `k-*` tags.
+- **Python-Markdown: directly relevant and a microcosm of the whole debate.** Its
+  **pre/postprocessors are string→string (safe); its block/tree/inline processors bind
+  the ElementTree (the AST trap).** Lesson for a host: a preprocessor that needs
+  markdown should use Python-Markdown but **confine custom logic to
+  pre/postprocessors**, keeping its own contract at text.
+- **Hugo render hooks and shortcodes:** the purest large-scale proof that *declared
+  surface syntax and output-rewrite hooks* covers “extend markdown” with **no plugin API
+  and no exposed parser AST**. (Accuracy: Hugo’s persistent cache is asset-level; its
+  page incrementalism is watch-mode/in-memory, not a persistent cross-run page cache.)
+- **Zola: the cautionary boundary case.** “No plugins by design,” shortcodes only.
+  It buys simplicity by **closing extensibility**, the opposite of kpress’s “simple
+  simple, complex possible,” and the reason kpress’s out-of-process seam matters:
+  Zola-grade core simplicity *without* sacrificing arbitrary extension.
+- **Eleventy `addDependencies` / Jekyll `regenerate: true`:** two peers’ honest answers
+  to the cache weak spot.
+  Eleventy is the **declared-input school** working in an SSG; Jekyll’s per-document
+  **force-rebuild override** is the field-proven escape hatch for when declared inputs
+  are inevitably incomplete.
+  Both are directly adoptable conventions.
+
+> **The genuine novelty, stated honestly.** *Every* text-camp SSG keeps the transform
+> **in-process and in the tool’s own language** (Hugo templates, MkDocs string events,
+> Pelican signals, Eleventy `addExtension`). **kpress alone pushes the transform to a
+> separate-process, language-agnostic preprocessor and contracts purely on output
+> files** (restricted HTML and JSON sidecars).
+> Nothing in the SSG or bundler ecosystem contradicts this; it is the natural
+> consequence of choosing a files/strings contract (which they endorse) *and* refusing
+> to be a framework (which only Zola also does, but Zola pays with a closed core).
+> The incremental-cache weak spot, meanwhile, is **universal**: Sphinx, Jekyll, and
+> Eleventy all live with “the cache can’t see every input.”
+> It is not a kpress defect; kpress’s job is to ship the best-known mitigations
+> (declared-input hashing, Shake-oracle for the tool version, and a Jekyll-style
+> force-rebuild override), not to claim a cure the whole field lacks.
+
+### 11. The directly-usable asset spine is near-zero-Node, pip-installable
+
+The most actionable finding: the standalone transformers that drop *cleanly* into
+kpress’s Python build phases are, for almost everything kpress needs, **native `pip`
+wheels or single self-contained binaries: no Node toolchain at build time.** Judged on
+integration (pip wheel > single static binary you `subprocess` > npm/npx > full JS
+project), not features:
+
+- **HTML (phase [4]):** **`minify-html`** (PyO3 wheel, v0.18.1): minifies the assembled
+  HTML *and*, opt-in, its inline CSS/JS, because it **embeds Oxc and Lightning CSS
+  internally** (verified verbatim from its PyPI summary).
+  One in-process call gets you a Rust HTML minifier *and* the Oxc JS minifier, zero
+  Node.
+- **CSS (phase [4]/[1]):** **Lightning CSS**: minify, autoprefix via `targets`,
+  nesting, `@import` bundling.
+  The fullest path is the **single native binary** (extracted from the npm tarball, runs
+  Node-free). The **`lightningcss` PyPI wheel (v0.3.1)** is in-process but third-party,
+  **Alpha, and exposes only a subset** (`process_stylesheet`, `bundle_css`,
+  `calc_parser_flags`): fine for minify + targets + nesting + bundle; verify before
+  relying on anything beyond that.
+- **JS (phase [4]):** **esbuild** as a dumb `--minify` (optionally `--bundle`) step, a
+  single Go binary that runs without Node.
+  kpress’s plugin JS has no module graph, so plain per-file minify suffices;
+  `minify-html` already covers inline scripts.
+  (Note: `pip install esbuild` is a *community* wrapper around the official binary; the
+  clean path is the vendored binary, not a wheel.)
+- **Images / fonts (phase [4]):** **`pyvips`** (libvips, the engine `sharp` wraps) or
+  **`Pillow`** for resize/WebP/AVIF, then **`pyoxipng`** for a lossless PNG pass;
+  **`fonttools` / `pyftsubset`** for woff2 subsetting (the single clearest pick in the
+  survey). All pure wheels, no system libs, no Node.
+- **Precompression (phase [4]):** **`brotli`** (q11) + **`zstandard`** (level 19; stdlib
+  `compression.zstd` on Python 3.14+) + stdlib **`gzip`** (with `mtime=0` for
+  determinism).
+- **HTML enrichment (phase [2]-adjacent):** the postprocess pass (table-wrap, lazy
+  images, link `rel`/`target`) wants a fast parse→mutate→serialize: **`selectolax`**
+  (Lexbor, the fast pick) or **`lxml`** (richer API). Both pure wheels.
+
+Two of these are **already kpress dependencies**: `latex2mathml>=3.81.0` (server-side
+math → MathML, a clean phase-[1] tool) and the optional `brotli>=1.2.0` extra.
+The recommended **dependency ladder** is
+`stdlib > pure-Python wheel > native-binding wheel > vendored self-contained binary > Node CLI > JVM/headless-browser`,
+stopping at “vendored binary” (esbuild and Lightning CSS) for the default and reaching
+Node territory (SVGO, Tailwind, Mermaid) only per-site, per-need.
+The Node ecosystem buys *nothing* over a wheel for images (`pyvips` equals `sharp`),
+CSS-minify-in-a-chain (`csso`/`cssnano`/PostCSS, the ecosystem kpress is leaving), or
+HTML-minify (`html-minifier-terser`, dormant; `minify-html` displaces it).
+The honest exception is **SVG**: best-in-class is SVGO (Node); the pure-Python `scour`
+works but is dormant. Default to `scour`, reach for SVGO only if SVG payload is proven
+heavy.
+
+> **This sharpens the doc’s “work alongside” story (Option B).** For kpress’s *own*
+> assets you don’t even need a subprocess boundary: you `import` a wheel and call it
+> in-process. The whole CSS/HTML/image/font/compress pipeline can be `pip install`, zero
+> Node, with two optional vendored binaries (esbuild, Lightning CSS) for maximum CSS/JS
+> fidelity. **One ordering constraint:** enrich (phase [2]) → minify → rewrite
+> `url()`/`@import` refs + fingerprint + SRI (leaves-first) → precompress, so every
+> content hash is taken over final bytes.
+
+## Key Insights
+
+1. **kpress’s most contested choice is the industry consensus.** Refusing a parser/AST
+   hook and contracting on text/files is precisely what esbuild, Rollup, and unplugin
+   independently converged on, and exactly what swc’s AST-contract pain warns against.
+   This is strong external validation to cite in the spec, not a risk to defend.
+
+2. **“Heavy to set up” is a property of the module-graph problem, not of build tools in
+   general.** kpress doesn’t have that problem, so its lightness is principled, not
+   immature. The spec’s “simple simple, complex possible” framing is the same instinct
+   esbuild/Bun express as “narrow API, escape hatch to replace the tool.”
+
+3. **The most radical core had no plugins at all.** Turbopack—the cleverest
+   incremental engine surveyed—shipped *no* public plugin API; its fine-grained
+   memoization makes arbitrary plugins hardest to admit.
+   A caution: an over-clever core can foreclose the very extensibility that is kpress’s
+   whole point. kpress keeps extensibility cheap by keeping the core *un*-clever about
+   content (it transports, never interprets).
+
+4. **Borrow the boundary tricks, not the bundler.** The valuable, transferable patterns
+   are small and specific: Parcel’s typed/named stage list, the `\0` virtual-module
+   handshake for synthetic data, pre-crossing filters to skip irrelevant preprocessors,
+   and declared-input content-hashing for cache correctness.
+   None of these require kpress to become a bundler.
+
+5. **The thesis is sharper than “text beats AST.”** remark/unified proves a *public,
+   separately-versioned* AST can be a durable contract; swc proves a *private, internal*
+   one cannot. The real variable is private-and-implementation-coupled vs.
+   public-and-spec-versioned, and how slowly the bound surface evolves.
+   kpress goes one rung further by versioning no tree at all (only HTML and a documented
+   dialect), which is why the dialect itself deserves to be a *named,
+   separately-documented spec* (the unist/mdast move).
+
+6. **Static site generators are the real peer set, and the cache weak spot is
+   universal.** Markdoc, MkDocs, MyST, and Hugo are closer kin than any bundler, and
+   they sit in kpress’s text/dialect camp.
+   The “a stale page looks fresh” problem is shared by Sphinx, Jekyll, and Eleventy
+   alike, so it is not a kpress defect to apologize for, but a known hazard to mitigate
+   with the field’s best answers (declared-input hashing, the tool-version oracle, a
+   force-rebuild override).
+
+7. **The asset pipeline can be near-zero-Node, pip-installable.** This is stronger than
+   the original “delegate via npx” framing: `minify-html` (which embeds Oxc and Lightning
+   CSS), `pyvips`/`Pillow`, `pyoxipng`, `fonttools`, and `brotli`/`zstd` are all wheels
+   you `import`, not subprocess, and `latex2mathml` and `brotli` are already kpress deps.
+   Two optional vendored binaries (esbuild, Lightning CSS) cover maximum CSS/JS
+   fidelity; Node tools become opt-in only.
+
+8. **Orchestration is straight Python; the frameworks are idea-mines.** kpress is
+   “redo/Shake for documents,” a well-precedented Rebuilder×Scheduler point, not
+   primitive Make. Per the spec author’s steer, the worked example should be plain Python
+   (stdlib hashing + `watchfiles` + `concurrent.futures`), borrowing *abstractions* from
+   redo/Ninja/Bazel/doit (content-hash early-cutoff, the Shake oracle, declared inputs)
+   without taking on any framework’s dependency or release cadence.
+
+## Comparison Matrix
+
+How the surveyed tools sit, with kpress added to show where its choices land.
+“Boundary” = what crosses between the fast core and a plugin.
+
+| Tool | Core lang | Where plugins run | What crosses the boundary | AST exposed? | Plugin status |
+| --- | --- | --- | --- | --- | --- |
+| **esbuild** | Go | JS child process (IPC) or in-proc Go | strings / paths / contents | No (refused, on record) | Stable, frozen by design |
+| **Rollup** | JS | in-process JS | source strings (+ optional AST) | Optional, host re-parses | Stable; the lingua franca |
+| **Vite** | JS (Rollup/Rolldown) | in-process JS | strings; `\0` virtual modules | Via Rollup only | Stable |
+| **Rolldown** | Rust / Oxc | Node via napi-rs | strings / paths; filters run in Rust | No | 1.0; default in Vite 8 |
+| **Rspack** | Rust | Node via napi-rs | strings; loaders composed JS-side | No (read-only hooks) | Stable (2.0) |
+| **Turbopack** | Rust | JS loaders across boundary | strings (loader subset only) | No | **No plugin API** |
+| **Bun** | Zig | in-process (embedded JSC) | strings (UTF-8→16); native `onBeforeParse` | No | JS stable; native experimental |
+| **swc** | Rust | WASM, in-process | **the serialized *private* AST** | **Yes, and it hurts** | Chronic ABI-versioning pain |
+| **remark/unified** | JS | in-process JS | **mdast / hast: a *public* AST spec** | **Yes, but a public, separately-versioned spec** | Mature; de-facto markdown-AST standard |
+| **Parcel** | JS (+ Rust hot paths) | in-process JS, named stages | files / strings / assets by stage | No | Stable; typed stage pipeline |
+| **kpress** | Python | **separate process / subprocess** | **files + strings (the dialect) + JSON sidecars** | **No (by principle)** | Proposed (Rev 2) |
+
+The swc/remark/kpress rows are the contract-stability spectrum: private AST → public AST
+spec → no tree schema at all.
+
+### Allied tools: direct usability from a Python `build.py`
+
+The second, more actionable matrix: which standalone tools drop *cleanly* into a host
+build, judged on invocation, not features.
+“No Node?” means no Node runtime needed at build time.
+CLEAN = pip wheel or single self-contained binary, zero/near-zero config.
+
+| Tool | Phase | What it does | How you call it | No Node? | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| **minify-html** | [4] | HTML minify + inline CSS/JS (embeds Oxc + Lightning CSS) | pip wheel | ✅ | **CLEAN** |
+| **latex2mathml** | [1] | LaTeX → MathML (already a kpress dep) | pip wheel | ✅ | **CLEAN** |
+| **pyvips / Pillow** | [4]/[1] | image resize + WebP/AVIF/PNG/JPEG | pip wheel | ✅ | **CLEAN** |
+| **pyoxipng** | [4] | lossless PNG crush | pip wheel | ✅ | **CLEAN** |
+| **fonttools / pyftsubset** | [4] | font subset → woff2 | pip wheel | ✅ | **CLEAN** |
+| **brotli / zstandard / gzip** | [4] | precompression (`.br`/`.zst`/`.gz`) | wheel / stdlib | ✅ | **CLEAN** (brotli already a dep) |
+| **selectolax / lxml** | [2] | fast HTML parse→mutate→serialize (enrichment) | pip wheel | ✅ | **CLEAN** |
+| **strif** | orch. | content-hash + atomic write (already a kpress dep) | pip wheel | ✅ | **CLEAN** |
+| **watchfiles** | orch. | Rust-backed `--watch` with debounce | pip wheel | ✅ | **CLEAN** |
+| **the ~30-line hash helper** | orch. | declared-input content-hash skip | stdlib (`hashlib`) | ✅ | **CLEAN** |
+| **Pandoc** | [1] | foreign formats (docx/rst/…) → md/HTML | pip wheel (`pypandoc-binary`) | ✅ | **CLEAN** |
+| **D2** | [1] | text → SVG diagrams | single Go binary | ✅ | **CLEAN** |
+| **Lightning CSS** | [4]/[1] | CSS minify/autoprefix/nest/bundle | vendored binary (wheel = subset, Alpha) | ✅ | **CLEAN** (binary) |
+| **esbuild** | [4] | JS (CSS) minify/bundle | vendored binary | ✅ | **CLEAN** (binary) |
+| **redo** | orch. | content-hash build w/ runtime deps | single binary (model to copy) | ✅ | **CLEAN** (pattern) |
+| **scour** | [4] | SVG optimize (weaker than SVGO, dormant) | pip wheel | ✅ | **ACCEPTABLE** |
+| **doit** | orch. | task DAG + content-hash incremental | pip wheel | ✅ | **ACCEPTABLE** (not the default) |
+| **SVGO** | [4] | best-in-class SVG optimize | npm | ❌ | **ACCEPTABLE** (Node) |
+| **sharp / csso / cssnano / swc / terser** | [4] | image/CSS/JS (no advantage over a wheel) | npm/napi | ❌ | **FRICTION** (use the wheel) |
+| **Mermaid / PlantUML / Asciidoctor** | [1] | diagrams / formats (Node/JVM/browser) | npm / JVM | ❌ | **FRICTION** (use D2 / Pandoc) |
+
+## Options Considered
+
+These are framings of kpress’s relationship to this ecosystem, not competing
+implementations.
+
+### Option A: Hold the line—dialect-as-contract, subprocess preprocessors (the Rev 2 plan)
+
+**Description:** Keep the contract at files/strings (the dialect and sidecars);
+preprocessors are external programs in any language; kpress never exposes a token/AST
+API.
+
+**Pros:**
+- Matches the validated industry consensus (text contract, no AST).
+- Language-agnostic and Rust-portable *without* closing the ecosystem or paying FFI/ABI
+  cost.
+- Immune to the swc compatibility-matrix failure mode.
+- Stays light by declining the module-graph problem it doesn’t have.
+
+**Cons:**
+- Orchestration (discovery, ordering, caching) is re-plumbed per host: the spec’s
+  strain #1. Mitigated by borrowing the patterns below, not by adding kpress machinery.
+- Subprocess granularity only works because documents are coarse-grained.
+
+### Option B: Work *alongside* the fast tools—a near-zero-Node Python-native spine (recommended complement)
+
+**Description:** Treat best-in-class transformers as optional packaging/preprocessing
+stages, but the research upgrades the original “npx optimizer is the precedent”
+framing: for kpress’s *own* assets, the cleanest tools are **`pip`-installable wheels
+you `import` in-process**, not subprocess calls into Node.
+The default asset spine (`minify-html` + Lightning CSS + `pyvips`/`Pillow` + `pyoxipng`
+\+ `fonttools` + `brotli`/`zstd`) is **near-zero-Node**, with at most two optional
+vendored binaries (esbuild, Lightning CSS) for maximum CSS/JS fidelity.
+See Finding 11.
+
+**Pros:**
+- Where kpress *does* touch the asset world (its plugin CSS/JS, images/fonts, layer [4]
+  packaging), `import` a wheel and call it: no subprocess boundary, no Node toolchain.
+  `latex2mathml` and `brotli` are already kpress deps.
+- Borrows best-in-class speed and maturity at minimal coupling cost; `minify-html` even
+  gets the Oxc JS minifier and Lightning CSS transitively, in one wheel.
+- Node tools (SVGO, Tailwind, Mermaid) stay strictly opt-in, per-site, per-need.
+
+**Cons:**
+- The `lightningcss` wheel is third-party/Alpha/subset: the fuller path is the vendored
+  native binary, which adds an acquisition step (extract from npm tarball; runs
+  Node-free).
+- Every wheel is still an *optional host-side* stage, never a kpress-library dependency.
+  The library stays light, the worked example opts in.
+
+### Eliminated Options
+
+- **An in-process Rust preprocessor plugin API (richer than bytes-in/bytes-out):**
+  eliminated for now: it re-creates swc’s AST/ABI versioning hell and the napi-rs
+  boundary cost, for a granularity (coarse documents) where subprocess overhead is
+  already negligible. Revisit only if subprocess spawn cost ever dominates, and even then
+  keep the contract at bytes/strings (Extism/WASM-component style), never an AST.
+- **A kpress-owned preprocessor framework (discovery/ordering/cache manifest):**
+  eliminated: this is the bundler-heaviness kpress is right to avoid; it stays host
+  orchestration. Borrow Bazel/Turborepo-style declared-input hashing in the *worked
+  example*, not in kpress.
+- **Adopting a workflow/build framework for orchestration (doit, Snakemake, Ninja,
+  Bazel):** eliminated as the *default*, per the spec author’s steer.
+  General Python is more flexible, trivially writable (especially with agents), well
+  understood, and free of any framework’s abstractions and release cadence.
+  These tools are **idea-mines**: harvest content-hash early-cutoff, declared inputs,
+  the Shake oracle, DAG/topological thinking, implemented in ~30 lines of straight
+  Python. (`doit` remains a documented graduation path only if a host outgrows the helper
+  into a genuine parallel task DAG.)
+- **Modeling content semantics in kpress (Rev 1):** already eliminated by the spec; this
+  research reinforces why: it is the swc “put the meaning in the core” mistake in a
+  different costume.
+
+## Recommendations
+
+1. **Cite the consensus in the spec.** Add a short note to the Rev 2 “Approaches
+   considered” or Principles that the text/files-not-AST contract is the independently
+   converged choice of esbuild, Rollup, and unplugin, and that swc’s AST-as-contract is
+   the documented cautionary tale.
+   It turns a contested-looking decision into a well-supported one.
+
+2. **Name and type the build stages, Parcel-style.** When documenting layers [1]
+   (document build) and [4] (packaging), give the stages a small typed vocabulary with
+   explicit arity (ordered list vs series), mirroring Parcel’s
+   resolvers/transformers/optimizers.
+   This formalizes the existing “ordered stage lists” guardrail.
+
+3. **Adopt declared-input content-hashing in the worked-example `build.py`.** Upgrade
+   the spec’s “mtime-based skipping” to content-hash-of-declared-inputs (sources +
+   preprocessor version/config → hash → skip-if-unchanged), and document that
+   **under-declared inputs are the staleness failure mode**. This is rung 2 of the
+   antidote ladder (Finding 9)—the cheap correct default—and directly retires strain
+   #1 without kpress machinery.
+   Two refinements: include **Shake’s “oracle”**: fold the preprocessor’s *version*
+   into the hash key, which **`uv.lock` already pins**, so no new tool is needed; and
+   reserve the open **Bazel remote-cache protocol** (`bazel-remote`) as the documented
+   rung-3 upgrade path if shared CI/contributor caching is ever wanted.
+
+4. **Add a pre-crossing filter convention for preprocessors.** Borrow esbuild/Rolldown’s
+   “filter before you invoke”: each preprocessor declares a cheap glob/path/content
+   predicate the orchestrator checks *before* spawning it, so a site with one device
+   vocabulary doesn’t shell out per file for nothing.
+   Cheap, host-side, optional.
+
+5. **Use the `\0` virtual-module pattern as the mental model for sidecars.** The
+   page-model `data` key and `_kpress/site-index.json` are kpress’s analog of emitted
+   assets / virtual modules: synthetic data injected into a file-shaped pipeline.
+   Documenting them in those terms makes the design legible to anyone who knows
+   Rollup/Vite.
+
+6. **Ship a near-zero-Node Python-native asset spine (not “npx”).** Replace the
+   “delegate via npx” emphasis with the in-process wheel pipeline of Finding 11:
+   `minify-html` (HTML and inline CSS/JS via embedded Oxc/Lightning CSS),
+   `pyvips`/`Pillow`
+   + `pyoxipng` (images), `fonttools` (fonts), `brotli`/`zstd` (precompress). All
+     `pip install`, all optional host-side stages, never kpress-library deps.
+     Vendor two binaries (esbuild, Lightning CSS) only for maximum CSS/JS fidelity; keep
+     Node tools (SVGO, Tailwind) strictly opt-in.
+     Document the ordering: enrich → minify → fingerprint/ SRI (leaves-first) →
+     precompress.
+
+7. **Record the granularity caveat as a first-class reason.** The subprocess/files
+   boundary is viable *because* documents are coarse-grained; note this where the spec
+   discusses the Rust path, so a future contributor doesn’t mistake “subprocess is fine
+   here” for “subprocess is fine everywhere.”
+
+8. **Schema-validate the dialect and sidecars (Markdoc precedent).** Markdoc’s
+   declared-tag schema *throws* on a bad attribute rather than silently mis-rendering.
+   kpress’s `k-*` tags and JSON sidecars should fail loudly the same way, which the
+   spec already leans toward with its undeclared-tag diagnostic; extend it to typed
+   sidecar keys.
+
+9. **Add a per-document force-rebuild override (Jekyll `regenerate: true`).** Declared
+   inputs will sometimes be incomplete; ship the field-proven escape hatch: a
+   frontmatter flag that forces one document to rebuild regardless of the hash cache.
+   The honest complement to Rec 3.
+
+10. **Name the worked-example orchestration stack, and keep it straight Python.** Per
+    the spec author’s steer, the default is **stdlib `hashlib` + a JSON manifest +
+    `concurrent.futures` + `watchfiles` + `strif`** (already a dep), explicitly *not*
+    doit/Snakemake/Ninja.
+    Mine those (and redo/Bazel) for *abstractions* (content-hash early-cutoff, the Shake
+    oracle, declared inputs); never adopt them as dependencies.
+    Graduate to `doit` only if a host genuinely outgrows the helper into a parallel task
+    DAG.
+
+11. **Version the dialect as a named, separately-documented spec (the unist/mdast
+    move).** remark’s durability comes from factoring mdast/hast out as public,
+    independently versioned standards.
+    The kpress dialect is to kpress what mdast is to remark. Give it its own versioned
+    spec section so a preprocessor in any language can target a stable, enumerable
+    contract.
+
+## Next Steps
+
+- [ ] Fold the consensus citation (Rec 1), the **public-vs-private-AST refinement**
+  (Finding 8), the granularity caveat (Rec 7), and **“version the dialect as a named
+  spec”** (Rec 11) into the Rev 2 spec’s Principles / “Approaches considered.”
+- [ ] Replace `build.py`’s full-rebuild (`shutil.rmtree(OUT)` at line 221, no caching,
+  no watch) with the **content-hash skip helper** (sources + tool version via `uv.lock`)
+  \+ **`watchfiles`** `--watch` + **`concurrent.futures`** fan-out (Recs 3, 10).
+- [ ] Add the **near-zero-Node packaging stage** to the worked example: `minify-html`
+  + `lightningcss` + `pyvips`/`pyoxipng` + `fonttools` + `brotli`/`zstd`; `brotli` and
+    `latex2mathml` are already in-tree (Rec 6).
+- [ ] Implement the pre-crossing filter convention (Rec 4), the **schema-validated
+  dialect/sidecar diagnostics** (Rec 8), and the **`regenerate: true` force-rebuild
+  override** (Rec 9) as copyable patterns in the worked example.
+- [ ] Add a short “Build stage vocabulary” note to the `kpress-design.md` Document
+  Dialect section, Parcel-typed (Rec 2); note `bazel-remote` (open CAS protocol) as the
+  documented shared-cache upgrade path and a one-line **Nix** `[PATTERN-ONLY]` mention.
+
+## Methodology
+
+Conducted across several parallel multi-agent research streams (2026-06-11), each
+reading primary sources—official docs, GitHub issues/PRs/RFCs, maintainer blog posts,
+and PyPI/ npm metadata—rather than secondary summaries.
+The first pass covered (1) native-core bundler plugin models and the Rust↔JS boundary;
+(2) the Rollup/Vite/unplugin plugin lingua franca and the swc AST-plugin cautionary
+tale; (3) Parcel’s stage pipeline, incremental-cache correctness, and the
+native-reimplementation trend.
+A second pass broadened to the allied ecosystems (the classic build lineage, task
+runners, Python workflow engines, and static site generators), a deep dive on standalone
+transformers mapped to kpress’s phases, and the remark/unified comparison.
+
+Targeted verification before writing: the two headline PyPI claims were confirmed
+directly: `minify-html` 0.18.1 (PyO3), summary *”Uses oxc and lightningcss for super
+fast JS and CSS minification,”* and `lightningcss` 0.3.1 (third-party, Daniel Foerster,
+Alpha, PyO3, `process_stylesheet`/`bundle_css`). Local facts were read from the tree:
+`vendor/kpress/pyproject.toml` (confirming `latex2mathml>=3.81.0`, `markdown-it-py>=4`,
+`nh3>=0.3.5`, `pygments>=2.20`, `strif>=3.0.1`, and the optional `brotli>=1.2.0` extra)
+and `build.py` (full-rebuild `shutil.rmtree(OUT)` at line 221, no cache, no watch).
+
+Not independently verified (flagged at point of use): vendor performance multipliers
+(Tailwind Oxide, Lightning CSS, selectolax); the exact Rolldown 1.0 ship date; Parcel’s
+internal content-hashing algorithm; the **`lightningcss` wheel’s feature parity** with
+the Rust crate (Alpha/subset; verify before relying on anything beyond
+minify+targets+nesting+ bundle); the **npm-tarball binary-extraction step** for the
+esbuild/Lightning CSS vendored binaries; and the **remark/mdast/hast/unist version
+numbers and breaking-change history** (reported by the research agents, not re-verified;
+the argument does not depend on the exact majors).
+No maintainer quote was found stating Turbopack’s plugin-API deferral rationale; it is
+inferred from architecture statements.
+
+## References
+
+Official docs and primary sources unless noted.
+
+- esbuild: [Plugins](https://esbuild.github.io/plugins/),
+  [API](https://esbuild.github.io/api/),
+  [FAQ / roadmap](https://esbuild.github.io/faq/#upcoming-roadmap); maintainer issues
+  [#1880](https://github.com/evanw/esbuild/issues/1880),
+  [#2172](https://github.com/evanw/esbuild/issues/2172),
+  [#1344](https://github.com/evanw/esbuild/issues/1344).
+- Rollup: [Plugin Development](https://rollupjs.org/plugin-development/),
+  [`this.emitFile`](https://rollupjs.org/plugin-development/#this-emitfile).
+- Vite: [Plugin API](https://vite.dev/guide/api-plugin); virtual-module convention
+  [discussion #8967](https://github.com/vitejs/vite/discussions/8967).
+- Rolldown: [Plugin API](https://rolldown.rs/apis/plugin-api),
+  [Why plugin hook filters](https://rolldown.rs/in-depth/why-plugin-hook-filter);
+  [VoidZero 1.0 announcement](https://voidzero.dev/posts/announcing-rolldown-1-0)
+  (vendor blog).
+- Rspack: [Compilation hooks](https://rspack.rs/api/plugin-api/compilation-hooks),
+  [Loader architecture](https://rspack.rs/contribute/architecture/rspack-loader).
+- Turbopack:
+  [Config / loaders](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack),
+  [Inside Turbopack: incremental computation](https://nextjs.org/blog/turbopack-incremental-computation)
+  (vendor blog).
+- Bun: [Bundler plugins](https://bun.com/docs/bundler/plugins),
+  [v1.1.39 native plugins](https://bun.com/blog/bun-v1.1.39) (vendor blog).
+- unplugin: [Guide](https://unplugin.unjs.io/guide/),
+  [repo](https://github.com/unjs/unplugin).
+- swc: [Plugin compatibility](https://swc.rs/docs/plugin/ecmascript/compatibility),
+  [Selecting swc_core](https://swc.rs/docs/plugin/selecting-swc-core), issue
+  [#5060](https://github.com/swc-project/swc/issues/5060), PR
+  [#9470](https://github.com/swc-project/swc/pull/9470) (serialization-format change +
+  benchmark).
+- Oxc: [What is Oxc](https://oxc.rs/docs/guide/what-is-oxc),
+  [Oxlint JS plugins / raw transfer](https://oxc.rs/blog/2025-10-09-oxlint-js-plugins),
+  AST-interop issue [#2409](https://github.com/oxc-project/oxc/issues/2409).
+- Parcel: [Plugins](https://parceljs.org/features/plugins/),
+  [Production / caching](https://parceljs.org/features/production/),
+  [.parcelrc](https://parcel2-docs.vercel.app/configuration/plugin-configuration/).
+- Lightning CSS: [docs](https://lightningcss.dev/docs.html),
+  [repo](https://github.com/parcel-bundler/lightningcss); Tailwind v4 Oxide:
+  [swap PostCSS for Lightning CSS (discussion #11040)](https://github.com/tailwindlabs/tailwindcss/discussions/11040).
+- Turborepo: [Caching](https://turborepo.dev/docs/crafting-your-repository/caching).
+- napi-rs: [repo](https://github.com/napi-rs/napi-rs),
+  [ThreadsafeFunction](https://napi.rs/docs/concepts/threadsafe-function).
+
+remark / unified (the public-AST comparison point):
+
+- unified: [website](https://unifiedjs.com/),
+  [repo](https://github.com/unifiedjs/unified).
+- mdast: [spec](https://github.com/syntax-tree/mdast); hast:
+  [spec](https://github.com/syntax-tree/hast); unist:
+  [spec](https://github.com/syntax-tree/unist).
+- remark: [repo](https://github.com/remarkjs/remark); `remark-rehype`:
+  [repo](https://github.com/remarkjs/remark-rehype); micromark:
+  [repo](https://github.com/micromark/micromark).
+- MDX: [mdxjs.com](https://mdxjs.com/); markdown-rs (Rust mdast port):
+  [repo](https://github.com/wooorm/markdown-rs).
+  *(mdast/hast/unist version numbers and the remark-13 break history are as reported by
+  the research agents; not re-verified.)*
+
+Allied build lineage and orchestration (mostly pattern sources):
+
+- *Build Systems à la Carte*: Mokhov, Mitchell & Peyton Jones, ICFP 2018
+  ([paper PDF](https://www.microsoft.com/en-us/research/uploads/prod/2018/03/build-systems.pdf)).
+- redo: [apenwarr/redo](https://github.com/apenwarr/redo); Tup:
+  [gittup.org/tup](https://gittup.org/tup/); Ninja:
+  [ninja-build.org](https://ninja-build.org/); Shake:
+  [shakebuild.com](https://shakebuild.com/).
+- Bazel remote-cache protocol: [docs](https://bazel.build/remote/caching);
+  `bazel-remote`: [repo](https://github.com/buchgr/bazel-remote); moon remote cache:
+  [docs](https://moonrepo.dev/docs/guides/remote-cache); Buck2:
+  [buck2.build](https://buck2.build/); Nix: [nixos.org](https://nixos.org/).
+- doit: [pydoit.org](https://pydoit.org/); watchfiles:
+  [repo](https://github.com/samuelcolvin/watchfiles).
+
+Static site generators (kpress’s true peers):
+
+- Markdoc: [markdoc.dev](https://markdoc.dev/); MkDocs plugin events:
+  [docs](https://www.mkdocs.org/dev-guide/plugins/); MyST:
+  [mystmd.org](https://mystmd.org/).
+- Sphinx/docutils directives:
+  [docs](https://www.sphinx-doc.org/en/master/usage/restructuredtext/directives.html),
+  stale-page cache issue [#5506](https://github.com/sphinx-doc/sphinx/issues/5506);
+  Python-Markdown extension API:
+  [docs](https://python-markdown.github.io/extensions/api/).
+- Hugo render hooks: [docs](https://gohugo.io/render-hooks/); Zola shortcodes:
+  [docs](https://www.getzola.org/documentation/content/shortcodes/); Eleventy
+  `addDependencies`: [docs](https://www.11ty.dev/docs/watch-serve/); Jekyll incremental
+  / `regenerate`:
+  [docs](https://jekyllrb.com/docs/configuration/incremental-regeneration/).
+
+Standalone transformers, the Python-native spine (PyPI unless noted):
+
+- `minify-html`: [PyPI](https://pypi.org/project/minify-html/) (0.18.1, PyO3, embeds
+  Oxc + Lightning CSS, verified); `lightningcss` (Python):
+  [PyPI](https://pypi.org/project/lightningcss/) (0.3.1, third-party, Alpha, verified);
+  Lightning CSS (native): [docs](https://lightningcss.dev/), esbuild:
+  [esbuild.github.io](https://esbuild.github.io/).
+- `pyvips`: [PyPI](https://pypi.org/project/pyvips/); `Pillow`:
+  [docs](https://pillow.readthedocs.io/); `pyoxipng`:
+  [PyPI](https://pypi.org/project/pyoxipng/); `fonttools`:
+  [PyPI](https://pypi.org/project/fonttools/); `scour`:
+  [PyPI](https://pypi.org/project/scour/); `selectolax`:
+  [repo](https://github.com/rushter/selectolax).
+- `latex2mathml`: [PyPI](https://pypi.org/project/latex2mathml/) (already a kpress
+  dep); `brotli`: [PyPI](https://pypi.org/project/Brotli/) (kpress `optimize` extra);
+  `zstandard`: [PyPI](https://pypi.org/project/zstandard/); `pypandoc-binary`:
+  [PyPI](https://pypi.org/project/pypandoc-binary/); D2:
+  [d2lang.com](https://d2lang.com/).
+
+Local (this repo): `vendor/kpress/pyproject.toml` (dependency set); `build.py` (the
+current full-rebuild orchestrator); the spec this serves,
+`docs/project/specs/archive/plan-2026-06-11-kpress-document-dialect-rev2.md`.
+
+<!-- This document follows common-doc-guidelines.md.
+See github.com/jlevy/practical-prose and review guidelines before editing.
+-->

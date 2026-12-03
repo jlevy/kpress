@@ -1,16 +1,16 @@
 files:
-  _kpress/assets/css/components.db16f868a121740b.css:
-    bytes: 89948
-    sha256_16: db16f868a121740b
-  _kpress/assets/css/components.db16f868a121740b.css.gz:
-    bytes: 24439
-    sha256_16: 07bb9b09fb1aa33e
-  _kpress/assets/css/document.bc14c4d38a7a4d65.css:
-    bytes: 16119
-    sha256_16: bc14c4d38a7a4d65
-  _kpress/assets/css/document.bc14c4d38a7a4d65.css.gz:
-    bytes: 4785
-    sha256_16: 79a68ae592624eec
+  _kpress/assets/css/components.252615ad60b05a81.css:
+    bytes: 92191
+    sha256_16: 252615ad60b05a81
+  _kpress/assets/css/components.252615ad60b05a81.css.gz:
+    bytes: 24816
+    sha256_16: 9df0a86c4b5f0263
+  _kpress/assets/css/document.2e21f183c50d3e96.css:
+    bytes: 16121
+    sha256_16: 2e21f183c50d3e96
+  _kpress/assets/css/document.2e21f183c50d3e96.css.gz:
+    bytes: 4789
+    sha256_16: '2435689351055424'
   _kpress/assets/css/mono-planetaire-400-italic.34bd1d5b7aa5a794.css:
     bytes: 735
     sha256_16: 34bd1d5b7aa5a794
@@ -47,12 +47,12 @@ files:
   _kpress/assets/css/print.8a8f7b928ad6be2f.css.gz:
     bytes: 3663
     sha256_16: 63e4f0af1a9f82df
-  _kpress/assets/css/style-tokens.8efb2fa07a0a0370.css:
-    bytes: 40514
-    sha256_16: 8efb2fa07a0a0370
-  _kpress/assets/css/style-tokens.8efb2fa07a0a0370.css.gz:
-    bytes: 12651
-    sha256_16: b6e87729fdbf3914
+  _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css:
+    bytes: 40530
+    sha256_16: f48bec4d7274f9cf
+  _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css.gz:
+    bytes: 12832
+    sha256_16: 5be1cc38549034da
   _kpress/assets/css/syntax.807cf5be35b5a8dd.css:
     bytes: 7789
     sha256_16: 807cf5be35b5a8dd
@@ -168,29 +168,29 @@ files:
     json:
       files:
       - applied_pipeline: []
-        content_hash: db16f868a121740b
+        content_hash: 252615ad60b05a81
         kind: css
-        path: _kpress/assets/css/components.db16f868a121740b.css
-        size: 89948
+        path: _kpress/assets/css/components.252615ad60b05a81.css
+        size: 92191
       - applied_pipeline: []
         compression: gzip
-        content_hash: 07bb9b09fb1aa33e
+        content_hash: 9df0a86c4b5f0263
         kind: gz
-        path: _kpress/assets/css/components.db16f868a121740b.css.gz
-        size: 24439
-        source_path: _kpress/assets/css/components.db16f868a121740b.css
+        path: _kpress/assets/css/components.252615ad60b05a81.css.gz
+        size: 24816
+        source_path: _kpress/assets/css/components.252615ad60b05a81.css
       - applied_pipeline: []
-        content_hash: bc14c4d38a7a4d65
+        content_hash: 2e21f183c50d3e96
         kind: css
-        path: _kpress/assets/css/document.bc14c4d38a7a4d65.css
-        size: 16119
+        path: _kpress/assets/css/document.2e21f183c50d3e96.css
+        size: 16121
       - applied_pipeline: []
         compression: gzip
-        content_hash: 79a68ae592624eec
+        content_hash: '2435689351055424'
         kind: gz
-        path: _kpress/assets/css/document.bc14c4d38a7a4d65.css.gz
-        size: 4785
-        source_path: _kpress/assets/css/document.bc14c4d38a7a4d65.css
+        path: _kpress/assets/css/document.2e21f183c50d3e96.css.gz
+        size: 4789
+        source_path: _kpress/assets/css/document.2e21f183c50d3e96.css
       - applied_pipeline: []
         content_hash: 34bd1d5b7aa5a794
         kind: css
@@ -264,17 +264,17 @@ files:
         size: 3663
         source_path: _kpress/assets/css/print.8a8f7b928ad6be2f.css
       - applied_pipeline: []
-        content_hash: 8efb2fa07a0a0370
+        content_hash: f48bec4d7274f9cf
         kind: css
-        path: _kpress/assets/css/style-tokens.8efb2fa07a0a0370.css
-        size: 40514
+        path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css
+        size: 40530
       - applied_pipeline: []
         compression: gzip
-        content_hash: b6e87729fdbf3914
+        content_hash: 5be1cc38549034da
         kind: gz
-        path: _kpress/assets/css/style-tokens.8efb2fa07a0a0370.css.gz
-        size: 12651
-        source_path: _kpress/assets/css/style-tokens.8efb2fa07a0a0370.css
+        path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css.gz
+        size: 12832
+        source_path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css
       - applied_pipeline: []
         content_hash: 807cf5be35b5a8dd
         kind: css
@@ -475,16 +475,16 @@ files:
         size: 1722
         source_path: _kpress/assets/js/theme.eef4b6281e1a2cdd.js
       - applied_pipeline: []
-        content_hash: a21af2f506c407b1
+        content_hash: 2e8e3fbb2d7b5f08
         kind: html
         path: about.html
-        size: 11563
+        size: 12109
       - applied_pipeline: []
         compression: gzip
-        content_hash: 2d08658483d05954
+        content_hash: f785543d12648ee2
         kind: gz
         path: about.html.gz
-        size: 3713
+        size: 3904
         source_path: about.html
       - applied_pipeline: []
         content_hash: 5945811896b61c26
@@ -492,16 +492,16 @@ files:
         path: assets/logo.svg
         size: 133
       - applied_pipeline: []
-        content_hash: 72188874ecec71ee
+        content_hash: ef65ff88e4e1a05b
         kind: html
         path: index.html
-        size: 11821
+        size: 12367
       - applied_pipeline: []
         compression: gzip
-        content_hash: 57685893b3922536
+        content_hash: 286fa1dc3c47150d
         kind: gz
         path: index.html.gz
-        size: 3810
+        size: 4001
         source_path: index.html
       - applied_pipeline: []
         content_hash: 16ceb5ee3e0dc13a
@@ -509,16 +509,16 @@ files:
         path: robots.txt
         size: 23
       assets:
-      - content_hash: db16f868a121740b
+      - content_hash: 252615ad60b05a81
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/components.db16f868a121740b.css
+        output_path: _kpress/assets/css/components.252615ad60b05a81.css
         path: css/components.css
         source: package
-      - content_hash: bc14c4d38a7a4d65
+      - content_hash: 2e21f183c50d3e96
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/document.bc14c4d38a7a4d65.css
+        output_path: _kpress/assets/css/document.2e21f183c50d3e96.css
         path: css/document.css
         source: package
       - content_hash: 34bd1d5b7aa5a794
@@ -557,10 +557,10 @@ files:
         output_path: _kpress/assets/css/print.8a8f7b928ad6be2f.css
         path: css/print.css
         source: package
-      - content_hash: 8efb2fa07a0a0370
+      - content_hash: f48bec4d7274f9cf
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/style-tokens.8efb2fa07a0a0370.css
+        output_path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css
         path: css/style-tokens.css
         source: package
       - content_hash: 807cf5be35b5a8dd
@@ -764,14 +764,26 @@ files:
         <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
          is the single scroll context (no nested window scrollbar). Inlined render-blocking in
          <head> by render_page only; the embeddable fragment never carries it, so an embedding
-         host's own global styles stay untouched. See kpress-design.md "Standalone scroll model"
-         / Conscious Departures #14/#15. Lives here, in a real CSS file -- not as a Python string. */
+         host's own global styles stay untouched. The root canvas and native controls follow the
+         theme resolved in the head before first paint. KPress's palette roles come from
+         style-tokens.css. See kpress-design.md "Standalone scroll model". */
       html,
       body {
         margin: 0;
         padding: 0;
         height: 100%;
         overflow: hidden;
+      }
+
+      @media screen {
+        :root {
+          background-color: var(--kpress-doc-bg);
+          color-scheme: light;
+        }
+
+        :root[data-kpress-resolved-theme="dark"] {
+          color-scheme: dark;
+        }
       }
       </style>
         <meta property="og:title" content="About">
@@ -790,6 +802,13 @@ files:
       // hosts never load this bootstrap at all (fragment path).
       (() => {
         const root = document.documentElement;
+        // Match the server's opening outline while the TOC module loads. Install
+        // recovery before opting into collapse: blocked or failed scripts must
+        // leave every navigation link reachable.
+        setTimeout(() => {
+          delete root.dataset.kpressTocPending;
+        }, 3000);
+        root.dataset.kpressTocPending = "true";
         // Native MathML uses the browser's math face. Reserve its space until the
         // enhanced result is ready, with recovery if scripts or font loads fail.
         root.dataset.kpressMathPending = "true";
@@ -833,10 +852,10 @@ files:
       })();
       </script>
         <script type="importmap">{"imports": {"/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js"}}</script>
-      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.8efb2fa07a0a0370.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/document.bc14c4d38a7a4d65.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/components.db16f868a121740b.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/components.252615ad60b05a81.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
@@ -934,8 +953,8 @@ files:
       </body>
       </html>
   about.html.gz:
-    bytes: 3713
-    sha256_16: 2d08658483d05954
+    bytes: 3904
+    sha256_16: f785543d12648ee2
   assets/logo.svg:
     text: |
       <svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" role="img" aria-label="KPress"><text x="0" y="15">KPress</text></svg>
@@ -951,14 +970,26 @@ files:
         <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
          is the single scroll context (no nested window scrollbar). Inlined render-blocking in
          <head> by render_page only; the embeddable fragment never carries it, so an embedding
-         host's own global styles stay untouched. See kpress-design.md "Standalone scroll model"
-         / Conscious Departures #14/#15. Lives here, in a real CSS file -- not as a Python string. */
+         host's own global styles stay untouched. The root canvas and native controls follow the
+         theme resolved in the head before first paint. KPress's palette roles come from
+         style-tokens.css. See kpress-design.md "Standalone scroll model". */
       html,
       body {
         margin: 0;
         padding: 0;
         height: 100%;
         overflow: hidden;
+      }
+
+      @media screen {
+        :root {
+          background-color: var(--kpress-doc-bg);
+          color-scheme: light;
+        }
+
+        :root[data-kpress-resolved-theme="dark"] {
+          color-scheme: dark;
+        }
       }
       </style>
         <meta property="og:title" content="Index">
@@ -977,6 +1008,13 @@ files:
       // hosts never load this bootstrap at all (fragment path).
       (() => {
         const root = document.documentElement;
+        // Match the server's opening outline while the TOC module loads. Install
+        // recovery before opting into collapse: blocked or failed scripts must
+        // leave every navigation link reachable.
+        setTimeout(() => {
+          delete root.dataset.kpressTocPending;
+        }, 3000);
+        root.dataset.kpressTocPending = "true";
         // Native MathML uses the browser's math face. Reserve its space until the
         // enhanced result is ready, with recovery if scripts or font loads fail.
         root.dataset.kpressMathPending = "true";
@@ -1020,10 +1058,10 @@ files:
       })();
       </script>
         <script type="importmap">{"imports": {"/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js"}}</script>
-      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.8efb2fa07a0a0370.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/document.bc14c4d38a7a4d65.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/components.db16f868a121740b.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/components.252615ad60b05a81.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
@@ -1124,8 +1162,8 @@ files:
       </body>
       </html>
   index.html.gz:
-    bytes: 3810
-    sha256_16: 57685893b3922536
+    bytes: 4001
+    sha256_16: 286fa1dc3c47150d
   robots.txt:
     text: |
       User-agent: *

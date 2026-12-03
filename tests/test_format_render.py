@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kpress.format import (
     DocumentInput,
+    DocumentTree,
     RenderOptions,
+    TocOutlineMode,
     parse_markdown,
     read_package_text,
     render_fragment,
@@ -692,20 +696,63 @@ def test_resolve_widgets_removes_only_explicit_off_values() -> None:
 _COLLAPSIBLE_DOC = "# One\n\n## Two\n\n### Deep A\n\n## Three\n\n### Deep B\n"
 
 
-def test_toc_collapse_off_renders_todays_markup() -> None:
-    page = render_page(
-        DocumentInput(
-            title="Doc",
-            source_text=_COLLAPSIBLE_DOC,
-            source_path="doc.md",
-            body_markdown=_COLLAPSIBLE_DOC,
-        ),
-        RenderOptions(include_toc="on"),
+@pytest.mark.parametrize(
+    ("mode", "follow", "expanded", "collapsed"),
+    [
+        (None, True, False, False),
+        (None, False, False, True),
+        ("adaptive", False, False, False),
+        ("collapsed", True, False, True),
+        ("expanded", False, True, False),
+    ],
+)
+def test_nested_toc_outline_modes(
+    mode: TocOutlineMode | None, follow: bool, expanded: bool, collapsed: bool
+) -> None:
+    document = DocumentInput(
+        title="Doc",
+        source_text=_COLLAPSIBLE_DOC,
+        source_path="doc.md",
+        body_markdown=_COLLAPSIBLE_DOC,
     )
-    assert "kpress-toc-header" not in page.html
-    assert "kpress-toc-expand-all" not in page.html
-    assert "data-kpress-toc-collapse-depth" not in page.html
-    assert "data-kpress-toc-expand-on-scroll" not in page.html
+    options = RenderOptions(include_toc="on", toc_mode=mode, toc_expand_on_scroll=follow)
+    page = render_page(document, options)
+    assert 'data-kpress-toc-collapse-depth="1"' in page.html
+    label = "Collapse TOC" if expanded else "Expand TOC"
+    assert (
+        f'disabled aria-expanded="{str(expanded).lower()}" aria-label="{label}" title="{label}"'
+        in page.html
+    )
+    hidden_link = 'kpress-toc-collapsed"><a class="toc-link" href="'
+    assert (f'{hidden_link}#deep-a"' in page.html) == collapsed
+    assert (f'{hidden_link}#deep-b"' in page.html) == (not expanded)
+    assert ('data-kpress-toc-expand-on-scroll="false"' in page.html) == collapsed
+    assert hidden_link not in render_fragment(document, options).html
+    assert hidden_link not in render_page(document, replace(options, asset_policy="none")).html
+
+
+@pytest.mark.parametrize(
+    ("levels", "has_children"), [((2, 3), True), ((3, 2), False), ((2, 2), False)]
+)
+def test_toc_uses_the_hierarchy_emitted_by_a_host(
+    levels: tuple[int, int], has_children: bool
+) -> None:
+    source = "# Title\n\n## One\n\n## Two\n"
+
+    def transform(tree: DocumentTree) -> DocumentTree:
+        return replace(
+            tree,
+            toc=[
+                replace(entry, level=level) for entry, level in zip(tree.toc, levels, strict=True)
+            ],
+        )
+
+    html = render_fragment(
+        DocumentInput(title="Doc", source_text=source, source_path="doc.md", body_markdown=source),
+        RenderOptions(include_toc="on", transform_tree=transform),
+    ).html
+    assert ('data-kpress-toc-collapse-depth="2"' in html) == has_children
+    assert ("data-kpress-toc-expand-all" in html) == has_children
 
 
 def test_toc_collapse_renders_header_button_and_settings() -> None:
@@ -746,11 +793,12 @@ def test_toc_collapse_scroll_follow_off_is_stamped() -> None:
     assert 'data-kpress-toc-expand-on-scroll="false"' in page.html
 
 
-def test_toc_collapse_with_nothing_collapsible_renders_no_control() -> None:
+@pytest.mark.parametrize("depth", [None, 1])
+def test_toc_collapse_with_nothing_collapsible_renders_no_control(depth: int | None) -> None:
     flat = "# One\n\n## Two\n\n## Three\n"
     page = render_page(
         DocumentInput(title="Doc", source_text=flat, source_path="doc.md", body_markdown=flat),
-        RenderOptions(include_toc="on", toc_min_headings=1, toc_collapse_depth=1),
+        RenderOptions(include_toc="on", toc_min_headings=1, toc_collapse_depth=depth),
     )
     assert "kpress-toc-header" not in page.html
     assert "kpress-toc-expand-all" not in page.html

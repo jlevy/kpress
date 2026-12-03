@@ -34,6 +34,7 @@ import pytest
 
 from devtools.subset_mono import FAMILY
 from kpress.publish import build_site
+from tests.test_examples import serve_example
 
 #: An inline code span inside a paragraph, and a fenced block: the two shapes a reader
 #: meets code in, and two different rules in components.css.
@@ -55,9 +56,9 @@ class _QuietHandler(SimpleHTTPRequestHandler):
         _ = (format, args)
 
 
-def _build_fixture_site(tmp_path: Path, *, mono_font: str | None) -> Path:
+def _build_fixture_site(tmp_path: Path, *, mono_font: str | None, body: str = _BODY) -> Path:
     (tmp_path / "content").mkdir(parents=True)
-    (tmp_path / "content" / "index.md").write_text(_BODY, encoding="utf-8")
+    (tmp_path / "content" / "index.md").write_text(body, encoding="utf-8")
     fmt = "" if mono_font is None else f"format:\n  mono_font: {mono_font}\n"
     (tmp_path / "kpress.yml").write_text(
         f"sources:\n  - path: content\npublish:\n  output_dir: public\n  asset_mode: linked\n{fmt}",
@@ -210,3 +211,42 @@ def test_system_mono_leaves_code_to_the_platform(tmp_path: Path) -> None:
     assert not [url for url in requested if "planetaire" in url], requested
     assert not list((public / "_kpress" / "assets" / "fonts").glob("planetaire*"))
     assert not list((public / "_kpress" / "assets" / "css").glob("mono-planetaire*"))
+
+
+def test_copy_button_stays_with_its_code_frame_while_scrolling(tmp_path: Path) -> None:
+    long_line = "long_line_" * 80
+    body = f"# Code copy\n\n```text\n{long_line}\n```\n\n" + "A paragraph after the code.\n\n" * 24
+    public = _build_fixture_site(tmp_path, mono_font=None, body=body)
+    sync_api = pytest.importorskip("playwright.sync_api")
+
+    with serve_example(public) as site, sync_api.sync_playwright() as playwright:
+        browser = _launch(playwright, sync_api)
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 400})
+            page.goto(site)
+            page.locator(".kpress-code-copy").wait_for(state="attached")
+            page.evaluate("document.fonts.ready")
+            movement = page.locator("pre.kpress-code").evaluate(
+                """(frame) => {
+                    const code = frame.querySelector('code');
+                    const button = frame.querySelector('.kpress-code-copy');
+                    const viewport = frame.closest('[data-kpress-viewport]');
+                    const before = button.getBoundingClientRect();
+                    const frameTop = frame.getBoundingClientRect().top;
+                    code.scrollLeft = 100;
+                    const after = button.getBoundingClientRect();
+                    viewport.scrollTo({top: 120, behavior: 'instant'});
+                    return {
+                        codeScroll: code.scrollLeft,
+                        buttonX: after.x - before.x,
+                        buttonY: button.getBoundingClientRect().y - before.y,
+                        frameY: frame.getBoundingClientRect().top - frameTop,
+                    };
+                }"""
+            )
+            assert movement["codeScroll"] > 0
+            assert movement["buttonX"] == pytest.approx(0)
+            assert movement["frameY"] < 0
+            assert movement["buttonY"] == pytest.approx(movement["frameY"])
+        finally:
+            browser.close()

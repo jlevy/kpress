@@ -340,12 +340,7 @@ function tooltipContentForAnchor(anchor, target) {
   }
 
   const footnoteId = href.slice(1);
-  const html = `${truncatedHtmlContent(
-    target,
-    FOOTNOTE_MAX_CHARS,
-  )}<span class="kpress-footnote-nav"><a href="#${sanitizeText(
-    footnoteId,
-  )}" class="kpress-footnote-nav-link" data-kpress-footnote-nav="true" title="Go to footnote">&nbsp;↓&nbsp;</a></span>`;
+  const html = truncatedHtmlContent(target, FOOTNOTE_MAX_CHARS);
   return { html, text: extractTextContent(target), footnoteId };
 }
 
@@ -700,7 +695,22 @@ function showKpressTooltip(anchor) {
   closeButton.type = "button";
   closeButton.setAttribute("aria-label", "Close tooltip");
   closeButton.textContent = "×";
-  tooltip.append(tooltipContent, closeButton);
+  if (content.footnoteId) {
+    const controls = document.createElement("div");
+    controls.className = "kpress-footnote-nav";
+    const jump = document.createElement("a");
+    jump.className = "kpress-footnote-nav-link";
+    jump.setAttribute("href", href);
+    jump.dataset.kpressFootnoteNav = "true";
+    jump.setAttribute("aria-label", "Go to footnote");
+    jump.title = "Go to footnote";
+    jump.textContent = "↓";
+    // Tab enters at Close, then continues to the destination and body links.
+    controls.append(closeButton, jump);
+    tooltip.append(controls, tooltipContent);
+  } else {
+    tooltip.append(tooltipContent, closeButton);
+  }
 
   closeButton.addEventListener("click", (event) => {
     event.stopPropagation();

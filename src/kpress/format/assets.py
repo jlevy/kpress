@@ -117,8 +117,9 @@ class AssetManifest:
 
 
 DEFAULT_CSS_ASSETS = [
-    # Theme keying (palette tokens AND color-scheme, co-located) lives in
-    # style-tokens.css; there are no separate per-theme stylesheets.
+    # Reader cascade: foundations, syntax and prose, reusable components, print.
+    # Optional modules add their own styles through the manifest. The standalone
+    # template emits the shell reset before these links and host CSS after them.
     "css/style-tokens.css",
     "css/syntax.css",
     "css/document.css",

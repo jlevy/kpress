@@ -12,12 +12,14 @@ from kpress.models import PrintProfile, ThemeMode
 
 if TYPE_CHECKING:
     from kpress.format.assets import AssetManifest
+    from kpress.format.modules import ModuleUsage, RenderModule
 
 DocumentProfile = PrintProfile
 # Trust modes: do we trust the person who wrote the content? See "The Document
 # Dialect and Trust Modes" in docs/kpress-design.md for the threat model and the
 # entry-point → mode mapping.
 TrustMode = Literal["trusted", "sanitized"]
+TocOutlineMode = Literal["adaptive", "collapsed", "expanded"]
 TocMode = Literal["off", "auto", "on"]
 # Whether the wide band's TOC sidebar track is a consequence of the TOC or a
 # fixed part of the layout. See RenderOptions.toc_rail.
@@ -278,13 +280,13 @@ class RenderOptions:
     toc_rail: TocRail = "auto"
     # Collapsible TOC: deepest normalized TOC depth (TocEntry.level, 1-based;
     # in the common one-H1-title document depth 1 is H2) that stays visible
-    # when collapsed. None (default) disables collapse entirely and keeps the
-    # markup byte-identical. Must be >= 1 when set; validated at the YAML and
-    # dynamic-request boundaries. See docs/kpress-design.md "TOC".
+    # when collapsed. None uses the shallowest emitted level. YAML and dynamic
+    # requests validate explicit depths as integers >= 1.
     toc_collapse_depth: int | None = None
-    # Meaningful only when toc_collapse_depth is set: keep the active
-    # top-level TOC group expanded as the reader scrolls (scroll-follow).
+    # Without an explicit toc_mode, True selects adaptive and False selects
+    # collapsed. Expanded starts fully open and returns to adaptive on collapse.
     toc_expand_on_scroll: bool = True
+    toc_mode: TocOutlineMode | None = field(default=None, kw_only=True)
     # The document profile renders an <h1> doc header from the title. Hosts
     # that already show the title in their own chrome (e.g. an embedding app's
     # file header) pass False to suppress it, rather than hiding it with host CSS.
@@ -329,6 +331,10 @@ class RenderOptions:
     # transform-tree test for the pattern). Threaded from
     # BuildExtensions.transform_tree by the publisher.
     transform_tree: Callable[[DocumentTree], DocumentTree] | None = None
+    # Opt-in alpha modules (see kpress.format.modules and docs/modules/): each one adds
+    # its own syntax, markup, and page-scoped assets, and only a document that uses it
+    # changes. Empty by default, which renders exactly as KPress did without modules.
+    modules: tuple[RenderModule, ...] = ()
     # Page chrome slots: opaque site-owned HTML emitted verbatim by render_page
     # (head extra inside <head>; header/footer wrapped in .kpress-site-header /
     # .kpress-site-footer). KPress styles the wrappers but never interprets the
@@ -354,7 +360,9 @@ class RenderOptions:
         """
 
         from kpress.format.assets import mono_weights_rejection
+        from kpress.format.modules import validate_modules
 
+        validate_modules(self.modules)
         rejection = mono_weights_rejection(self.mono_weights, mono_font=self.mono_font)
         if rejection is not None:
             raise KPressInvalidRequestError(rejection)
@@ -431,6 +439,9 @@ class DocumentTree:
     # (see RenderOptions.toc_min_words). Zero for trees built outside the
     # Markdown parser, which is the source profile's raw-source path.
     word_count: int = 0
+    # Usage facts recorded by opt-in modules during this render, keyed by module id
+    # (see kpress.format.modules). Absent ids mean the document did not use the module.
+    module_usage: dict[str, ModuleUsage] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

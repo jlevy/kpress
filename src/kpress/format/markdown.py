@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from html import escape, unescape
 from html.parser import HTMLParser
@@ -24,6 +24,7 @@ from pygments.lexers import get_lexer_by_name  # pyright: ignore[reportUnknownVa
 from pygments.util import ClassNotFound
 
 from kpress.format._github_slugger import GithubSlugger
+from kpress.format.kblock import configure_kblocks
 from kpress.format.model import (
     Diagnostic,
     DiagramMode,
@@ -33,6 +34,12 @@ from kpress.format.model import (
     MathMode,
     TocEntry,
     TrustMode,
+)
+from kpress.format.modules import (
+    ModuleRenderContext,
+    RenderModule,
+    collected_diagnostics,
+    collected_usage,
 )
 from kpress.format.sanitize import sanitize_generated_svg, sanitize_raw_html
 
@@ -536,16 +543,26 @@ def _plain_inline_text(token: Token) -> str:
     return "".join(pieces)
 
 
+# A heading token whose meta holds this key keeps that id instead of a slug: an opt-in
+# module's authored anchor (kpress.definitions entries). Authored ids are reserved before
+# any slug is made, so an ordinary heading with the same text gets a numbered suffix.
+HEADING_ID_META = "kpress_heading_id"
+
+
 def _add_heading_ids(tokens: list[Token]) -> list[Heading]:
     headings: list[Heading] = []
     slugger = GithubSlugger()
+    for token in tokens:
+        if token.type == "heading_open" and token.meta.get(HEADING_ID_META):
+            slugger.reserve(str(token.meta[HEADING_ID_META]))
     for idx, token in enumerate(tokens):
         if token.type != "heading_open":
             continue
         inline = tokens[idx + 1] if idx + 1 < len(tokens) else None
         title = _plain_inline_text(inline) if inline and inline.type == "inline" else ""
         level = int(token.tag.removeprefix("h"))
-        heading_id = slugger.slug(title)
+        authored = token.meta.get(HEADING_ID_META)
+        heading_id = str(authored) if authored else slugger.slug(title)
         token.attrSet("id", heading_id)
         headings.append(Heading(level=level, title=title, id=heading_id))
     return headings
@@ -1210,15 +1227,29 @@ def parse_markdown(
     extra_attributes: Iterable[str] | None = None,
     table_wide_min_columns: int = TABLE_WIDE_MIN_COLUMNS,
     table_wide_min_row_chars: int = TABLE_WIDE_MIN_ROW_CHARS,
+    modules: Sequence[RenderModule] = (),
 ) -> DocumentTree:
     """Parse KPress Markdown into stable, KPress-owned HTML.
 
     ``extra_tags`` is the host whitelist of additional pass-through HTML tags, unioned
     with the always-on ``<span>``/``<div>`` defaults and admitted under the sanitized
     trust mode (see ``kpress.format.sanitize.sanitize_raw_html``).
+
+    ``modules`` are opt-in render modules (``kpress.format.modules``). Each registers
+    its syntax on this render's parser and records usage facts that travel on the tree.
     """
 
     md = _markdown_it(trust_mode=trust_mode, diagrams=diagrams, math=math)
+    module_context = ModuleRenderContext(
+        trust_mode=trust_mode,
+        math=math,
+        extra_tags=tuple(extra_tags or ()),
+        extra_attributes=tuple(extra_attributes or ()),
+    )
+    if modules:
+        configure_kblocks(md)
+    for module in modules:
+        module.configure_markdown(md, module_context)
     env: dict[str, Any] = {}
     tokens = md.parse(markdown, env)
     _mark_standalone_image_figures(tokens)
@@ -1238,7 +1269,10 @@ def parse_markdown(
     # out-of-contract trust_mode value can never skip sanitization.
     if trust_mode != "trusted":
         html, html_diagnostics = sanitize_raw_html(
-            html, trust_mode, extra_tags=extra_tags, extra_attributes=extra_attributes
+            html,
+            trust_mode,
+            extra_tags=module_context.extra_tags,
+            extra_attributes=module_context.extra_attributes,
         )
         diagnostics.extend(html_diagnostics)
         # Each note is rendered again apart from the body, so it is sanitized the same
@@ -1249,12 +1283,20 @@ def parse_markdown(
                 html=sanitize_raw_html(
                     note.html,
                     trust_mode,
-                    extra_tags=extra_tags,
-                    extra_attributes=extra_attributes,
+                    extra_tags=module_context.extra_tags,
+                    extra_attributes=module_context.extra_attributes,
                 )[0],
             )
             for note in footnotes
         ]
+    usage = collected_usage(env)
+    for module in modules:
+        if module.module_id in usage:
+            html = module.finalize_html(html, usage[module.module_id], module_context)
+    diagnostics.extend(collected_diagnostics(env))
+    for module in modules:
+        if module.module_id in usage:
+            diagnostics.extend(usage[module.module_id].diagnostics)
     diagnostics.extend(_broken_anchor_diagnostics(html))
 
     toc = _toc_entries(headings)
@@ -1268,4 +1310,5 @@ def parse_markdown(
         diagnostics=diagnostics,
         has_math=bool(env.get("kpress_has_math")),
         word_count=_visible_word_count(html),
+        module_usage=usage,
     )

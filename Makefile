@@ -13,13 +13,11 @@ export UV_EXCLUDE_NEWER
 # checked-in configuration explicitly so every command is self-contained and
 # reviewable instead of depending on an inherited UV_CONFIG_FILE setting.
 UV := uv --config-file $(CURDIR)/uv.toml
-UVX := uvx --config-file $(CURDIR)/uv.toml
 UV_RUN := $(UV) run --frozen
-# First-party exception reviewed in SUPPLY-CHAIN-SECURITY.md. The cutoff is
-# package-scoped and only admits the exact formatter release pinned here.
-FLOWMARK_VERSION := 0.3.2
-FLOWMARK_EXCEPTION := 2026-07-16T00:00:00Z
-FLOWMARK := $(UVX) --exclude-newer-package 'flowmark-rs=$(FLOWMARK_EXCEPTION)' flowmark-rs@$(FLOWMARK_VERSION)
+# Use the Python reference while the Rust port changes nested HTML containers.
+# Formatting and auditing share this script's isolated, locked dependency graph.
+FLOWMARK_SCRIPT := devtools/format_markdown.py
+FLOWMARK := $(UV) run --locked --no-build --script $(FLOWMARK_SCRIPT)
 
 # Some managed agent environments export pnpm-style npm variables that npm 11
 # treats as unknown configuration. Repository policy lives in .npmrc, so prevent
@@ -78,6 +76,7 @@ lint-check:
 	$(UV_RUN) python -m devtools.subset_quotes --check
 	$(UV_RUN) python -m devtools.subset_mono --check
 	$(FLOWMARK) --auto --check .
+	$(UV_RUN) python -m devtools.check_flowmark_compatibility $(FLOWMARK)
 
 test:
 	$(UV_RUN) pytest
@@ -86,15 +85,17 @@ test:
 # The separate CI browser job installs the locked Playwright browser explicitly.
 # Required mode fails rather than skipping if the package or browser is absent.
 test-browser:
-	KPRESS_REQUIRE_BROWSER=1 $(UV_RUN) --extra optimize --extra pdf pytest tests/test_playwright_math_loading.py tests/test_playwright_math_text_face.py tests/test_playwright_sans_math_face.py tests/test_playwright_list_marker.py tests/test_playwright_task_box.py tests/test_playwright_mono_face.py tests/test_playwright_print_pdf_fonts.py tests/test_playwright_history.py tests/test_playwright_diagrams.py tests/test_playwright_toc_rail.py tests/test_playwright_tooltips.py
+	KPRESS_REQUIRE_BROWSER=1 $(UV_RUN) --extra optimize --extra pdf pytest tests/test_playwright_math_loading.py tests/test_playwright_math_text_face.py tests/test_playwright_sans_math_face.py tests/test_playwright_list_marker.py tests/test_playwright_task_box.py tests/test_playwright_mono_face.py tests/test_playwright_print_pdf_fonts.py tests/test_playwright_history.py tests/test_playwright_diagrams.py tests/test_playwright_toc_rail.py tests/test_playwright_toc_collapse.py tests/test_playwright_tooltips.py tests/test_playwright_modules.py
 
 audit:
 	npm audit --audit-level=moderate
 	npm --prefix src/kpress/publish/optimizer_tool audit --package-lock-only --audit-level=moderate
 	$(UV) --preview-features audit-command audit --frozen
+	$(UV) --preview-features audit-command audit --locked --no-build --script $(FLOWMARK_SCRIPT)
 
 lock:
 	$(UV) lock
+	$(UV) lock --no-build --script $(FLOWMARK_SCRIPT)
 
 upgrade:
 	$(UV) lock --upgrade

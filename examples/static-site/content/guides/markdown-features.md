@@ -47,4 +47,3 @@ def fib(n: int) -> int:
 > possible. KPress aims for both.
 
 [^note]: Footnotes render at the bottom of the document with back-references.
-

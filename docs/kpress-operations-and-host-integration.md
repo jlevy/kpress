@@ -329,23 +329,26 @@ mismatch the punctuation token exists to prevent.
 
 ### Collapsible TOC
 
-For long documents, a host can pre-collapse deep TOC entries so the TOC fits its pane
-(full contract: [Collapsible TOC](kpress-design.md#collapsible-toc)):
+Nested TOCs show all top-level sections and the subsections of the current section.
+The chevron beside Contents opens the full outline; pressing it again resumes following
+the reader. Flat outlines omit the chevron.
+Without JavaScript, all TOC links remain available.
 
-- **Static publish:** `format.toc_collapse_depth: 1` in `kpress.yml` (and optionally
-  `format.toc_expand_on_scroll: false` to disable scroll-follow).
-- **Python render:** `RenderOptions(toc_collapse_depth=1)`.
-- **Dynamic path:** `KPressRenderRequest(toc_collapse_depth=1)`; an invalid depth fails
-  the request with `KPressInvalidRequestError`.
+Set `format.toc_mode` in `kpress.yml`, `RenderOptions(toc_mode=...)` in a Python render,
+or `KPressRenderRequest(toc_mode=...)` in a dynamic request.
+Use `adaptive` for the standard reading behavior, `collapsed` to keep subsections closed
+until the reader expands them, or `expanded` to start with every entry visible.
+The collapsed setting restores the top-level outline after an expand/collapse cycle.
+With no explicit mode, `toc_expand_on_scroll: false` retains that collapsed behavior.
 
-The depth is the **normalized TOC depth**, not the heading tag: in the common
-one-H1-title document, `1` keeps the H2 spine, `2` keeps H2-H3. Off (the default)
-renders byte-identical markup, so enabling it is a pure opt-in with no goldens drift for
-other documents. The client behavior reads the stamped data attributes; a host can
-override per page via
-`kpress.behaviors.configure("toc", { collapseDepth: 2, expandOnScroll: false })` before
-apply (a `collapseDepth` of `0` turns collapse off), and the expand-all control is
-server-rendered chrome — no host-injected markup.
+Use `toc_collapse_depth` to keep more levels visible.
+In a document with a single H1 title, depth 1 usually keeps the H2 sections visible and
+depth 2 includes H3 subsections.
+
+An embedding host can configure `kpress.behaviors.configure("toc", { collapseDepth: 2,
+expandOnScroll: false })` before applying behaviors.
+Use `collapseDepth: 0` to hide the control and keep every entry visible.
+See [Collapsible TOC](kpress-design.md#collapsible-toc).
 
 ### Suppressing the TOC in an Embedded Document
 
@@ -597,8 +600,9 @@ JSON-ready dict. Fields and semantics:
 | `host` | no | Free-form host identifier for diagnostics; KPress never special-cases this value |
 | `asset_url_prefix` | no | URL prefix the host uses to serve `/kpress-static/...`; defaults to `/kpress-static/` |
 | `show_doc_header` | no | Whether a document-profile fragment renders its title header; defaults to `true` |
-| `toc_collapse_depth` | no | Deepest normalized TOC depth left expanded; defaults to `None` (fully expanded) |
-| `toc_expand_on_scroll` | no | Whether scroll-follow expands the active collapsed branch; defaults to `true` |
+| `toc_collapse_depth` | no | Deepest normalized TOC depth always visible; defaults to the shallowest emitted level |
+| `toc_expand_on_scroll` | no | With no explicit mode, follow the active section (default true) |
+| `toc_mode` | no | Initial outline: `adaptive`, `collapsed`, or `expanded` |
 | `toc_rail` | no | `"reserved"` keeps the wide-band reading column in the sidebar layout’s position and measure on documents that earned no TOC; defaults to `"auto"` (centred fallback) |
 | `widgets` | no | Widget presence + opaque config map (same shape as `format.widgets`); defaults to `{}` for fragments and is echoed in the response payload so host-mounted widgets read the same config the standalone page model carries |
 | `extra_tags` | no | Additional inert HTML/XML tags admitted by the sanitized render path |
@@ -695,7 +699,7 @@ embedded surface:
 | `kpress:ready` | `{ id?, height }` | First paint settled; the host can size the iframe |
 | `kpress:resize` | `{ id?, height }` | Reader content size changed (DOM mutation, font swap, viewport change) |
 | `kpress:expand` | `{ id?, expanded: bool }` | User toggled the standalone expand control |
-| `kpress:close` | `{ id?, reason: “control” | “escape” }` |
+| `kpress:close` | `{ id?, reason: “control” | “escape” }` |  |
 
 The host opts into Escape-to-close behavior; KPress does not assume it.
 All messages include the document id when one was provided.

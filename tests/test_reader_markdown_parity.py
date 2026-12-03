@@ -890,6 +890,21 @@ def test_whitelisted_tag_survives_with_class_and_data() -> None:
     assert '<x-callout class="variant" data-variant="x">D</x-callout>' in tree.html
 
 
+def test_sanitizer_allowlists_from_iterators_survive_in_body_and_footnotes() -> None:
+    source = '<x-callout variant="note">Main text.</x-callout>[^note]\n\n'
+    source += '[^note]: <x-callout variant="tip">Footnote text.</x-callout>'
+    tree = parse_markdown(
+        source,
+        title="Whitelist",
+        trust_mode="sanitized",
+        extra_tags=iter(("x-callout",)),
+        extra_attributes=iter(("variant",)),
+    )
+
+    assert '<x-callout variant="note">Main text.</x-callout>' in tree.html
+    assert '<x-callout variant="tip">Footnote text.</x-callout>' in tree.footnotes[0].html
+
+
 def test_non_whitelisted_tag_still_stripped_with_active_whitelist() -> None:
     tree = parse_markdown(
         "<x-unknown>kept</x-unknown>",

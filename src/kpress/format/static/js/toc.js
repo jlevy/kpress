@@ -164,6 +164,32 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
   const ctx = viewportScrollContext(resolveKpressViewport(toc));
   const links = tocContentLinks(toc);
 
+  const linksById = new Map();
+  for (const link of links) {
+    const id = tocLinkId(link);
+    if (id) {
+      linksById.set(id, link);
+    }
+  }
+  const headingTargets = Array.from(linksById.keys())
+    .map((id) => document.getElementById(id))
+    .filter((heading) => heading !== null);
+
+  const linkAtReadingLine = () => {
+    if (ctx.scrollTop() <= TOC_AT_TOP_EPSILON_PX) {
+      return links[0];
+    }
+    const bounds = viewportBounds(ctx.el);
+    const target = targetAtReadingLine(
+      headingTargets,
+      bounds.top + bounds.height * TOC_READING_LINE_RATIO,
+    );
+    return target && linksById.get(target.id);
+  };
+  // Initialize even on history restoration into a long section whose heading
+  // is already above the observer band. Later handoffs wait for scroll to settle.
+  const initialLink = linkAtReadingLine() ?? links[0];
+
   // Collapsible TOC settings: the server stamps them on the nav only when the
   // document has entries deeper than the threshold; JS-channel config
   // (`collapseDepth`/`expandOnScroll`) overrides the attributes, like the
@@ -176,6 +202,8 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     Number.isInteger(collapseDepthSetting) && collapseDepthSetting >= 1
       ? collapseDepthSetting
       : null;
+  const serverControl = toc.querySelector("[data-kpress-toc-expand-all]");
+  const serverExpanded = serverControl?.getAttribute("aria-expanded") === "true";
   const expandOnScroll =
     typeof config.expandOnScroll === "boolean"
       ? config.expandOnScroll
@@ -303,6 +331,14 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     });
   }
 
+  // A runtime depth override replaces the first-paint state. Clear its row
+  // classes even if the new depth makes every entry visible.
+  if (typeof config.collapseDepth === "number") {
+    for (const row of list.querySelectorAll(":scope > li.kpress-toc-collapsed")) {
+      row.classList.remove("kpress-toc-collapsed");
+    }
+  }
+
   // A runtime override can explicitly disable server-configured collapse.
   // Remove the CSS activation hook, keep the always-expanded rows, and hide
   // the now-inert control; disposal restores the server markup for rebind.
@@ -317,15 +353,9 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
       }
     });
 
-    const expandAllButton = toc.querySelector("[data-kpress-toc-expand-all]");
-    if (expandAllButton) {
-      const originallyHidden = expandAllButton.hasAttribute("hidden");
-      expandAllButton.setAttribute("hidden", "");
-      cleanups.push(() => {
-        if (!originallyHidden) {
-          expandAllButton.removeAttribute("hidden");
-        }
-      });
+    if (serverControl && !serverControl.hasAttribute("hidden")) {
+      serverControl.setAttribute("hidden", "");
+      cleanups.push(() => serverControl.removeAttribute("hidden"));
     }
   }
 
@@ -377,11 +407,14 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
         groupOfLink.set(link, group);
       }
     }
-    if (rows.some((row) => row.deep)) {
-      let allExpanded = false;
+    if (rows.some((row) => row.deep && row.group !== null)) {
+      let allExpanded = serverExpanded && typeof config.collapseDepth !== "number";
       /** @type {Element | null} */
-      let activeGroup = null;
-      const applyCollapseState = () => {
+      let activeGroup = (initialLink && groupOfLink.get(initialLink)) ?? null;
+      const applyCollapseState = (animate = false) => {
+        if (animate) {
+          toc.setAttribute("data-kpress-toc-motion", "");
+        }
         for (const row of rows) {
           const visible =
             !row.deep ||
@@ -391,7 +424,7 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
           row.item.classList.toggle("kpress-toc-collapsed", !visible);
         }
       };
-      let expandAllButton = toc.querySelector("[data-kpress-toc-expand-all]");
+      let expandAllButton = serverControl;
       /** @type {(() => void) | null} */
       let removeGeneratedChrome = null;
       if (!expandAllButton) {
@@ -411,9 +444,6 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
         generatedButton.className = "kpress-toc-expand-all";
         generatedButton.type = "button";
         generatedButton.setAttribute("data-kpress-toc-expand-all", "");
-        generatedButton.setAttribute("aria-expanded", "false");
-        generatedButton.setAttribute("aria-label", "Expand TOC");
-        generatedButton.setAttribute("title", "Expand TOC");
         for (const iconName of ["chevrons-up-down", "chevrons-down-up"]) {
           const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
           icon.setAttribute("class", "kpress-toc-expand-all-icon");
@@ -437,18 +467,15 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
           }
         };
       }
-      if (expandAllButton) {
-        on(expandAllButton, "click", () => {
-          allExpanded = !allExpanded;
-          expandAllButton.setAttribute("aria-expanded", String(allExpanded));
-          // The explanatory tooltip and the accessible name stay in sync
-          // (icon-only affordance rule: label in aria-label/title, no text).
-          const label = allExpanded ? "Collapse TOC" : "Expand TOC";
-          expandAllButton.setAttribute("aria-label", label);
-          expandAllButton.setAttribute("title", label);
-          applyCollapseState();
-        });
-      }
+      const originallyDisabled = expandAllButton.hasAttribute("disabled");
+      const setButtonState = (/** @type {boolean} */ expanded) => {
+        const label = expanded ? "Collapse TOC" : "Expand TOC";
+        expandAllButton.setAttribute("aria-expanded", String(expanded));
+        expandAllButton.setAttribute("aria-label", label);
+        expandAllButton.setAttribute("title", label);
+      };
+      setButtonState(allExpanded);
+      expandAllButton.removeAttribute("disabled");
       // Group handoff waits for the active entry to settle: rapid scrolling
       // (and the smooth glide after a TOC click) sweeps the scroll-spy across
       // every intermediate section, and expanding/collapsing groups mid-sweep
@@ -466,7 +493,19 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
           settleTimer = null;
         }
       };
+      on(expandAllButton, "click", () => {
+        allExpanded = !allExpanded;
+        if (!allExpanded && settleTimer !== null) {
+          cancelSettle();
+          activeGroup = pendingGroup;
+        }
+        setButtonState(allExpanded);
+        applyCollapseState(true);
+      });
       followActiveGroup = (link) => {
+        if (!expandOnScroll) {
+          return;
+        }
         const group = (link && groupOfLink.get(link)) ?? null;
         if (group === activeGroup) {
           cancelSettle();
@@ -480,22 +519,24 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
         settleTimer = setTimeout(() => {
           settleTimer = null;
           activeGroup = pendingGroup;
-          applyCollapseState();
+          applyCollapseState(true);
         }, TOC_SCROLL_FOLLOW_SETTLE_MS);
       };
       applyCollapseState();
       cleanups.push(() => {
         cancelSettle();
-        if (expandAllButton) {
-          expandAllButton.setAttribute("aria-expanded", "false");
-          expandAllButton.setAttribute("aria-label", "Expand TOC");
-          expandAllButton.setAttribute("title", "Expand TOC");
-        }
+        toc.removeAttribute("data-kpress-toc-motion");
+        setButtonState(serverExpanded);
+        expandAllButton.toggleAttribute("disabled", originallyDisabled);
         for (const row of rows) {
           row.item.classList.remove("kpress-toc-collapsed");
         }
         removeGeneratedChrome?.();
       });
+    } else if (serverControl && !serverControl.hasAttribute("hidden")) {
+      // A host may override the depth beyond the deepest emitted entry.
+      serverControl.setAttribute("hidden", "");
+      cleanups.push(() => serverControl.removeAttribute("hidden"));
     }
   }
 
@@ -526,16 +567,7 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     });
   }
 
-  const linksById = new Map();
-  for (const link of links) {
-    const id = tocLinkId(link);
-    if (id) {
-      linksById.set(id, link);
-    }
-  }
-  const headingTargets = Array.from(linksById.keys())
-    .map((id) => document.getElementById(id))
-    .filter((heading) => heading !== null);
+  setActiveLink(initialLink);
 
   const Observer = globalThis.IntersectionObserver;
   if (typeof Observer === "function") {
@@ -578,7 +610,6 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     };
     ctx.onScroll(highlightFirstAtTop);
     cleanups.push(() => ctx.offScroll(highlightFirstAtTop));
-    highlightFirstAtTop();
   } else {
     // Some webviews and DOM-compatible embedding runtimes omit
     // IntersectionObserver. Keep the same reading-line semantics with a
@@ -588,17 +619,9 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
     let scheduledFrame = null;
     const updateFallbackScrollSpy = () => {
       scheduledFrame = null;
-      if (ctx.scrollTop() <= TOC_AT_TOP_EPSILON_PX) {
-        setActiveLink(links[0]);
-      } else {
-        const bounds = viewportBounds(ctx.el);
-        const target = targetAtReadingLine(
-          headingTargets,
-          bounds.top + bounds.height * TOC_READING_LINE_RATIO,
-        );
-        if (target) {
-          setActiveLink(linksById.get(target.id));
-        }
+      const link = linkAtReadingLine();
+      if (link) {
+        setActiveLink(link);
       }
     };
     const scheduleFallbackScrollSpy = () => {
@@ -617,7 +640,6 @@ function wireToc(toc, config = /** @type {Record<string, unknown>} */ ({})) {
         scheduledFrame = null;
       }
     });
-    updateFallbackScrollSpy();
   }
 
   ctx.onScroll(updateToggleVisibility);

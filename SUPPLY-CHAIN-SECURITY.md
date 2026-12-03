@@ -59,6 +59,7 @@ Current first-party dependencies (all `github.com/jlevy/*`):
 | Package | Repository | Runner / install |
 | --- | --- | --- |
 | get-tbd (`tbd`) | <https://github.com/jlevy/tbd> | `npx get-tbd@<ver>` |
+| flowmark (Python reference) | <https://github.com/jlevy/flowmark> | `uvx flowmark@<ver>` |
 | flowmark-rs (`flowmark`) | <https://github.com/jlevy/flowmark-rs> | `uvx flowmark-rs@<ver>` |
 | repren | <https://github.com/jlevy/repren> | `uvx repren@<ver>` |
 | pprose (Practical Prose) | <https://github.com/jlevy/practical-prose> | `uvx pprose@<ver>` |
@@ -86,6 +87,8 @@ cool-off.
 GitHub Actions.
 The normal lint, test, audit, and build commands enforce everything owned
 by their standard configuration files.
+`make audit` checks the project lock and the separate Flowmark script lock.
+The formatter uses the same script lock and accepts wheels only.
 
 ## Exception Process for Third-Party Packages
 

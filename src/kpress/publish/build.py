@@ -560,6 +560,7 @@ def build_site(
                 toc_rail=config.format.toc_rail,
                 toc_collapse_depth=config.format.toc_collapse_depth,
                 toc_expand_on_scroll=config.format.toc_expand_on_scroll,
+                toc_mode=config.format.toc_mode,
                 math=config.format.math,
                 # diagrams/color_mode are validated against _DIAGRAM_MODES/_COLOR_MODES
                 # in validate_config, so the value is a valid DiagramMode/ThemeMode here;
@@ -572,6 +573,7 @@ def build_site(
                 widgets=config.format.widgets,
                 extra_tags=config.format.extra_tags,
                 extra_attributes=config.format.extra_attributes,
+                modules=config.format.modules,
                 transform_tree=extensions.transform_tree if extensions else None,
                 head_extra_html=config.head_extra_html,
                 header_html=config.header_html,

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "groups": [{ "id": "graphs", "title": "Graphs" }],
+  "entries": [
+    {
+      "id": "Vertex",
+      "term": "vertex",
+      "alternates": [{ "kind": "alias", "text": "node" }],
+      "short_definition": "A **vertex** (or node) is one of the points that a graph connects.",
+      "related": ["missing-entry"],
+      "teaching_href": "javascript:alert(1)",
+      "group": "graphs",
+      "location": "glossary.yaml:3"
+    },
+    {
+      "id": "edge",
+      "term": "edge",
+      "short_definition": "An edge joins two vertices.",
+      "group": "trees"
+    }
+  ]
+}

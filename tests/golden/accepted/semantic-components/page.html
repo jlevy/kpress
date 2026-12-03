@@ -8,14 +8,26 @@
   <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
    is the single scroll context (no nested window scrollbar). Inlined render-blocking in
    <head> by render_page only; the embeddable fragment never carries it, so an embedding
-   host's own global styles stay untouched. See kpress-design.md "Standalone scroll model"
-   / Conscious Departures #14/#15. Lives here, in a real CSS file -- not as a Python string. */
+   host's own global styles stay untouched. The root canvas and native controls follow the
+   theme resolved in the head before first paint. KPress's palette roles come from
+   style-tokens.css. See kpress-design.md "Standalone scroll model". */
 html,
 body {
   margin: 0;
   padding: 0;
   height: 100%;
   overflow: hidden;
+}
+
+@media screen {
+  :root {
+    background-color: var(--kpress-doc-bg);
+    color-scheme: light;
+  }
+
+  :root[data-kpress-resolved-theme="dark"] {
+    color-scheme: dark;
+  }
 }
 </style>
   <meta property="og:title" content="Semantic Components">
@@ -34,6 +46,13 @@ body {
 // hosts never load this bootstrap at all (fragment path).
 (() => {
   const root = document.documentElement;
+  // Match the server's opening outline while the TOC module loads. Install
+  // recovery before opting into collapse: blocked or failed scripts must
+  // leave every navigation link reachable.
+  setTimeout(() => {
+    delete root.dataset.kpressTocPending;
+  }, 3000);
+  root.dataset.kpressTocPending = "true";
   // Native MathML uses the browser's math face. Reserve its space until the
   // enhanced result is ready, with recovery if scripts or font loads fail.
   root.dataset.kpressMathPending = "true";
@@ -165,7 +184,7 @@ body {
     <path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>
   </symbol>
 </svg>
-<article class="kpress kpress-doc kpress-print-surface" data-kpress-profile="document" data-kpress-fonts="custom" data-kpress-card="on" data-kpress-table-wide-min-columns="6" data-kpress-table-wide-min-row-chars="100" aria-labelledby="kpress-title-semantic-components"><header class="kpress-doc-header kpress-metadata"><h1 id="kpress-title-semantic-components">Semantic Components</h1></header><div class="kpress-doc-layout kpress-content-with-toc"><button class="kpress-toc-toggle" type="button" data-kpress-toc-toggle aria-expanded="false" aria-label="Table of contents" title="Table of contents"><svg class="kpress-toc-toggle-icon" width="20" height="20" aria-hidden="true"><use href="#kpress-icon-list"></use></svg></button><div class="kpress-toc-backdrop" data-kpress-toc-backdrop aria-hidden="true"></div><nav class="kpress-toc kpress-no-print" aria-label="Table of contents" data-kpress-toc><a href="#" class="kpress-toc-title toc-link toc-title" data-kpress-toc-top>Contents</a><ol class="toc-list"><li class="kpress-toc-level-1 toc-h1"><a class="toc-link" href="#semantic-components">Semantic Components</a></li><li class="kpress-toc-level-1 toc-h1"><a class="toc-link" href="#hero-signal">Hero Signal</a></li><li class="kpress-toc-level-2 toc-h2"><a class="toc-link" href="#centered-section">Centered Section</a></li></ol></nav><div class="kpress-prose kpress-long-text"><h1 id="semantic-components">Semantic Components</h1>
+<article class="kpress kpress-doc kpress-print-surface" data-kpress-profile="document" data-kpress-fonts="custom" data-kpress-card="on" data-kpress-table-wide-min-columns="6" data-kpress-table-wide-min-row-chars="100" aria-labelledby="kpress-title-semantic-components"><header class="kpress-doc-header kpress-metadata"><h1 id="kpress-title-semantic-components">Semantic Components</h1></header><div class="kpress-doc-layout kpress-content-with-toc"><button class="kpress-toc-toggle" type="button" data-kpress-toc-toggle aria-expanded="false" aria-label="Table of contents" title="Table of contents"><svg class="kpress-toc-toggle-icon" width="20" height="20" aria-hidden="true"><use href="#kpress-icon-list"></use></svg></button><div class="kpress-toc-backdrop" data-kpress-toc-backdrop aria-hidden="true"></div><nav class="kpress-toc kpress-no-print" aria-label="Table of contents" data-kpress-toc data-kpress-toc-collapse-depth="1"><div class="kpress-toc-header"><a href="#" class="kpress-toc-title toc-link toc-title" data-kpress-toc-top>Contents</a><button class="kpress-toc-expand-all" type="button" data-kpress-toc-expand-all disabled aria-expanded="false" aria-label="Expand TOC" title="Expand TOC"><svg class="kpress-toc-expand-all-icon" width="12" height="12" aria-hidden="true"><use href="#kpress-icon-chevrons-up-down"></use></svg><svg class="kpress-toc-expand-all-icon" width="12" height="12" aria-hidden="true"><use href="#kpress-icon-chevrons-down-up"></use></svg></button></div><ol class="toc-list"><li class="kpress-toc-level-1 toc-h1"><a class="toc-link" href="#semantic-components">Semantic Components</a></li><li class="kpress-toc-level-1 toc-h1"><a class="toc-link" href="#hero-signal">Hero Signal</a></li><li class="kpress-toc-level-2 toc-h2 kpress-toc-collapsed"><a class="toc-link" href="#centered-section">Centered Section</a></li></ol></nav><div class="kpress-prose kpress-long-text"><h1 id="semantic-components">Semantic Components</h1>
 <p><span class="highlight">Important</span> <span class="citation">Reference</span></p>
 <p class="subtitle">A compact subtitle styled like the TextPress reader.</p>
 <p class="debug">Parser hint visible only as small muted metadata.</p>
