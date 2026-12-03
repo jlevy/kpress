@@ -746,23 +746,24 @@ policy or `none`.
 
 Use `render_page` or `build_site` when KPress owns the whole page.
 The standard template resolves the theme in the head and uses the built-in palette’s
-canvas color before the linked styles load. It loads the reader styles in manifest
-order.
+canvas color before the linked styles load.
+It loads the reader styles in manifest order.
 A site’s CSS can follow those styles.
 Use ordinary document links for static navigation and stable, versioned URLs for shared
 scripts, stylesheets, and fonts.
 Use a local system font for navigation shared across routes so its geometry stays the
-same when the webfont cache warms. Preload faces used by the document’s opening text
-when the browser trace shows a paint or layout benefit.
+same when the webfont cache warms.
+Preload faces used by the document’s opening text when the browser trace shows a paint
+or layout benefit.
 
 When embedding `render_fragment`, the host owns the root canvas and any surrounding
 layout. Resolve the host’s theme in the generated HTML or in a small synchronous head
 script before painting the shell.
 Set the root `color-scheme` to the resolved value and give the root an opaque screen
-background. Use the same color in the startup and final styles. A fixed-light host can
-set `color-scheme: light` directly in its critical CSS. Keep this startup CSS in the
-head, keep the reader links render-blocking, and use the same theme on the incoming
-document as on the outgoing one.
+background. Use the same color in the startup and final styles.
+A fixed-light host can set `color-scheme: light` directly in its critical CSS. Keep this
+startup CSS in the head, keep the reader links render-blocking, and use the same theme
+on the incoming document as on the outgoing one.
 A persistent application shell can keep its canvas in place while swapping document
 fragments.
 

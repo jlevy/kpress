@@ -703,8 +703,8 @@ declaration.
 The standalone page emits
 [`page-reset.css`](../src/kpress/format/static/css/page-reset.css) in the head.
 The shared `render_page` template resolves the saved theme before this reset paints the
-root. The renderer includes the built-in canvas rules from `style-tokens.css` inside
-the screen reset. The inline and linked rules therefore supply the same color.
+root. The renderer includes the built-in canvas rules from `style-tokens.css` inside the
+screen reset. The inline and linked rules therefore supply the same color.
 Standalone formatting and static publishing use this path by default.
 The fixed screen viewport and canvas apply only on screen.
 The print stylesheet supplies the paper palette, hides reader chrome, and lets the

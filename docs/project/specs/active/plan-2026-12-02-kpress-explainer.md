@@ -114,7 +114,8 @@ the final Pages artifact and gives a walkthrough of all eight layers.
    Follow
    [Web Page Startup and Print](../../../kpress-operations-and-host-integration.md#web-page-startup-and-print).
    Compare the positions of the tabs and format chooser across a cold reading page, a
-   warm destination, and its source view. Hold the reader font on the first page.
+   warm destination, and its source view.
+   Hold the reader font on the first page.
    Compare the early and final canvas colors in both schemes.
 3. Open the homepage in the default browser.
    Build the Pages artifact from the same entry point and verify it at the `/kpress/`

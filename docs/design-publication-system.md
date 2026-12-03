@@ -122,13 +122,12 @@ It uses ordinary cross-document navigation without a transition layer.
 The published site leaves asset cache headers to its host.
 The explainer uses the same local system sans for tabs, sample links, and the format
 chooser. A webfont with `font-display: optional` can stay on its fallback for one page
-and use the webfont on the next once the cache is warm. Using a local face keeps the
-navigation boxes stable across that handoff.
-The upright Source Sans 3 preload still serves document headings and reader chrome.
-Those styles use Squares’ measured Arial and Liberation Sans fallback metrics.
+and use the webfont on the next once the cache is warm.
+Using a local face keeps the navigation boxes stable across that handoff.
+The upright Source Sans 3 preload still serves the explainer title and reader chrome.
+The explainer title uses Squares’ measured Arial and Liberation Sans fallback metrics.
 Squares observed that a late upright face caused a mobile tab to wrap even with a
-preload.
-The explainer requests the opening faces before the stylesheet links.
+preload. The explainer requests the opening faces before the stylesheet links.
 The reading view uses Squares’ regular, italic, and bold serif hints after KPress
 resolves the saved font choices.
 Sans prose and system fonts skip the serif hints.
@@ -195,8 +194,7 @@ frame in WebKit as well.
    and legible text in the first visible frame.
    Repeat with a saved theme opposite the OS preference and with JavaScript disabled
    separately. The standalone head resolves the saved theme before painting the root
-   canvas. Its inline reset and the linked stylesheet use the same built-in canvas
-   rules.
+   canvas. Its inline reset and the linked stylesheet use the same built-in canvas rules.
 2. With caching enabled, record a document tab change, a format change, and Back.
    Compare the filmstrip with the settled page.
    Check that the primary tabs and format chooser stay in place, the canvas avoids a
@@ -205,8 +203,9 @@ frame in WebKit as well.
    Hold the shared palette stylesheet with each saved theme opposite the OS preference.
    Check that the incoming canvas already has its settled color while CSS is held.
    With the reader’s webfont held on the first page, compare the navigation boxes before
-   and after moving to a warm destination. Record whether a speculative navigation
-   actually activated when comparing prerendered and ordinary clicks.
+   and after moving to a warm destination.
+   Record whether a speculative navigation actually activated when comparing prerendered
+   and ordinary clicks.
 3. Delay the upright UI font in a fresh context at 390 px and again near a tab wrap
    width. Verify the tabs and chooser stay on the same rows when the font arrives.
    Review the network waterfall for stylesheet discovery, CSS and font cache hits,
