@@ -400,9 +400,25 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
             sync_api.expect(fold).to_have_attribute("aria-expanded", "false")
             fold.press("Enter")
             sync_api.expect(fold).to_have_attribute("aria-expanded", "true")
-            samples.get_by_role("link", name="Combined", exact=True).click()
+            # Reach the native link using the keyboard while its enhancement is still pending.
+            definition_module: list[Any] = []
+
+            def hold_definition_module(route: Any) -> None:
+                definition_module.append(route)
+
+            preview_request = re.compile(r"/definitions/preview\.[0-9a-f]+\.js$")
+            page.route(preview_request, hold_definition_module)
+            with page.expect_request(preview_request):
+                samples.get_by_role("link", name="Combined", exact=True).click(no_wait_after=True)
+            page.wait_for_url("**/samples/combined.html", wait_until="commit")
             link = page.get_by_role("link", name="cache key", exact=True)
             link.focus()
+            page.keyboard.press("Shift+Tab")
+            page.keyboard.press("Tab")
+            sync_api.expect(link).to_be_focused()
+            assert link.evaluate("link => link.matches(':focus-visible')")
+            (preview_script,) = definition_module
+            preview_script.continue_()
             panel = page.locator(
                 '[data-kpress-term="cache-key"] + .kpress-term-preview-anchor .kpress-term-preview'
             )

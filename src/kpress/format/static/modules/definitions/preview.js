@@ -265,15 +265,12 @@ function enhanceLink(link, data, signal) {
   link.addEventListener("pointerleave", onLeave, options);
   panel.addEventListener("pointerenter", onEnter, options);
   panel.addEventListener("pointerleave", onLeave, options);
-  link.addEventListener(
-    "focus",
-    () => {
-      if (!restoringFocus && link.matches(":focus-visible")) {
-        openDefinitionPreview(preview);
-      }
-    },
-    options,
-  );
+  const openOnKeyboardFocus = () => {
+    if (!restoringFocus && link.matches(":focus-visible")) {
+      openDefinitionPreview(preview);
+    }
+  };
+  link.addEventListener("focus", openOnKeyboardFocus, options);
   link.addEventListener("click", () => closeDefinitionPreview(), options);
 
   /** @param {KeyboardEvent} event */
@@ -300,6 +297,10 @@ function enhanceLink(link, data, signal) {
   };
   link.addEventListener("focusout", onFocusOut, options);
   panel.addEventListener("focusout", onFocusOut, options);
+  // Keyboard navigation can reach the native link before this module binds.
+  if (link === document.activeElement) {
+    openOnKeyboardFocus();
+  }
   return preview;
 }
 
