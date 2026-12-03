@@ -49,9 +49,11 @@ The standard button switches between adaptive and fully expanded.
 Hosts can also configure a fully collapsed initial outline.
 Keep the same serif reading role from the opening paragraph through the body.
 Use the Thinking contrast glyph for the KPress settings control.
-Keep the GitHub project link, PDF, and theme controls slightly inset from the viewport
-edge. Center the rounded format chooser below each document title and leave the contents
-rail unframed. Use the shared sans navigation for sample links.
+Place the PDF action, GitHub link, and contrast control together in the site header,
+using Squares’ navigation row as the reference.
+Let the group wrap at narrow widths and scroll away with the header.
+Center the rounded format chooser below each document title and leave the contents rail
+unframed. Use the shared sans navigation for sample links.
 Size primary links, sample links, and format choices to their text.
 Use the system sans face for primary tabs, page titles, and format choices so a late
 reading font cannot move the controls.

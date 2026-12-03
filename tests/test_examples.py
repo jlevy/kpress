@@ -225,6 +225,14 @@ def test_explainer_mounts_original_docs_and_highlights_exact_source() -> None:
         features,
     )
     assert b'href="https://github.com/jlevy/kpress" aria-label="KPress on GitHub"' in features
+    for route in ("features.html", "features-source.html", "features-html.html"):
+        html = files[route]
+        actions = re.search(rb'<div class="explainer-actions">(.*?)\n    </div>', html, re.S)
+        assert actions
+        for widget in (b"doc-actions", b"settings"):
+            mount = b'data-kpress-widget="' + widget + b'"'
+            assert mount in actions[1]
+            assert html.count(mount) == 1
     for sample in builder.SAMPLES:
         embed_route = builder._embed_route(sample.route)  # pyright: ignore[reportPrivateUsage]
         assert f'<iframe src="{embed_route}"'.encode() in features

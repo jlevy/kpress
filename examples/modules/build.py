@@ -48,6 +48,8 @@ REPO_URL = "https://github.com/jlevy/kpress"
 SOURCE_MARKER = "KPRESS_EXPLAINER_SOURCE_CONTENT"
 DOCUMENT_LINK = re.compile(r'(<(?P<kind>a|img)\b[^>]*?\s(?:href|src)=")([^"]+)("[^>]*>)')
 DOCUMENT_TITLE = re.compile(r"<h1\b[^>]*>.*?</h1>", re.DOTALL)
+HEADER_WIDGETS = ("doc-actions", "settings")
+WIDGET_MOUNT = re.compile(r'<div [^>]*\bdata-kpress-widget="(?P<name>[^"]+)"[^>]*></div>')
 SOURCE_HEADER = '<header class="kpress-source-header">'
 SOURCE_FORMATTER: Any = cast(Any, HtmlFormatter(nowrap=True, classprefix="kpress-token-"))
 SAMPLE_LINK = re.compile(
@@ -244,12 +246,13 @@ def _highlight_source(page: RenderedPage, source: str, language: str) -> Rendere
 
 
 def _add_publication_chrome(page: RenderedPage, chooser: str, preloads: str) -> RenderedPage:
-    """Start the opening faces early and give the title and chooser one layout."""
+    """Assemble the header, early font hints, and title with its format chooser."""
     shell, article, remainder = page.html.partition('<article class="kpress ')
     attributes, close, content = remainder.partition(">")
     heading = DOCUMENT_TITLE.search(content)
     if heading is None:
         raise ValueError("The KPress publication requires a visible document title")
+    shell = _place_header_widgets(shell)
     shell = shell.replace('<link rel="stylesheet"', f'{preloads}<link rel="stylesheet"', 1)
     before, after = content[: heading.start()], content[heading.end() :]
     # The explainer's source views omit the pathname, so this header holds only
@@ -259,6 +262,20 @@ def _add_publication_chrome(page: RenderedPage, chooser: str, preloads: str) -> 
         after = after.removeprefix("</header>")
     title = f'<header class="explainer-title">{heading[0]}{chooser}</header>'
     return replace(page, html=f"{shell}{article}{attributes}{close}{title}{before}{after}")
+
+
+def _place_header_widgets(shell: str) -> str:
+    """Place the renderer's own widget mounts into the site's header slots."""
+    header, end, mounts = shell.rpartition("</header>")
+    widgets = {match["name"]: match[0] for match in WIDGET_MOUNT.finditer(mounts)}
+    for name in HEADER_WIDGETS:
+        slot = f"<!-- explainer widget: {name} -->"
+        if name not in widgets or header.count(slot) != 1:
+            raise ValueError(f"The publication requires a header slot and one mount for {name}")
+        mount = widgets[name]
+        header = header.replace(slot, mount, 1)
+        mounts = mounts.replace(mount, "", 1)
+    return header + end + mounts
 
 
 def _render_reading(

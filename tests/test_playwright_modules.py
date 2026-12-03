@@ -449,13 +449,20 @@ def test_explainer_format_chooser_and_samples(explainer_preview: str) -> None:
                     return Math.abs((tabs.left + tabs.right) - (box.left + box.right)) < 2;
                 }"""
             )
-            sync_api.expect(wide.get_by_role("button", name="Export PDF")).to_be_visible()
-            assert wide.get_by_role("button", name="Settings").evaluate(
-                """(button) => {
-                    const bounds = button.getBoundingClientRect();
-                    const pdf = document.querySelector('.kpress-doc-actions .kpress-doc-actions-btn');
-                    return Math.abs(document.documentElement.clientWidth - bounds.right - 24) < 2
-                        && pdf.getBoundingClientRect().right < bounds.left;
+            actions = wide.locator(".explainer-header-row .explainer-actions")
+            for role, name in (
+                ("button", "Export PDF"),
+                ("link", "KPress on GitHub"),
+                ("button", "Settings"),
+            ):
+                sync_api.expect(actions.get_by_role(role, name=name)).to_be_visible()
+            assert actions.evaluate(
+                """(group) => {
+                    const row = group.parentElement.getBoundingClientRect();
+                    const boxes = [...group.children].map(el => el.getBoundingClientRect());
+                    return boxes.every(box => box.left >= row.left && box.right <= row.right
+                        && box.top >= row.top && box.bottom <= row.bottom)
+                        && boxes.every((box, i) => i === 0 || boxes[i - 1].right <= box.left);
                 }"""
             )
 
@@ -498,7 +505,7 @@ def test_explainer_format_chooser_and_samples(explainer_preview: str) -> None:
             toc.get_by_role("button", name="Collapse TOC").click()
             sync_api.expect(toc.locator(".kpress-toc-collapsed").first).to_be_hidden()
 
-            # Inspect navigation and fixed actions while the reader font is still held.
+            # Inspect navigation and header actions while the reader font is still held.
             held: list[Any] = []
 
             def hold_font(route: Any) -> None:
@@ -520,7 +527,7 @@ def test_explainer_format_chooser_and_samples(explainer_preview: str) -> None:
                         line.left >= bounds.left - 1 && line.right <= bounds.right + 1);
                 });
             }"""
-            for width in (320, 390, 539, 1440):
+            for width in (320, 390, 539, 640, 1440):
                 probe = browser.new_page(viewport={"width": width, "height": 780})
                 held.clear()
                 probe.route("**/source-sans-3-latin-wght-normal.woff2", hold_font)
@@ -545,10 +552,24 @@ def test_explainer_format_chooser_and_samples(explainer_preview: str) -> None:
             github = page.get_by_role("link", name="KPress on GitHub")
             sync_api.expect(github).to_be_visible()
             sync_api.expect(github).to_have_attribute("href", "https://github.com/jlevy/kpress")
-            assert page.get_by_role("button", name="Settings").evaluate(
-                """(button) => document.documentElement.clientWidth
-                    - button.getBoundingClientRect().right >= 24"""
+            settings = page.get_by_role("button", name="Settings")
+            settings.click()
+            menu = page.get_by_role("menu", name="Settings")
+            sync_api.expect(menu).to_be_visible()
+            assert menu.evaluate(
+                """(menu) => {
+                    const box = menu.getBoundingClientRect();
+                    const button = menu.parentElement.querySelector('button').getBoundingClientRect();
+                    return box.top >= button.bottom && box.right <= innerWidth;
+                }"""
             )
+            page.keyboard.press("Escape")
+            sync_api.expect(menu).to_be_hidden()
+            pane = page.locator("[data-kpress-viewport]")
+            pane.evaluate("(pane) => pane.scrollTo({ top: 600, behavior: 'instant' })")
+            for control in (settings, github, page.get_by_role("button", name="Export PDF")):
+                assert control.evaluate("(control) => control.getBoundingClientRect().bottom < 0")
+            pane.evaluate("(pane) => pane.scrollTo({ top: 0, behavior: 'instant' })")
             chooser = page.get_by_role("navigation", name="Source format")
             sync_api.expect(chooser).to_have_css("border-radius", "999px")
             selected = chooser.get_by_role("link", name="Rendered", exact=True)

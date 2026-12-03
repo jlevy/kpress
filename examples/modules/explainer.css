@@ -5,7 +5,7 @@
  *
  * 1. Foundations: reader hooks, publication measure and type, navigation face.
  * 2. Reading layout: title, wide TOC rail, and whole-file source measure.
- * 3. Navigation: document links, sample previews, and the joined format chooser.
+ * 3. Navigation: header actions, document links, sample previews, and format chooser.
  * 4. Icons: document links, project link, and the publication's contrast glyph.
  *
  * Use KPress colors, borders, and interaction roles throughout. Keep the
@@ -53,7 +53,6 @@
 @media screen {
   :root {
     --kpress-host-font-size-base: 18px;
-    --kpress-host-settings-inset-inline: 1.5rem;
     --kpress-host-font-prose:
       var(--kpress-font-punctuation), "PT Serif", "Publication Prose Georgia",
       "Publication Prose Times", Georgia, "Times New Roman", serif;
@@ -136,8 +135,41 @@
 .kpress-page-main > .kpress-site-header:has(> .explainer-header) {
   border-block-end: 0;
   margin-inline: auto;
-  max-inline-size: none;
-  padding-inline: min(2.7rem, 4vw);
+  max-inline-size: 72rem;
+  padding-inline: 1rem;
+}
+
+/* Squares places the actions alongside navigation. Equal side tracks keep the
+   tabs centered when there is room for both. The narrow row wraps by content. */
+.explainer-header-row {
+  align-items: center;
+  display: grid;
+  gap: 0.35rem 0.65rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.explainer-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+.explainer-actions > :is(.kpress-doc-actions, .kpress-settings) {
+  inset: auto;
+  min-block-size: 28px;
+  min-inline-size: 28px;
+}
+
+.explainer-actions > .kpress-doc-actions {
+  /* Reserve the wider PDF hit area before the widget mounts. */
+  inline-size: 2.75rem;
+  justify-content: center;
+  position: static;
+}
+
+.explainer-actions > .kpress-settings {
+  position: relative;
 }
 
 .explainer-samples {
@@ -219,11 +251,23 @@
   font:
     var(--publication-weight-medium) var(--publication-tab-size) / 1.3 var(--publication-nav-sans);
   gap: 1px;
+  grid-column: 2;
   inline-size: fit-content;
   justify-content: center;
-  margin: 0.7rem auto 0;
+  margin: 0;
   max-inline-size: 100%;
   padding: 1px;
+}
+
+@media screen and (width < 40rem) {
+  .explainer-header-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .explainer-tabs {
+    margin-inline: auto;
+  }
 }
 
 .explainer-tabs a {
@@ -279,12 +323,15 @@
 /* 4. Icons — use currentColor so the glyph follows link and button states.
    Paint the document glyph in the first inline fragment's padding, keeping
    it with the first word while the rest of the label can wrap. */
-.explainer-github {
+.explainer-actions .explainer-github {
   box-sizing: border-box;
-  inset-block-start: var(--kpress-doc-actions-inset-block);
-  inset-inline-end: calc(var(--kpress-doc-actions-inset-inline) + 2.5rem);
-  position: fixed;
-  z-index: 250;
+  color: var(--kpress-doc-muted);
+  text-decoration: none;
+}
+
+.explainer-actions .explainer-github:is(:hover, :focus-visible) {
+  color: var(--kpress-doc-text);
+  text-decoration: none;
 }
 
 .explainer-github::before {
@@ -294,13 +341,6 @@
   forced-color-adjust: none;
   inline-size: 1rem;
   mask: url("./github-icon.svg") center / contain no-repeat;
-}
-
-/* Keep the centered tabs below the fixed actions when they share the row. */
-@media screen and (width < 34rem) {
-  .explainer-header {
-    padding-block-start: 2rem;
-  }
 }
 
 a[data-explainer-doc-link] {

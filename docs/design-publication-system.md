@@ -81,9 +81,13 @@ Show the literal Markdown and HTML with syntax highlighting under the document t
 Give source a maximum measure of about 100 monospace characters.
 Wrap longer lines visually so selecting and copying still gives the original text.
 Use a contrast glyph for the theme control.
-Keep the GitHub project link, PDF action, and theme control by the viewport edge with a
-small shared inset. Use the same interaction colors and keep the document tabs clear of
-the actions at narrow widths.
+Group the PDF action, GitHub project link, and theme control at the end of the site
+header, following the Squares navigation row.
+Keep the row in the document’s normal flow so it scrolls away.
+Let the actions wrap as a group when room runs out.
+The native settings and document-actions widgets mount in the header, and the settings
+menu opens beneath its trigger.
+Keep the shared KPress interaction colors.
 Use KPress’s default palette for embedded snippets and the reading canvas for full-file
 source views, as in Metabrowser.
 Hosts can select the Warm palette.

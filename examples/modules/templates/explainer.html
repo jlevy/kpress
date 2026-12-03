@@ -43,12 +43,18 @@
 {% endif %}
 {% elif part == "navigation" %}
 <div class="explainer-header kpress-no-print">
-  <a class="explainer-github kpress-doc-actions-btn" href="{{ repository }}" aria-label="KPress on GitHub" title="KPress on GitHub"></a>
-  <nav class="explainer-tabs" aria-label="KPress documentation">
-    {% for label, href, current in nav %}
-    <a href="{{ href }}"{% if current %} aria-current="{{ current }}"{% endif %}>{{ label }}</a>
-    {% endfor %}
-  </nav>
+  <div class="explainer-header-row">
+    <nav class="explainer-tabs" aria-label="KPress documentation">
+      {% for label, href, current in nav %}
+      <a href="{{ href }}"{% if current %} aria-current="{{ current }}"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="explainer-actions">
+      <!-- explainer widget: doc-actions -->
+      <a class="explainer-github kpress-doc-actions-btn" href="{{ repository }}" aria-label="KPress on GitHub" title="KPress on GitHub"></a>
+      <!-- explainer widget: settings -->
+    </div>
+  </div>
   {% if samples %}
   <nav class="explainer-samples" aria-label="Sample documents">
     {% for label, href, active in samples %}
