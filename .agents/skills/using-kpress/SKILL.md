@@ -45,6 +45,20 @@ state, then emit `theme:change`. An element-level attribute deliberately wins ov
 ancestor scope (a stamped element is a coherent theme island); body-portaled tooltips
 escape non-`:root` wrapper scopes, so wrapper-scoped hosts stamp `:root` too.
 
+## Keep Startup and Print Predictable
+
+Use the standard standalone shell when KPress owns the page.
+It resolves the saved theme in the head and paints an opaque screen canvas before linked
+CSS arrives. For embedded fragments, supply the resolved color scheme and opaque canvas
+in the host’s head and load the reader styles in manifest order.
+Keep fixed scrolling and host chrome out of print, and use KPress’s print styles and PDF
+workflow.
+[Web Page Startup and Print](https://github.com/jlevy/kpress/blob/main/docs/kpress-operations-and-host-integration.md#web-page-startup-and-print)
+·
+[Rendering Review](https://github.com/jlevy/kpress/blob/main/docs/design-publication-system.md#rendering-review)
+·
+[Cache Policy](https://github.com/jlevy/kpress/blob/main/docs/design-publication-system.md#cache-policy)
+
 ## Enable Opt-In Modules
 
 Enable only the modules the host uses via `RenderOptions(modules=(...))` in Python or

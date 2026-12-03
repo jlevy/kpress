@@ -89,6 +89,7 @@ the final Pages artifact and gives a walkthrough of all eight layers.
 | [#103](https://github.com/jlevy/kpress/pull/103) | Publication controls, theme roles, contents, code copy, and footnotes |
 | [#104](https://github.com/jlevy/kpress/pull/104) | Pages archive and manual deployment workflow |
 | [#105](https://github.com/jlevy/kpress/pull/105) | First paint, shared asset caching, and review archive preview |
+| [#106](https://github.com/jlevy/kpress/pull/106) | Opaque startup canvas and print defaults for standalone pages and the reference wrapper |
 
 ## Acceptance Checks
 
@@ -107,6 +108,11 @@ the final Pages artifact and gives a walkthrough of all eight layers.
    and check the first styled frame and initial outline.
    Hold the regular serif font and compare opening paragraph height before and after
    release. Check warm stylesheet and font reuse after navigating to Design.
+   Hold the palette on the incoming page with a saved theme opposite the OS preference.
+   Verify the startup canvas and print layout in the static and wrapped examples, and
+   check pagination in the default PDF export.
+   Follow
+   [Web Page Startup and Print](../../../kpress-operations-and-host-integration.md#web-page-startup-and-print).
 3. Open the homepage in the default browser.
    Build the Pages artifact from the same entry point and verify it at the `/kpress/`
    project subpath. Review the Pages workflow in its own layer above the publication
@@ -121,6 +127,7 @@ the final Pages artifact and gives a walkthrough of all eight layers.
 Epic `kpr-xlsf` tracks assembly (`kpr-8ald`), verification (`kpr-n57r`), publication
 design and navigation (`kpr-fj2i`), first paint and asset delivery (`kpr-hl71`), and the
 homepage (`kpr-k4uq`). Bead `kpr-3pof` links the stack review and its findings.
+Bead `kpr-d5q9` tracks the startup canvas and print defaults.
 Formatter compatibility is tracked in `kpr-w9i7`. Follow-ups cover upstream document
 organization (`kpr-db5f`), basic metadata presentation (`kpr-fvrm`), and a possible
 shared chooser (`kpr-ev9n`).

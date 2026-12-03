@@ -3,38 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
   <meta name="generator" content="kpress">
-  <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
-   is the single scroll context (no nested window scrollbar). Inlined render-blocking in
-   <head> by render_page only; the embeddable fragment never carries it, so an embedding
-   host's own global styles stay untouched. The root canvas and native controls follow the
-   theme resolved in the head before first paint. KPress's palette roles come from
-   style-tokens.css. See kpress-design.md "Standalone scroll model". */
-html,
-body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  overflow: hidden;
-}
-
-@media screen {
-  :root {
-    background-color: var(--kpress-doc-bg);
-    color-scheme: light;
-  }
-
-  :root[data-kpress-resolved-theme="dark"] {
-    color-scheme: dark;
-  }
-}
-</style>
-  <meta property="og:title" content="Rich Components">
-  <meta property="og:type" content="website">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Rich Components">
-  <title>Rich Components</title>
   <script>// KPress pre-paint bootstrap. Inlined render-blocking into <head> by render_page so
 // persisted reader preferences are applied before first paint (no flash of the wrong
 // theme or fonts). It is a classic IIFE (not an ES module) and reads the server-set
@@ -95,6 +64,41 @@ body {
   }
 })();
 </script>
+  <style>/* KPress standalone page-shell reset. render_page owns html/body so `.kpress-page-main`
+   is the single scroll context (no nested window scrollbar). Inlined render-blocking in
+   <head> by render_page only; the embeddable fragment never carries it, so an embedding
+   host's own global styles stay untouched. The root canvas and native controls follow the
+   theme resolved before this sheet. Until style-tokens.css arrives, the system
+   Canvas color keeps the surface opaque in that scheme. See kpress-design.md
+   "Standalone scroll model". */
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+@media screen {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  :root {
+    background-color: var(--kpress-doc-bg, Canvas);
+    color-scheme: light;
+  }
+
+  :root[data-kpress-resolved-theme="dark"] {
+    color-scheme: dark;
+  }
+}
+</style>
+  <meta property="og:title" content="Rich Components">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Rich Components">
+  <title>Rich Components</title>
   <link rel="stylesheet" href="/kpress-static/css/style-tokens.css">
 <link rel="stylesheet" href="/kpress-static/css/syntax.css">
 <link rel="stylesheet" href="/kpress-static/css/document.css">

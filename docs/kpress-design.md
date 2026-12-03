@@ -702,8 +702,15 @@ declaration.
 
 The standalone page emits
 [`page-reset.css`](../src/kpress/format/static/css/page-reset.css) in the head.
-It owns the root canvas, native color scheme, and scroll reset.
-An embedded fragment starts with the reader styles and takes its shell from its host.
+The shared `render_page` template resolves the saved theme before this reset paints the
+root. The reset supplies the scheme’s opaque `Canvas` color until the palette stylesheet
+loads. Standalone formatting and static publishing use this same path by default.
+The fixed screen viewport and canvas apply only on screen.
+The print stylesheet supplies the paper palette, hides reader chrome, and lets the
+document paginate.
+An embedded fragment starts with the reader styles and takes its shell
+from its host.
+[Web Page Startup and Print](kpress-operations-and-host-integration.md#web-page-startup-and-print)
 
 The [asset manifest](../src/kpress/format/assets.py) loads the reader styles in this
 order:

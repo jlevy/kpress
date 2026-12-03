@@ -166,6 +166,20 @@ def test_page_footer_face_embeds_in_the_exported_pdf(tmp_path: Path) -> None:
     assert not [name for name in fonts if name.startswith("SourceSans3")], fonts
 
 
+def test_default_format_and_export_paginates_long_documents(tmp_path: Path) -> None:
+    _require_chromium()
+    text = "The browser print layout flows beyond the screen viewport. " * 12
+    markdown = "# Long document\n\n" + "\n\n".join(
+        f"## Section {index}\n\n{text}" for index in range(24)
+    )
+    html = _formatted_page(tmp_path, markdown)
+    output = tmp_path / "long-document.pdf"
+
+    render_pdf(html, PdfOptions(output=output))
+
+    assert len(re.findall(rb"/Type\s*/Page\b", output.read_bytes())) >= 3
+
+
 def test_slow_print_faces_still_embed_in_the_exported_pdf(tmp_path: Path) -> None:
     """Text in the document survives an export that starts before the faces arrive."""
     _require_chromium()

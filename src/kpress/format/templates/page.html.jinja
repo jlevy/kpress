@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
   <meta name="generator" content="kpress">
+  {{ theme_bootstrap | safe }}
   {{ page_reset | safe }}
   {{ social_meta | safe }}
   <title>{{ title }}</title>
-  {{ theme_bootstrap | safe }}
   {{ asset_tags | safe }}
   {% if head_extra_html %}{{ head_extra_html | safe }}{% endif %}
 </head>

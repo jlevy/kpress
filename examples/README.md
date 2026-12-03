@@ -74,7 +74,11 @@ through KPress’s **public API**:
 The result: every page carries both the outer site’s sidebar and top bar *and* a
 KPress-rendered document inside it.
 KPress never sees the surrounding chrome, and the wrapper never reaches inside the
-rendered document.
+rendered document. The template gives its light shell an opaque canvas before the shared
+CSS loads. Its print rules hide the sidebar and top bar and let the document flow across
+pages. Follow the same ownership boundary when adding theme choices or custom page
+chrome.
+[Web Page Startup and Print](../docs/kpress-operations-and-host-integration.md#web-page-startup-and-print)
 
 ### The Seam That Makes This Work
 

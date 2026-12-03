@@ -20,7 +20,8 @@
 
 @media print {
   :root,
-  .kpress {
+  .kpress,
+  .kpress-page-main {
     color-scheme: light;
     /* Re-root the whole type ramp at the print size: every size derives from
        the base (see style-tokens.css SIZING POLICY), so headings, code, and
