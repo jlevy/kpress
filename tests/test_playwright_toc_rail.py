@@ -63,8 +63,10 @@ def _page_html(
         read_package_text(rel_path)
         for rel_path in ("css/style-tokens.css", "css/document.css", "css/components.css")
     )
+    # Measure the drawer's container breakpoint in the state set by the standalone
+    # head bootstrap. Script-free fragments keep the narrow outline in document flow.
     return (
-        "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+        "<!DOCTYPE html><html data-kpress-toc-pending='true'><head><meta charset='utf-8'>"
         f"<style>{css}</style></head><body style='margin:0'>"
         '<div class="kpress-frame">'
         f'<div class="kpress-viewport" style="inline-size: {pane_width}px; overflow-y: hidden">'

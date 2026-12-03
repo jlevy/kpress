@@ -190,11 +190,15 @@ def test_toc_links_recover_when_scripts_are_unavailable(tmp_path: Path) -> None:
         playwright, browser = _launch_browser(sync_api)
         try:
             url = f"http://127.0.0.1:{server.server_address[1]}/"
+
+            def abort_toc(route: Any) -> None:
+                route.abort()
+
             for width in (1400, 390):
                 page = browser.new_page(viewport={"width": width, "height": 700})
                 page.clock.install(time="2024-01-01T00:00:00Z")
                 page.clock.pause_at("2024-01-01T01:00:00Z")
-                page.route(re.compile(r"/toc(?:\.[0-9a-f]+)?\.js$"), lambda route: route.abort())
+                page.route(re.compile(r"/toc(?:\.[0-9a-f]+)?\.js$"), abort_toc)
                 page.goto(url)
                 toc = page.locator(".kpress-toc")
                 link = toc.locator('a[href="#sub-31"]')
