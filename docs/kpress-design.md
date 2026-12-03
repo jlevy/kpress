@@ -8,6 +8,9 @@ description: Package contract for KPress document rendering, document components
 
 **Last Verified:** 2026-09-08
 
+For syntax examples and runnable documents, start with the
+[Features guide](kpress-features.md).
+
 ## Purpose
 
 KPress provides the same document renderer to a Python host and a static site builder.

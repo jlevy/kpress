@@ -5,8 +5,8 @@
  *
  * 1. Foundations: reader hooks, publication measure and type, navigation face.
  * 2. Reading layout: title, wide TOC rail, and whole-file source measure.
- * 3. Navigation: document links, sample links, and the joined format chooser.
- * 4. Icons: document links and the publication's contrast glyph.
+ * 3. Navigation: header actions, document links, sample previews, and format chooser.
+ * 4. Icons: document links, project link, and the publication's contrast glyph.
  *
  * Use KPress colors, borders, and interaction roles throughout. Keep the
  * site-specific typography and layout values here, and use shared reader
@@ -23,42 +23,13 @@
   --publication-tab-size: calc(var(--publication-sans-base) * 0.92 * 0.9);
   --publication-weight-medium: var(--kpress-font-weight-sans-medium);
   --publication-nav-sans: system-ui, sans-serif;
-  --publication-sans: var(--kpress-font-sans);
 }
 
-/* Shared navigation must measure the same with a cold or populated font cache. */
+/* Shared navigation and its title must measure the same on cold and warm loads. */
 .explainer-header,
-.explainer-formats {
-  font-family: var(--publication-nav-sans);
-}
-
+.explainer-formats,
 .explainer-title {
-  font-family: var(--publication-sans);
-}
-
-/* Squares' local Source Sans 3 fallback metrics for regular and medium UI text. */
-@font-face {
-  font-family: "Publication Sans Fallback";
-  src: local("Arial"), local("Liberation Sans");
-  font-style: normal;
-  font-weight: 400;
-  size-adjust: 93%;
-  ascent-override: 110.1%;
-  descent-override: 43%;
-  line-gap-override: 0%;
-  unicode-range: U+0000-00FF;
-}
-
-@font-face {
-  font-family: "Publication Sans Fallback";
-  src: local("Arial Bold"), local("Liberation Sans Bold");
-  font-style: normal;
-  font-weight: 700;
-  size-adjust: 89.5%;
-  ascent-override: 114.4%;
-  descent-override: 44.7%;
-  line-gap-override: 0%;
-  unicode-range: U+0000-00FF;
+  font-family: var(--publication-nav-sans);
 }
 
 /* Squares' measured local fallback pair for regular PT Serif. These faces
@@ -82,21 +53,9 @@
 @media screen {
   :root {
     --kpress-host-font-size-base: 18px;
-    --kpress-host-settings-inset-inline: 1.5rem;
     --kpress-host-font-prose:
       var(--kpress-font-punctuation), "PT Serif", "Publication Prose Georgia",
       "Publication Prose Times", Georgia, "Times New Roman", serif;
-  }
-
-  :root:not([data-kpress-font-set="system"])
-    :is(.kpress-page-main, .kpress):not([data-kpress-fonts="system"]) {
-    --publication-sans: var(
-      --kpress-host-font-sans,
-      "Source Sans 3 Variable",
-      "Publication Sans Fallback",
-      system-ui,
-      sans-serif
-    );
   }
 }
 
@@ -176,8 +135,41 @@
 .kpress-page-main > .kpress-site-header:has(> .explainer-header) {
   border-block-end: 0;
   margin-inline: auto;
-  max-inline-size: none;
-  padding-inline: min(2.7rem, 4vw);
+  max-inline-size: 72rem;
+  padding-inline: 1rem;
+}
+
+/* Squares places the actions alongside navigation. Equal side tracks keep the
+   tabs centered when there is room for both. The narrow row wraps by content. */
+.explainer-header-row {
+  align-items: center;
+  display: grid;
+  gap: 0.35rem 0.65rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.explainer-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+.explainer-actions > :is(.kpress-doc-actions, .kpress-settings) {
+  inset: auto;
+  min-block-size: 28px;
+  min-inline-size: 28px;
+}
+
+.explainer-actions > .kpress-doc-actions {
+  /* Reserve the wider PDF hit area before the widget mounts. */
+  inline-size: 2.75rem;
+  justify-content: center;
+  position: static;
+}
+
+.explainer-actions > .kpress-settings {
+  position: relative;
 }
 
 .explainer-samples {
@@ -204,6 +196,30 @@
 
 .explainer-samples a {
   padding: 0.11rem 0.5rem;
+}
+
+.explainer-sample {
+  border-block-start: 1px solid var(--kpress-doc-border);
+  font-family: var(--publication-nav-sans);
+  margin-block: 0.75rem;
+  padding-block: 0.4rem;
+}
+
+.explainer-sample summary {
+  color: var(--kpress-doc-link);
+  cursor: pointer;
+}
+
+.explainer-sample-preview {
+  margin-block: 0.5rem;
+}
+
+.explainer-sample-preview iframe {
+  block-size: 24rem;
+  border: 1px solid var(--kpress-doc-border);
+  box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
 }
 
 .explainer-formats {
@@ -235,11 +251,23 @@
   font:
     var(--publication-weight-medium) var(--publication-tab-size) / 1.3 var(--publication-nav-sans);
   gap: 1px;
+  grid-column: 2;
   inline-size: fit-content;
   justify-content: center;
-  margin: 0.7rem auto 0;
+  margin: 0;
   max-inline-size: 100%;
   padding: 1px;
+}
+
+@media screen and (width < 40rem) {
+  .explainer-header-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .explainer-tabs {
+    margin-inline: auto;
+  }
 }
 
 .explainer-tabs a {
@@ -295,6 +323,26 @@
 /* 4. Icons — use currentColor so the glyph follows link and button states.
    Paint the document glyph in the first inline fragment's padding, keeping
    it with the first word while the rest of the label can wrap. */
+.explainer-actions .explainer-github {
+  box-sizing: border-box;
+  color: var(--kpress-doc-muted);
+  text-decoration: none;
+}
+
+.explainer-actions .explainer-github:is(:hover, :focus-visible) {
+  color: var(--kpress-doc-text);
+  text-decoration: none;
+}
+
+.explainer-github::before {
+  background: currentColor;
+  block-size: 1rem;
+  content: "";
+  forced-color-adjust: none;
+  inline-size: 1rem;
+  mask: url("./github-icon.svg") center / contain no-repeat;
+}
+
 a[data-explainer-doc-link] {
   padding-inline-start: 1.2em;
   position: relative;
