@@ -140,7 +140,7 @@ def _render_toc(tree: DocumentTree, options: RenderOptions, *, standalone_page: 
         1 if mode == "adaptive" and tree.toc and tree.toc[0].level <= collapse_depth else 0
     )
     groups = 0
-    items = []
+    items: list[str] = []
     for entry in tree.toc:
         deep = entry.level > collapse_depth
         if not deep:
