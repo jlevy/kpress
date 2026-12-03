@@ -10,7 +10,8 @@ Give a new reader the KPress README as a homepage, the maintained design and lan
 contracts as reading views, and runnable pages that show the renderer, optional modules,
 and math. Use the same Markdown files as the repository.
 Show Rendered, Source, and HTML for each mounted page.
-Build the same site into a static review artifact and keep deployment inactive.
+Package the site for review with the same workflow used for GitHub Pages deployment.
+Release the public site on demand from `main` after review.
 
 ## Documentation Map
 
@@ -87,9 +88,12 @@ The attic checkout pins the release branch.
    Review the first frame, cache reuse, and navigation filmstrip using the
    [publication rendering review](../../../design-publication-system.md#rendering-review).
 4. Open the homepage in the default browser.
-   Build the same directory with `index.html` and `.nojekyll` in CI and upload the
-   static review archive.
-   Enable Pages publishing separately after review.
+   Build the Pages artifact from the same entry point and verify it at the `/kpress/`
+   project subpath. Review the Pages workflow in its own layer above the publication
+   controls. Expect the deploy job to be skipped on the PR. The
+   [publication procedure](../../../../examples/modules/README.md#publish-to-github-pages)
+   covers enabling the source and dispatching the public deployment from `main` after
+   the stack lands.
 5. Format all maintained examples with the pinned Flowmark reference implementation.
    The lint gate compares KPress output before and after formatting a document with a
    quoted device, a glossary, a core container, math, and a footnote.

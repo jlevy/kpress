@@ -22,13 +22,26 @@ The reading and format navigation implements the
 
 ## Review the GitHub Pages Homepage
 
-Download the `kpress-homepage` artifact from the browser job in GitHub Actions.
-Unpack it and serve its root with
-`python -m http.server --bind 127.0.0.1 --directory OUTPUT_DIR 8000`. The output
-includes `.nojekyll` so GitHub Pages serves the `_kpress` asset directory.
-It works at a project subpath and keeps the original fixture pages under `samples/`. The
-Actions job uploads an artifact for review.
-Pages deployment can use the same output in a separately enabled workflow.
+Download the `github-pages` artifact from the **GitHub Pages** workflow on the PR. Unzip
+the download and unpack `artifact.tar` into a `kpress/` directory.
+From its parent, run `python -m http.server --bind 127.0.0.1 8000` and open
+`http://127.0.0.1:8000/kpress/`. Check the Overview, the Design tab, and **Sample Docs →
+Math** in all three formats.
+The archive includes `.nojekyll`, the `_kpress` assets, and the original fixture pages
+under `samples/`.
+
+## Publish to GitHub Pages
+
+1. Once the deployment workflow is on `main`, set **Settings → Pages → Source** to
+   **GitHub Actions**. Restrict the `github-pages` deployment environment to `main`.
+2. Run **Actions → GitHub Pages → Run workflow** on `main`. The workflow builds and
+   deploys a fresh `github-pages` artifact.
+   Pull requests and pushes to `main` build review artifacts.
+3. Open the URL on the deployment job and check the homepage, a nested sample, and its
+   source view. The default project URL is `https://jlevy.github.io/kpress/`.
+
+[Workflow](../../.github/workflows/pages.yml) ·
+[GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 ## Build the Sample Site
 
