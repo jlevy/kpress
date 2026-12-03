@@ -5,7 +5,7 @@ title: Upgrade Flowmark and verify KPress document compatibility
 kind: task
 status: in_progress
 priority: 2
-version: 5
+version: 6
 spec_path: docs/project/specs/active/plan-2026-12-02-kpress-explainer.md
 delegate: codex@spud10
 labels: []
@@ -16,11 +16,11 @@ hold_until: null
 review: pending
 review_changed_at: 2026-12-02T22:44:31.373Z
 created_at: 2026-12-02T22:32:31.357Z
-updated_at: 2026-12-02T22:47:50.722Z
+updated_at: 2026-12-03T01:39:12.727Z
 started_at: 2026-12-02T22:37:50.920Z
 ---
 Upgrade the pinned first-party formatter and generated skills. Verify canonical module, math, and core Markdown examples retain their meaning. Track any formatter-owned incompatibilities with reproducible evidence.
 
 ## Notes
 
-KPress draft #102 at efb6079 passed all six hosted checks in run 46987509016 and contains review archive 15663571681 with 48 verified pages. Python Flowmark 0.8.0 plus pinned runtime constraints preserves the quoted device, glossary, named container, fenced literal, math, and footnote cases in lint. Both generated skills carry the release pins. Flowmark Rust #104 passed all checks and fixes #105 and #106. Flowmark #84 and #85 track adjacent footnote definitions and closing fences after lists. Canonical KPress authored input uses blank separators for those cases.
+PR #102 pins Python Flowmark 0.8.0 and preserves KPress syntax through formatting. The top layer uses a separate checked script lock for formatting and auditing. Hosted audits at f101fc2 covered the seven formatter packages with no known vulnerabilities or adverse statuses. Flowmark Rust #104 addresses #105 and #106. Python Flowmark #84 and #85 track adjacent footnote definitions and closing fences after lists. https://github.com/jlevy/kpress/actions/runs/47012502001/job/143933650279

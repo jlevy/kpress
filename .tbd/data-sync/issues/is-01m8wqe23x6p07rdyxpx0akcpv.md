@@ -3,9 +3,9 @@ type: is
 id: is-01m8wqe23x6p07rdyxpx0akcpv
 title: "Review and reconcile KPress native PR stack #100"
 kind: task
-status: in_progress
+status: closed
 priority: 1
-version: 13
+version: 15
 spec_path: docs/project/specs/active/plan-2026-12-02-kpress-explainer.md
 delegate: codex@spud10
 labels: []
@@ -25,8 +25,17 @@ child_order_hints:
   - is-01m8wr1bq2aj22csh7k4j06kzt
 hold: null
 hold_until: null
+review: null
 created_at: 2026-12-03T01:13:51.996Z
-updated_at: 2026-12-03T01:24:24.412Z
+updated_at: 2026-12-03T01:39:14.835Z
 started_at: 2026-12-03T01:15:05.011Z
+closed_at: 2026-12-03T01:39:14.832Z
+close_reason: All eleven findings addressed, eight pinned reviews reconciled, CI passed and the verified Pages artifact is linked from the stack guide.
+resolution: null
+duplicate_of: null
 ---
 Review every pinned layer, disposition findings, reconcile the current stack guide and plans, and verify all GitHub checks. Keep the stack open for owner review.
+
+## Notes
+
+Native stack #100 has eight open layers (96, 97, 98, 101, 102, 103, 104, 105). Formal reviews and dispositions are posted on their pinned PRs. Top f101fc2 includes the review repairs and passed lint, both audits, distribution, Python 3.12–3.14 and 94 browser tests with one existing expected failure. Pages archive 15674047844 matches all 131 files and 48 routes at /kpress/. GitHub deployment remained idle. https://github.com/jlevy/kpress/pull/105 and https://github.com/jlevy/kpress/actions/runs/47012502001
