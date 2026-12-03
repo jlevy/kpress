@@ -5,7 +5,7 @@ title: Keep the KPress canvas steady during document navigation
 kind: bug
 status: in_progress
 priority: 1
-version: 15
+version: 16
 spec_path: docs/project/specs/active/plan-2026-12-02-kpress-explainer.md
 delegate: codex@spud10
 labels: []
@@ -16,7 +16,7 @@ hold_until: null
 review: pending
 review_changed_at: 2026-12-03T06:05:27.910Z
 created_at: 2026-12-03T03:35:17.754Z
-updated_at: 2026-12-03T06:05:27.910Z
+updated_at: 2026-12-03T06:30:08.335Z
 started_at: 2026-12-03T03:47:37.162Z
 closed_at: null
 close_reason: null
@@ -32,3 +32,5 @@ The owner still sees navigation color shifts on the live release of PR #106. The
 Square Math history follow-up: #341 moved repeated 1.8 MB inlined designs to shared content-hashed files, with reported warm first paint about 900 ms to 170–350 ms. #442's 29a79cd added first-screen emphasis preloads and metric-matched sans fallback to address reproduced layout shifts. #462 deferred header sizing until ResizeObserver, removed an inherited offset write, and restored the header baseline after native fragment arrival. #740 retained native navigation and allowed page-only moderate prerender, measured with DevTools detached, caught a broad rule fetching an 8 MB SVG, and deferred cross-document transitions after a headless first-frame regression. #255's ea788279 paired document scrolling with moving data-kpress-viewport from main to html for TOC and popovers. #788 used one-script controls to identify startup layout work. Inspecting the existing KPress filmstrip at 1080 px found the tab strip border narrowed 576 to 554 px while the canvas remained near white. The cause of that observed layout change and the owner's full-window color shift remain unverified. Astra recommends keeping native links and shared assets, separating non-prerendered crossings from confirmed activation, checking actual fonts and header geometry, and testing root scrolling independently before changing the default. A native whole-window capture is needed for the reported color symptom.
 
 Implemented and tested on draft PR #107 at 8cf9ed6. At 1080 px with a controlled 500 ms cold Source Sans font delay, released tabs shrank from 576.77 to 553.44 px. Patched tabs held 606.80 px and the chooser held 237.70 px. The document-scroll variant also held geometry and showed no additional benefit in this comparison, so the fix targets the navigation font and the built-in early canvas rules. Both phases use the same canonical CSS for the built-in canvas. Exact Pages archive 15690043126 matches 131 files and 48 routes, including 1,713 same-site references. All seven applicable checks passed, including 102 browser tests with one existing expected failure. Retry required for the intermittent unrelated Planetaire font request, tracked as kpr-hymu. The PR is awaiting review. The reported native-window color shift has not been reproduced in Chromium content capture. https://github.com/jlevy/kpress/pull/107
+
+Owner narrowed the intermittent light flash on the PR #107 localhost preview to Overview → Design. Design → Devices appears cleaner. Both routes load the same ordered set of 11 stylesheets. Design HTML is 316,332 bytes with about 4,116 elements, Devices 51,725 bytes with about 751 elements, and Overview 27,990 bytes with about 302 elements. Isolated Chromium captures of both real clicks in saved Light and Dark (opposite the emulated OS scheme) found stable measured tab and chooser bounds and steady post-click canvas gutter samples (white 255 or dark 20 luma). Both destinations fired identical transitions on an active TOC link only, for background-color, border-left-color and color. No authored page transition declarations. Neither recorded click activated prerendering. The native in-app browser tab could not be accessed by the browser tool, so its intermittent light frame remains unreproduced. The page size difference is a route characteristic, not causal evidence.
