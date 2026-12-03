@@ -1,9 +1,8 @@
 <!doctype html>
-<html lang="en" data-kpress-theme="system" data-kpress-resolved-theme="light">
+<html lang="en" data-kpress-resolved-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
   <meta name="generator" content="example-wrapper (embedding kpress)">
   <title>{{title}} · Acme Docs</title>
 
@@ -32,6 +31,17 @@
       font-size: 0.85rem; color: #6b7280;
     }
     .shell__content { padding: 2rem; max-width: 56rem; margin: 0 auto; }
+
+    @media screen {
+      /* This host uses a light canvas on every route, even before KPress CSS. */
+      :root { color-scheme: light; background: var(--kpress-doc-bg, Canvas); }
+    }
+
+    @media print {
+      .shell { display: block; min-height: 0; }
+      .shell__sidebar, .shell__topbar { display: none; }
+      .shell__content { max-width: none; padding: 0; }
+    }
   </style>
 
   <!-- ── KPress's asset bundle, copied into this site by build.py and linked

@@ -742,6 +742,38 @@ settings gear, and System/Light/Dark behavior.
 resolver regardless of feature flags; host-owned embeds should use the default `auto`
 policy or `none`.
 
+### Web Page Startup and Print
+
+Use `render_page` or `build_site` when KPress owns the whole page.
+The standard template resolves the theme in the head, paints an opaque canvas before
+linked CSS, and loads the palette and reader styles in manifest order.
+A site’s CSS can follow those styles.
+Use ordinary document links for static navigation and stable, versioned URLs for shared
+scripts, stylesheets, and fonts.
+
+When embedding `render_fragment`, the host owns the root canvas and any surrounding
+layout. Resolve the host’s theme in the generated HTML or in a small synchronous head
+script before painting the shell.
+Set the root `color-scheme` to the resolved value and give the root an opaque screen
+background, such as `var(--kpress-doc-bg, Canvas)`. A fixed-light host can set
+`color-scheme: light` directly in its critical CSS. Keep this startup CSS in the head,
+keep the reader links render-blocking, and use the same theme on the incoming document
+as on the outgoing one.
+A persistent application shell can keep its canvas in place while swapping document
+fragments.
+
+Put screen scrolling, sticky chrome, and the canvas inside `@media screen`. For an
+embedded print view, hide host navigation, release fixed heights and overflow, and let
+KPress’s print stylesheet provide the paper palette and document layout.
+Use the standard browser print dialog or KPress’s browser-backed PDF export.
+Check a multi-page document in print preview and open an exported PDF. For screen
+review, switch real routes with cold and warm caches and with a saved theme opposite the
+OS preference. Hold the shared palette stylesheet to check the incoming canvas.
+
+[Wrapped Site Example](../examples/README.md#2-wrapped-site-kpress-as-an-inner-library)
+· [Rendering Review](design-publication-system.md#rendering-review) ·
+[Cache Policy](design-publication-system.md#cache-policy)
+
 ### Print Profile Mapping
 
 The host’s `view` (or explicit `profile`) maps to a KPress print profile via

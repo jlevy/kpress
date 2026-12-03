@@ -195,6 +195,66 @@ def test_explainer_warm_navigation_reuses_styles_and_shared_fonts(explainer_prev
             browser.close()
 
 
+@pytest.mark.parametrize(
+    ("example", "destination", "screen_scheme"),
+    [
+        ("static-site", "/guides/getting-started.html", "dark"),
+        ("wrapped-site", "/docs/installation/", "light"),
+    ],
+)
+def test_recommended_site_shells_keep_the_screen_canvas_out_of_print(
+    tmp_path: Path, example: str, destination: str, screen_scheme: str
+) -> None:
+    sync_api = pytest.importorskip("playwright.sync_api")
+    build = cast(
+        "Callable[[Path], object]", run_path(str(EXAMPLES / example / "build.py"))["build"]
+    )
+    build(tmp_path)
+    palette = re.compile(r"/css/style-tokens(?:\.[0-9a-f]+)?\.css$")
+    with serve_example(tmp_path) as site, sync_api.sync_playwright() as playwright:
+        browser = _browser(playwright.chromium, sync_api)
+        try:
+            system_scheme = "light" if screen_scheme == "dark" else "dark"
+            page = browser.new_page(
+                color_scheme=system_scheme, viewport={"width": 1400, "height": 900}
+            )
+            page.add_init_script('localStorage.setItem("kpress.theme", "dark")')
+            page.goto(site)
+            held: list[Any] = []
+
+            def hold_palette(route: Any) -> None:
+                held.append(route)
+
+            page.route(palette, hold_palette)
+            with page.expect_request(palette):
+                page.locator(f'a[href="{destination}"]').first.click(no_wait_after=True)
+            page.wait_for_url(f"**{destination}", wait_until="commit")
+            article = page.locator("article.kpress")
+            article.wait_for(state="attached")
+            root = page.locator("html")
+            sync_api.expect(root).to_have_css("color-scheme", screen_scheme)
+            sync_api.expect(root).not_to_have_css("background-color", "rgba(0, 0, 0, 0)")
+            (stylesheet,) = held
+            stylesheet.continue_()
+            page.wait_for_load_state()
+
+            page.emulate_media(media="print")
+            sync_api.expect(root).to_have_css("color-scheme", "light")
+            sync_api.expect(root).to_have_css("overflow-y", "visible")
+            sync_api.expect(page.locator("body")).to_have_css("overflow-y", "visible")
+            sync_api.expect(article).to_be_visible()
+            sync_api.expect(article).to_have_css("background-color", "oklch(1 0 0)")
+            if example == "static-site":
+                viewport = page.locator(".kpress-page-main")
+                sync_api.expect(viewport).to_have_css("color-scheme", "light")
+                sync_api.expect(viewport).to_have_css("background-color", "oklch(1 0 0)")
+            else:
+                sync_api.expect(page.locator(".shell__sidebar")).to_be_hidden()
+                sync_api.expect(page.locator(".shell__topbar")).to_be_hidden()
+        finally:
+            browser.close()
+
+
 def test_explainer_saved_sans_skips_serif_preloads(explainer_preview: str) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     with sync_api.sync_playwright() as playwright:

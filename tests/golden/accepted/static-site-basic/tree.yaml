@@ -41,12 +41,12 @@ files:
   _kpress/assets/css/print-fonts.f4a0751b8416f372.css.gz:
     bytes: 653
     sha256_16: c0d88d5fa6aaa3e7
-  _kpress/assets/css/print.8a8f7b928ad6be2f.css:
-    bytes: 11417
-    sha256_16: 8a8f7b928ad6be2f
-  _kpress/assets/css/print.8a8f7b928ad6be2f.css.gz:
+  _kpress/assets/css/print.274ab8fa3a4d39e6.css:
+    bytes: 11438
+    sha256_16: 274ab8fa3a4d39e6
+  _kpress/assets/css/print.274ab8fa3a4d39e6.css.gz:
     bytes: 3663
-    sha256_16: 63e4f0af1a9f82df
+    sha256_16: 0f1170a750608afd
   _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css:
     bytes: 40530
     sha256_16: f48bec4d7274f9cf
@@ -252,17 +252,17 @@ files:
         size: 653
         source_path: _kpress/assets/css/print-fonts.f4a0751b8416f372.css
       - applied_pipeline: []
-        content_hash: 8a8f7b928ad6be2f
+        content_hash: 274ab8fa3a4d39e6
         kind: css
-        path: _kpress/assets/css/print.8a8f7b928ad6be2f.css
-        size: 11417
+        path: _kpress/assets/css/print.274ab8fa3a4d39e6.css
+        size: 11438
       - applied_pipeline: []
         compression: gzip
-        content_hash: 63e4f0af1a9f82df
+        content_hash: 0f1170a750608afd
         kind: gz
-        path: _kpress/assets/css/print.8a8f7b928ad6be2f.css.gz
+        path: _kpress/assets/css/print.274ab8fa3a4d39e6.css.gz
         size: 3663
-        source_path: _kpress/assets/css/print.8a8f7b928ad6be2f.css
+        source_path: _kpress/assets/css/print.274ab8fa3a4d39e6.css
       - applied_pipeline: []
         content_hash: f48bec4d7274f9cf
         kind: css
@@ -475,16 +475,16 @@ files:
         size: 1722
         source_path: _kpress/assets/js/theme.eef4b6281e1a2cdd.js
       - applied_pipeline: []
-        content_hash: a48dd3ff4d115eef
+        content_hash: c1be5431498a00b8
         kind: html
         path: about.html
-        size: 12103
+        size: 12129
       - applied_pipeline: []
         compression: gzip
-        content_hash: 806e42154f378ccd
+        content_hash: 60374d2539e2d9c0
         kind: gz
         path: about.html.gz
-        size: 3904
+        size: 3910
         source_path: about.html
       - applied_pipeline: []
         content_hash: 5945811896b61c26
@@ -492,16 +492,16 @@ files:
         path: assets/logo.svg
         size: 133
       - applied_pipeline: []
-        content_hash: abe485b9396241b5
+        content_hash: ea6f23d7a2600556
         kind: html
         path: index.html
-        size: 12361
+        size: 12387
       - applied_pipeline: []
         compression: gzip
-        content_hash: 6d0583eb4cf81b4d
+        content_hash: 234f4f44702b1f7c
         kind: gz
         path: index.html.gz
-        size: 4005
+        size: 4011
         source_path: index.html
       - applied_pipeline: []
         content_hash: 16ceb5ee3e0dc13a
@@ -551,10 +551,10 @@ files:
         output_path: _kpress/assets/css/print-fonts.f4a0751b8416f372.css
         path: css/print-fonts.css
         source: package
-      - content_hash: 8a8f7b928ad6be2f
+      - content_hash: 274ab8fa3a4d39e6
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/print.8a8f7b928ad6be2f.css
+        output_path: _kpress/assets/css/print.274ab8fa3a4d39e6.css
         path: css/print.css
         source: package
       - content_hash: f48bec4d7274f9cf
@@ -831,11 +831,15 @@ files:
       body {
         margin: 0;
         padding: 0;
-        height: 100%;
-        overflow: hidden;
       }
 
       @media screen {
+        html,
+        body {
+          height: 100%;
+          overflow: hidden;
+        }
+
         :root {
           background-color: var(--kpress-doc-bg, Canvas);
           color-scheme: light;
@@ -856,7 +860,7 @@ files:
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
       <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
       <link rel="stylesheet" href="/_kpress/assets/css/components.252615ad60b05a81.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/print.274ab8fa3a4d39e6.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-700-normal.c5232ad5d38dc5a6.css">
@@ -953,8 +957,8 @@ files:
       </body>
       </html>
   about.html.gz:
-    bytes: 3904
-    sha256_16: 806e42154f378ccd
+    bytes: 3910
+    sha256_16: 60374d2539e2d9c0
   assets/logo.svg:
     text: |
       <svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" role="img" aria-label="KPress"><text x="0" y="15">KPress</text></svg>
@@ -1037,11 +1041,15 @@ files:
       body {
         margin: 0;
         padding: 0;
-        height: 100%;
-        overflow: hidden;
       }
 
       @media screen {
+        html,
+        body {
+          height: 100%;
+          overflow: hidden;
+        }
+
         :root {
           background-color: var(--kpress-doc-bg, Canvas);
           color-scheme: light;
@@ -1062,7 +1070,7 @@ files:
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
       <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
       <link rel="stylesheet" href="/_kpress/assets/css/components.252615ad60b05a81.css">
-      <link rel="stylesheet" href="/_kpress/assets/css/print.8a8f7b928ad6be2f.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/print.274ab8fa3a4d39e6.css">
       <link rel="stylesheet" href="/_kpress/assets/css/print-fonts.f4a0751b8416f372.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-400-normal.9a5f82ca54019902.css">
       <link rel="stylesheet" href="/_kpress/assets/css/mono-planetaire-700-normal.c5232ad5d38dc5a6.css">
@@ -1162,8 +1170,8 @@ files:
       </body>
       </html>
   index.html.gz:
-    bytes: 4005
-    sha256_16: 6d0583eb4cf81b4d
+    bytes: 4011
+    sha256_16: 234f4f44702b1f7c
   robots.txt:
     text: |
       User-agent: *

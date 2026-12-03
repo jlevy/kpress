@@ -75,11 +75,15 @@ html,
 body {
   margin: 0;
   padding: 0;
-  height: 100%;
-  overflow: hidden;
 }
 
 @media screen {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
   :root {
     background-color: var(--kpress-doc-bg, Canvas);
     color-scheme: light;
