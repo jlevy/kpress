@@ -22,22 +22,18 @@
   --publication-title-size: calc(var(--publication-sans-base) * 1.5);
   --publication-tab-size: calc(var(--publication-sans-base) * 0.92 * 0.9);
   --publication-weight-medium: var(--kpress-font-weight-sans-medium);
+  --publication-nav-sans: system-ui, sans-serif;
   --publication-sans: var(--kpress-font-sans);
 }
 
+/* Shared navigation must measure the same with a cold or populated font cache. */
 .explainer-header,
-.explainer-title {
-  --publication-nav-sans: var(--publication-sans);
+.explainer-formats {
   font-family: var(--publication-nav-sans);
 }
 
-/* Use the preloaded reader face when it is ready before navigation first paints. */
-@font-face {
-  font-family: "Publication Navigation Sans";
-  src: url("./_kpress/assets/fonts/source-sans-3-latin-wght-normal.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 200 900;
-  font-display: optional;
+.explainer-title {
+  font-family: var(--publication-sans);
 }
 
 /* Squares' local Source Sans 3 fallback metrics for regular and medium UI text. */
@@ -90,18 +86,6 @@
     --kpress-host-font-prose:
       var(--kpress-font-punctuation), "PT Serif", "Publication Prose Georgia",
       "Publication Prose Times", Georgia, "Times New Roman", serif;
-  }
-
-  :root:not([data-kpress-font-set="system"])
-    :is(.kpress-page-main, .kpress):not([data-kpress-fonts="system"])
-    :is(.explainer-header, .explainer-title) {
-    --publication-nav-sans: var(
-      --kpress-host-font-sans,
-      "Publication Navigation Sans",
-      "Publication Sans Fallback",
-      system-ui,
-      sans-serif
-    );
   }
 
   :root:not([data-kpress-font-set="system"])
@@ -191,7 +175,6 @@
    label size, and content-width padding. */
 .kpress-page-main > .kpress-site-header:has(> .explainer-header) {
   border-block-end: 0;
-  font-family: var(--publication-sans);
   margin-inline: auto;
   max-inline-size: none;
   padding-inline: min(2.7rem, 4vw);

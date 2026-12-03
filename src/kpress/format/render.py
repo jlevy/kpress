@@ -8,6 +8,7 @@ from functools import lru_cache
 from html import escape
 from itertools import pairwise
 from pathlib import Path
+from textwrap import indent
 from typing import Any
 
 from kpress.errors import KPressPublishError
@@ -664,9 +665,17 @@ def _theme_bootstrap_script() -> str:
 
 @lru_cache(maxsize=1)
 def _standalone_page_reset() -> str:
-    # Standalone-only page-shell reset, inlined render-blocking in <head>. Source lives in
-    # css/page-reset.css (see docs/kpress-design.md "Standalone scroll model").
-    return f"<style>{read_package_text('css/page-reset.css')}</style>"
+    """Inline the palette's canvas rules and the standalone-only screen reset."""
+    tokens = read_package_text("css/style-tokens.css")
+    _, _, after_start = tokens.partition("/* BEGIN KPRESS CANVAS COLORS */")
+    canvas, end, _ = after_start.partition("/* END KPRESS CANVAS COLORS */")
+    if not canvas.strip() or not end:
+        raise ValueError("style-tokens.css is missing the KPress canvas color block")
+    reset = read_package_text("css/page-reset.css")
+    slot = "  /* KPRESS CANVAS COLORS */"
+    if slot not in reset:
+        raise ValueError("page-reset.css is missing the KPress canvas color slot")
+    return f"<style>{reset.replace(slot, indent(canvas.strip(), '  '), 1)}</style>"
 
 
 def _widget_mounts(enabled_widgets: dict[str, Any]) -> str:

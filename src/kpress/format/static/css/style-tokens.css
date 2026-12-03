@@ -515,7 +515,9 @@
    states (palette + theme) bind fully when both attributes sit on the SAME
    scope element; splitting axes across scopes intentionally resolves theme
    first. Order in this file is load-bearing: defaults -> light -> warm ->
-   dark -> warm-dark. `neutral` is the default (bare, no [data-kpress-palette]);
+   dark -> warm-dark. The canvas has its own light/dark block because the shell
+   also needs it before this stylesheet loads. `neutral` is the default (bare, no
+   [data-kpress-palette]);
    each other palette overrides ONLY the tokens that differ. An embedding host
    overrides any --kpress-doc-* directly, or stamps the attributes and lets
    these blocks resolve. Add a palette = add its two rules.
@@ -539,6 +541,22 @@
    "neutral with a teal accent over warm paper," not a tan wash.
    ============================================================================ */
 
+/* BEGIN KPRESS CANVAS COLORS */
+:root,
+.kpress,
+:root:where([data-kpress-resolved-theme="light"]),
+:where([data-kpress-resolved-theme="light"]) :is(.kpress, .kpress-page-main, .kpress-tooltip),
+:is(.kpress, .kpress-page-main, .kpress-tooltip)[data-kpress-resolved-theme="light"] {
+  --kpress-doc-bg: oklch(100.00% 0 0);
+}
+
+:root:where([data-kpress-resolved-theme="dark"]),
+:where([data-kpress-resolved-theme="dark"]) :is(.kpress, .kpress-page-main, .kpress-tooltip),
+:is(.kpress, .kpress-page-main, .kpress-tooltip)[data-kpress-resolved-theme="dark"] {
+  --kpress-doc-bg: oklch(18.98% 0.0094 255.6);
+}
+/* END KPRESS CANVAS COLORS */
+
 /* neutral -- light (default; also the pre-JS / no-attribute state). :root drives
    the standalone shell; .kpress drives the embedded fragment. Code fills match
    Metabrowser's embedded-code palette in both themes. */
@@ -552,7 +570,6 @@
   --kpress-doc-border-hairline: oklch(42.00% 0.006 260.7);
   --kpress-doc-link: oklch(45.76% 0.1445 254.7);
   --kpress-doc-accent: oklch(51.09% 0.0861 186.4);
-  --kpress-doc-bg: oklch(100.00% 0 0);
   --kpress-doc-code-bg: oklch(97.6% 0.004 247.9);
   --kpress-doc-success: oklch(52.73% 0.1371 150.1);
   --kpress-doc-danger: oklch(50.03% 0.1821 29.5);
@@ -578,7 +595,6 @@
   --kpress-doc-border-hairline: oklch(42.00% 0.006 260.7);
   --kpress-doc-link: oklch(45.76% 0.1445 254.7);
   --kpress-doc-accent: oklch(51.09% 0.0861 186.4);
-  --kpress-doc-bg: oklch(100.00% 0 0);
   --kpress-doc-code-bg: oklch(97.6% 0.004 247.9);
   --kpress-doc-success: oklch(52.73% 0.1371 150.1);
   --kpress-doc-danger: oklch(50.03% 0.1821 29.5);
@@ -626,7 +642,6 @@
   --kpress-doc-border-hairline: oklch(80.00% 0.008 254.1);
   --kpress-doc-link: oklch(76.68% 0.1208 255.4);
   --kpress-doc-accent: oklch(71% 0.105 186.4);
-  --kpress-doc-bg: oklch(18.98% 0.0094 255.6);
   --kpress-doc-code-bg: oklch(25% 0.017 264.2);
   --kpress-doc-success: oklch(72.27% 0.192 149.6);
   --kpress-doc-danger: oklch(59.30% 0.128 29);

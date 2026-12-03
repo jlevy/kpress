@@ -48,9 +48,10 @@ escape non-`:root` wrapper scopes, so wrapper-scoped hosts stamp `:root` too.
 ## Keep Startup and Print Predictable
 
 Use the standard standalone shell when KPress owns the page.
-It resolves the saved theme in the head and paints an opaque screen canvas before linked
-CSS arrives. For embedded fragments, supply the resolved color scheme and opaque canvas
-in the host’s head and load the reader styles in manifest order.
+It resolves the saved theme in the head and paints the built-in palette’s canvas color
+before linked CSS arrives. For embedded fragments, supply the resolved color scheme
+and the final canvas color in the host’s head and load the reader styles in manifest
+order. Use a local system font for shared navigation so it stays stable as webfonts load.
 Keep fixed scrolling and host chrome out of print, and use KPress’s print styles and PDF
 workflow.
 [Web Page Startup and Print](https://github.com/jlevy/kpress/blob/main/docs/kpress-operations-and-host-integration.md#web-page-startup-and-print)
