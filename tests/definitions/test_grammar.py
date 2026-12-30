@@ -214,6 +214,7 @@ def test_parenthetical_outside_the_bold_gets_a_hint(entry: DefinitionEntry, code
         ("A **directed acyclic graph (*DAG*)** is acyclic.", "italics"),
         ("A **directed acyclic graph (`DAG`)** is acyclic.", "inline code"),
         ("A **directed acyclic graph ($DAG$)** is acyclic.", "math"),
+        (r"A **directed acyclic graph (\(DAG\))** is acyclic.", "math"),
         ("A **directed acyclic graph ([DAG](https://example.org))** is acyclic.", "a link"),
         ("A **directed acyclic graph (**DAG**)** is acyclic.", "nested bold"),
         ("A **directed acyclic graph (~~DAG~~)** is acyclic.", "strikethrough"),

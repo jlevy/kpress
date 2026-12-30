@@ -223,6 +223,10 @@ feature guarantees); the sections named in the table carry the architecture deta
 - **Math.** Public modes are `off` and lazy `auto`. `off` leaves delimiters literal and
   loads nothing. `auto` detects math before doing any math work: a document with no math
   loads no math code or assets.
+  Supported source forms are inline `$...$` (currency-safe: no adjacent outer space or
+  digits) and `\(...\)`, inline and block display `$$...$$`, block display `\[...\]`
+  (strictly block-level so inline escaped brackets such as `\[7\]` remain literal text),
+  and fenced ```` ```math ```` blocks.
   When math is present KaTeX is the active renderer; it is applied progressively, after
   the rest of the document has rendered, so prose is never blocked on math.
   Native MathML is the fallback when scripting is unavailable or enhancement fails; it

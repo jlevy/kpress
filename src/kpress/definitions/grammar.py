@@ -21,10 +21,10 @@ from dataclasses import dataclass
 
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
-from mdit_py_plugins.dollarmath import dollarmath_plugin
 
 from kpress.definitions.contract import ALTERNATE_KINDS
 from kpress.definitions.records import Alternate, DefinitionDiagnostic, DefinitionEntry
+from kpress.format._math import install_math_rules
 
 
 def normalize_form(text: str) -> str:
@@ -66,7 +66,7 @@ def _parser() -> MarkdownIt:
     # Mirrors the inline syntax of KPress document rendering
     # (kpress.format.markdown._markdown_it) without importing the render stack.
     md = MarkdownIt("js-default", {"html": True})
-    md.use(dollarmath_plugin, allow_space=False, allow_digits=False)
+    install_math_rules(md, block=False)
     return md
 
 
