@@ -19,9 +19,11 @@ site:
   header_html: >-
     <nav aria-label="Sample documents">
     <a href="plain.html">Plain Markdown</a> ·
+    <a href="presentation.html">Reading and Print</a> ·
     <a href="index.html">Structural Devices</a> ·
     <a href="icons.html">Icon Gallery</a> ·
     <a href="glossary.html">Glossary</a> ·
     <a href="combined.html">Combined</a> ·
-    <a href="math.html">Math</a>
+    <a href="math.html">Math</a> ·
+    <a href="diagrams.html">Diagrams</a>
     </nav>

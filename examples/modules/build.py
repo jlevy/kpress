@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from importlib.resources.abc import Traversable
 
+    from jinja2 import Template
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 READING_URL = "index.html"
@@ -46,8 +48,14 @@ REPO_URL = "https://github.com/jlevy/kpress"
 SOURCE_MARKER = "KPRESS_EXPLAINER_SOURCE_CONTENT"
 DOCUMENT_LINK = re.compile(r'(<(?P<kind>a|img)\b[^>]*?\s(?:href|src)=")([^"]+)("[^>]*>)')
 DOCUMENT_TITLE = re.compile(r"<h1\b[^>]*>.*?</h1>", re.DOTALL)
+HEADER_WIDGETS = ("doc-actions", "settings")
+WIDGET_MOUNT = re.compile(r'<div [^>]*\bdata-kpress-widget="(?P<name>[^"]+)"[^>]*></div>')
 SOURCE_HEADER = '<header class="kpress-source-header">'
 SOURCE_FORMATTER: Any = cast(Any, HtmlFormatter(nowrap=True, classprefix="kpress-token-"))
+SAMPLE_LINK = re.compile(
+    r'<p><a href="(?P<route>samples/[^"/]+\.html)" data-explainer-doc-link>'
+    r"(?P<label>[^<]+)</a></p>"
+)
 
 
 @dataclass(frozen=True)
@@ -57,19 +65,32 @@ class Page:
     source: str
 
 
+FEATURES = Page("Features", "features.html", "docs/kpress-features.md")
+DIAGRAMS = Page("Diagrams", "samples/diagrams.html", "examples/modules/content/diagrams.md")
+EXTENSIONS = Page(
+    "Extensions", "samples/extensions.html", "examples/static-site/content/extensions.md"
+)
 CORE = (
     Page("Overview", READING_URL, "README.md"),
+    FEATURES,
     Page("Design", "design.html", "docs/kpress-design.md"),
+)
+MODULE_DESIGNS = (
     Page("Devices", "devices.html", "src/kpress/devices/design-devices-module.md"),
     Page("Definitions", "definitions.html", "src/kpress/definitions/design-definitions-module.md"),
 )
 SAMPLES = (
     Page("Plain Markdown", "samples/plain.html", "examples/modules/content/plain.md"),
+    Page(
+        "Reading and Print", "samples/presentation.html", "examples/modules/content/presentation.md"
+    ),
+    Page("Math", "samples/math.html", "examples/modules/content/math.md"),
+    DIAGRAMS,
     Page("Devices", "samples/index.html", "examples/modules/content/index.md"),
     Page("Icon Gallery", "samples/icons.html", "examples/modules/content/icons.md"),
     Page("Glossary", "samples/glossary.html", "examples/modules/content/glossary.md"),
     Page("Combined", "samples/combined.html", "examples/modules/content/combined.md"),
-    Page("Math", "samples/math.html", "examples/modules/content/math.md"),
+    EXTENSIONS,
 )
 REFERENCES = (
     Page("Documentation", "documentation.html", "docs/README.md"),
@@ -83,13 +104,37 @@ REFERENCES = (
     ),
     Page("Running the Examples", "examples.html", "examples/modules/README.md"),
 )
-PAGES = (*CORE, *SAMPLES, *REFERENCES)
+PAGES = (*CORE, *MODULE_DESIGNS, *SAMPLES, *REFERENCES)
 ROUTES = {REPO / page.source: page.route for page in PAGES}
 ROUTES.update({(REPO / page.source).with_suffix(".html"): page.route for page in SAMPLES})
 
 
 def _relative(origin: str, destination: str) -> str:
     return relpath(destination, Path(origin).parent.as_posix())
+
+
+def _embed_route(route: str) -> str:
+    sample = Path(route)
+    return sample.with_name(f"embed-{sample.name}").as_posix()
+
+
+def _embed_samples(page: RenderedPage, chrome: Template) -> RenderedPage:
+    """Present authored standalone sample links as inline reading previews."""
+    remaining = {sample.route for sample in SAMPLES}
+
+    def embed(match: re.Match[str]) -> str:
+        route = match["route"]
+        if route not in remaining:
+            raise ValueError(f"Unknown or duplicate Features sample: {route}")
+        remaining.remove(route)
+        return chrome.render(
+            part="sample", label=unescape(match["label"]), href=route, frame=_embed_route(route)
+        )
+
+    html = SAMPLE_LINK.sub(embed, page.html)
+    if remaining:
+        raise ValueError(f"Missing Features sample previews: {', '.join(sorted(remaining))}")
+    return replace(page, html=html)
 
 
 def _asset_directory() -> str:
@@ -113,7 +158,7 @@ def _publication_assets(asset_dir: str) -> tuple[dict[str, bytes], str]:
     assets: dict[str, bytes] = {}
     css = (HERE / "explainer.css").read_text(encoding="utf-8")
     css = css.replace(f"./{ASSET_DIR}/", f"./{asset_dir}/")
-    for name in ("contrast-icon", "document-icon"):
+    for name in ("contrast-icon", "document-icon", "github-icon"):
         data = (HERE / f"{name}.svg").read_bytes()
         output = f"{name}.{content_hash(data)}.svg"
         assets[output] = data
@@ -124,18 +169,27 @@ def _publication_assets(asset_dir: str) -> tuple[dict[str, bytes], str]:
     return assets, output
 
 
-def _rebase_links(tree: DocumentTree, page: Page) -> DocumentTree:
+def _add_publication_asset(files: dict[str, bytes], source: Path) -> str:
+    data = source.read_bytes()
+    name = f"{source.stem}.{content_hash(data)}{source.suffix}"
+    files[name] = data
+    return name
+
+
+def _rebase_links(tree: DocumentTree, page: Page, *, embedded: bool = False) -> DocumentTree:
     """Resolve authored repository-relative links against the mounted document."""
     source = REPO / page.source
 
     def rebase(match: re.Match[str]) -> str:
         prefix, _, original, suffix = match.groups()
         url = urlsplit(unescape(original))
+        if embedded and match["kind"] == "a" and (url.netloc or url.path):
+            suffix = suffix.removesuffix(">") + ' target="_top">'
         if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
-            return match[0]
+            return prefix + original + suffix
         target = (source.parent / unquote(url.path)).resolve()
         if not target.is_relative_to(REPO):
-            return match[0]
+            return prefix + original + suffix
 
         if target.is_dir() and target / "README.md" in ROUTES:
             target /= "README.md"
@@ -144,7 +198,7 @@ def _rebase_links(tree: DocumentTree, page: Page) -> DocumentTree:
             if match["kind"] == "a" and " data-kpress-term=" not in match[0]:
                 suffix = suffix.removesuffix(">") + " data-explainer-doc-link>"
         elif page in SAMPLES and url.path.endswith(".html") and target.parent == source.parent:
-            return match[0]
+            return prefix + original + suffix
         else:
             path = quote(target.relative_to(REPO).as_posix())
             kind = "tree" if target.is_dir() else "blob"
@@ -192,12 +246,13 @@ def _highlight_source(page: RenderedPage, source: str, language: str) -> Rendere
 
 
 def _add_publication_chrome(page: RenderedPage, chooser: str, preloads: str) -> RenderedPage:
-    """Start the opening faces early and give the title and chooser one layout."""
+    """Assemble the header, early font hints, and title with its format chooser."""
     shell, article, remainder = page.html.partition('<article class="kpress ')
     attributes, close, content = remainder.partition(">")
     heading = DOCUMENT_TITLE.search(content)
     if heading is None:
         raise ValueError("The KPress publication requires a visible document title")
+    shell = _place_header_widgets(shell)
     shell = shell.replace('<link rel="stylesheet"', f'{preloads}<link rel="stylesheet"', 1)
     before, after = content[: heading.start()], content[heading.end() :]
     # The explainer's source views omit the pathname, so this header holds only
@@ -207,6 +262,32 @@ def _add_publication_chrome(page: RenderedPage, chooser: str, preloads: str) -> 
         after = after.removeprefix("</header>")
     title = f'<header class="explainer-title">{heading[0]}{chooser}</header>'
     return replace(page, html=f"{shell}{article}{attributes}{close}{title}{before}{after}")
+
+
+def _place_header_widgets(shell: str) -> str:
+    """Place the renderer's own widget mounts into the site's header slots."""
+    header, end, mounts = shell.rpartition("</header>")
+    widgets = {match["name"]: match[0] for match in WIDGET_MOUNT.finditer(mounts)}
+    for name in HEADER_WIDGETS:
+        slot = f"<!-- explainer widget: {name} -->"
+        if name not in widgets or header.count(slot) != 1:
+            raise ValueError(f"The publication requires a header slot and one mount for {name}")
+        mount = widgets[name]
+        header = header.replace(slot, mount, 1)
+        mounts = mounts.replace(mount, "", 1)
+    return header + end + mounts
+
+
+def _render_reading(
+    document: DocumentInput, options: RenderOptions, diagram: str | None
+) -> RenderedPage:
+    rendered = render_page(document, options)
+    if diagram is None:
+        return rendered
+    source = '<pre class="kpress-diagram-source">'
+    if rendered.html.count(source) != 1:
+        raise ValueError("The Mermaid sample requires exactly one diagram source figure")
+    return replace(rendered, html=rendered.html.replace(source, diagram + source, 1))
 
 
 def render_site() -> dict[str, bytes]:
@@ -234,6 +315,14 @@ def render_site() -> dict[str, bytes]:
     files, stylesheet = _publication_assets(asset_dir)
     files[".nojekyll"] = b""
     chrome = templates.get_template("explainer.html")
+    extension_assets = {
+        kind: _add_publication_asset(
+            files, (REPO / EXTENSIONS.source).with_name("demo") / f"extensions.{kind}"
+        )
+        for kind in ("css", "js")
+    }
+    preferences = _add_publication_asset(files, HERE / "sample-preferences.js")
+    flowchart = _add_publication_asset(files, HERE / "mermaid-flow.svg")
     fonts = {
         face: f"{asset_dir}/{package_asset_output_path(f'fonts/{face}', mode=defaults.asset_mode)}"
         for face in (UI_FONT, *READING_FONTS, SOURCE_FONT)
@@ -249,14 +338,65 @@ def render_site() -> dict[str, bytes]:
         )
         stem = page.route.removesuffix(".html")
         source_routes = (page.route, f"{stem}-source.html", f"{stem}-html.html")
-        top_pages = (*CORE, Page("Sample Docs", SAMPLES[0].route, SAMPLES[0].source))
-        parent = SAMPLES[0].route if page in SAMPLES else page.route
+        parent = FEATURES.route if page in (*SAMPLES, *MODULE_DESIGNS) else page.route
         samples = (
             [(p.label, _relative(page.route, p.route), page == p) for p in SAMPLES]
             if page in SAMPLES
             else []
         )
         options = replace(defaults, asset_url_prefix=f"./{_relative(page.route, asset_dir)}/")
+        document = DocumentInput(
+            title=title,
+            source_text=markdown,
+            body_markdown=doc.body,
+            source_path=page.source,
+            logical_path=f"/{page.route}",
+            trust_mode="sanitized",
+            frontmatter=doc.frontmatter,
+            sidematter=doc.sidematter,
+        )
+        reading_options = replace(
+            options,
+            modules=config.format.modules if page in SAMPLES else (),
+            transform_tree=partial(_rebase_links, page=page),
+        )
+        if page == EXTENSIONS:
+            reading_options = replace(
+                reading_options,
+                widgets={**options.widgets, "minimap": "on", "theme-toggle": "on"},
+            )
+
+        extensions = (
+            {kind: _relative(page.route, asset) for kind, asset in extension_assets.items()}
+            if page == EXTENSIONS
+            else None
+        )
+        diagram = (
+            chrome.render(part="diagram", src=_relative(page.route, flowchart))
+            if page == DIAGRAMS
+            else None
+        )
+
+        if page in SAMPLES:
+            route = _embed_route(page.route)
+            embedded = _render_reading(
+                replace(document, logical_path=f"/{route}"),
+                replace(
+                    reading_options,
+                    widgets={**reading_options.widgets, "settings": "off", "doc-actions": "off"},
+                    transform_tree=partial(_rebase_links, page=page, embedded=True),
+                    head_extra_html=chrome.render(
+                        part="head",
+                        stylesheet=_relative(route, stylesheet),
+                        extensions=extensions,
+                        source_view=False,
+                        embedded=True,
+                        preference_sync=_relative(route, preferences),
+                    ),
+                ),
+                diagram,
+            )
+            _add_page(files, route, embedded, asset_dir)
         sources = (markdown, "")
         for index, route in enumerate(source_routes):
             nav = [
@@ -265,7 +405,7 @@ def render_site() -> dict[str, bytes]:
                     _relative(page.route, p.route),
                     "page" if p.route == route else "true" if p.route == parent else None,
                 )
-                for p in top_pages
+                for p in CORE
             ]
             formats = [
                 (label, _relative(page.route, dest), i == index)
@@ -274,37 +414,27 @@ def render_site() -> dict[str, bytes]:
                 )
             ]
             view_options = replace(
-                options,
+                reading_options if index == 0 else options,
                 head_extra_html=chrome.render(
                     part="head",
                     stylesheet=_relative(route, stylesheet),
+                    extensions=extensions if index == 0 else None,
                     source_view=index != 0,
+                    embedded=False,
+                    preference_sync=preferences if page == FEATURES and index == 0 else None,
                 ),
                 header_html=chrome.render(
                     part="navigation",
                     nav=nav,
                     samples=samples,
                     reading=index == 0,
+                    repository=REPO_URL,
                 ),
             )
             if index == 0:
-                rendered = render_page(
-                    DocumentInput(
-                        title=title,
-                        source_text=markdown,
-                        body_markdown=doc.body,
-                        source_path=page.source,
-                        logical_path=f"/{route}",
-                        trust_mode="sanitized",
-                        frontmatter=doc.frontmatter,
-                        sidematter=doc.sidematter,
-                    ),
-                    replace(
-                        view_options,
-                        modules=config.format.modules if page in SAMPLES else (),
-                        transform_tree=partial(_rebase_links, page=page),
-                    ),
-                )
+                rendered = _render_reading(document, view_options, diagram)
+                if page == FEATURES:
+                    rendered = _embed_samples(rendered, chrome)
             else:
                 rendered = render_page(
                     DocumentInput(

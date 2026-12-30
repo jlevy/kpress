@@ -12,6 +12,23 @@ KPress requires Python 3.12 or newer.
 It supports macOS and Linux; native Windows support is tracked for a later alpha
 (`kpr-isp2`).
 
+## Core Principles
+
+- **Keep common changes simple.** Change colors and fonts through documented CSS
+  properties. Use ordinary HTML, CSS, and JavaScript when you need more control.
+- **Ship useful defaults as optional components.** A document can have footnote
+  previews, a responsive outline, and reader settings.
+  Hosts can configure or omit each feature.
+- **Keep rendering and site design independent.** KPress renders the document and
+  prepares its assets.
+  The site supplies navigation and chooses how to publish it.
+  The document remains readable before JavaScript loads.
+- **Keep extensions close to the web.** Content plugins work with Markdown text and
+  files. Browser widgets and behaviors use the same public APIs available to hosts.
+
+Explore the [Features guide](docs/kpress-features.md) for examples, or read the
+[full design principles](docs/kpress-design.md#core-principles).
+
 ## Install and Build a Site
 
 Replace `<version>` below with the exact release you want to install.
@@ -80,7 +97,7 @@ The runnable examples cover different integration paths:
 - [`examples/single-doc/`](examples/single-doc/): a typed, programmatic build with no
   YAML config.
 - [KPress explainer and module demo](examples/modules/README.md) – one reading edition
-  with live examples for core Markdown, structural devices, and checked definitions.
+  with live examples from the Features guide.
 
 See [`examples/README.md`](examples/README.md) for commands and
 [`docs/kpress-static-publish.runbook.md`](docs/kpress-static-publish.runbook.md) for the
@@ -99,6 +116,8 @@ publisher boundary.
 
 ## Documentation
 
+Start with [KPress Features](docs/kpress-features.md) for authoring examples and
+[KPress Design](docs/kpress-design.md) for architecture and public contracts.
 [`docs/README.md`](docs/README.md) is the documentation index.
 It links the architecture and public-contract reference, installation and development
 guides, publishing guidance, validation runbooks, and release notes.

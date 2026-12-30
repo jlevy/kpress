@@ -20,8 +20,16 @@
 </script>
 {% endif %}
 {% elif part == "head" %}
-{% if source_view %}<meta name="robots" content="noindex, follow">{% endif %}
+{% if source_view or embedded %}<meta name="robots" content="noindex, follow">{% endif %}
 <link rel="stylesheet" href="{{ stylesheet }}" blocking="render">
+{% if extensions %}
+<link rel="stylesheet" href="{{ extensions.css }}" blocking="render">
+<script type="module" src="{{ extensions.js }}"></script>
+{% endif %}
+{% if preference_sync %}
+<script type="module" src="{{ preference_sync }}"></script>
+{% endif %}
+{% if not embedded %}
 <script type="speculationrules">
 {
   "prerender": [
@@ -32,13 +40,21 @@
   ]
 }
 </script>
+{% endif %}
 {% elif part == "navigation" %}
 <div class="explainer-header kpress-no-print">
-  <nav class="explainer-tabs" aria-label="KPress documentation">
-    {% for label, href, current in nav %}
-    <a href="{{ href }}"{% if current %} aria-current="{{ current }}"{% endif %}>{{ label }}</a>
-    {% endfor %}
-  </nav>
+  <div class="explainer-header-row">
+    <nav class="explainer-tabs" aria-label="KPress documentation">
+      {% for label, href, current in nav %}
+      <a href="{{ href }}"{% if current %} aria-current="{{ current }}"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="explainer-actions">
+      <!-- explainer widget: doc-actions -->
+      <a class="explainer-github kpress-doc-actions-btn" href="{{ repository }}" aria-label="KPress on GitHub" title="KPress on GitHub"></a>
+      <!-- explainer widget: settings -->
+    </div>
+  </div>
   {% if samples %}
   <nav class="explainer-samples" aria-label="Sample documents">
     {% for label, href, active in samples %}
@@ -55,4 +71,14 @@
     {% endfor %}
   </nav>
 </div>
+{% elif part == "sample" %}
+<details class="explainer-sample">
+  <summary>{{ label }}</summary>
+  <a href="{{ href }}" data-explainer-doc-link aria-label="Open {{ label }} and its source views">Open full sample and source views</a>
+  <div class="explainer-sample-preview kpress-no-print">
+    <iframe src="{{ frame }}" title="{{ label }}" loading="lazy"></iframe>
+  </div>
+</details>
+{% elif part == "diagram" %}
+<img class="kpress-diagram-image" src="{{ src }}" alt="Draft leads to Review, then Publish" width="552" height="59">
 {% endif %}

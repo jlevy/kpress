@@ -3,12 +3,14 @@
 KPress is a Python library and command-line interface for rendering Markdown documents
 and publishing static sites.
 The project [README](../README.md) provides the shortest installation and usage path.
+The [Features guide](kpress-features.md) walks through authoring and reading features
+with runnable samples.
 Use this index for implementation, maintenance, and release work.
 
 ## Architecture and Public Contracts
 
-- [KPress Explainer](../examples/modules/README.md) presents core Markdown, structural
-  devices, and definitions as a runnable reading edition with source views.
+- [KPress Explainer](../examples/modules/README.md) publishes the guide, design, and
+  runnable samples with Markdown and HTML source views.
 - [KPress Design](kpress-design.md) covers architecture, public contracts, static
   publishing, and extension points.
 - [Suggested Publication Design](design-publication-system.md) gives guidance on
