@@ -47,12 +47,12 @@ files:
   _kpress/assets/css/print.274ab8fa3a4d39e6.css.gz:
     bytes: 3663
     sha256_16: 0f1170a750608afd
-  _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css:
-    bytes: 40530
-    sha256_16: f48bec4d7274f9cf
-  _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css.gz:
-    bytes: 12832
-    sha256_16: 5be1cc38549034da
+  _kpress/assets/css/style-tokens.eb4abb011fcdcb2d.css:
+    bytes: 41148
+    sha256_16: eb4abb011fcdcb2d
+  _kpress/assets/css/style-tokens.eb4abb011fcdcb2d.css.gz:
+    bytes: 12927
+    sha256_16: a1f780dfdb281b44
   _kpress/assets/css/syntax.807cf5be35b5a8dd.css:
     bytes: 7789
     sha256_16: 807cf5be35b5a8dd
@@ -264,17 +264,17 @@ files:
         size: 3663
         source_path: _kpress/assets/css/print.274ab8fa3a4d39e6.css
       - applied_pipeline: []
-        content_hash: f48bec4d7274f9cf
+        content_hash: eb4abb011fcdcb2d
         kind: css
-        path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css
-        size: 40530
+        path: _kpress/assets/css/style-tokens.eb4abb011fcdcb2d.css
+        size: 41148
       - applied_pipeline: []
         compression: gzip
-        content_hash: 5be1cc38549034da
+        content_hash: a1f780dfdb281b44
         kind: gz
-        path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css.gz
-        size: 12832
-        source_path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css
+        path: _kpress/assets/css/style-tokens.eb4abb011fcdcb2d.css.gz
+        size: 12927
+        source_path: _kpress/assets/css/style-tokens.eb4abb011fcdcb2d.css
       - applied_pipeline: []
         content_hash: 807cf5be35b5a8dd
         kind: css
@@ -475,16 +475,16 @@ files:
         size: 1722
         source_path: _kpress/assets/js/theme.eef4b6281e1a2cdd.js
       - applied_pipeline: []
-        content_hash: c1be5431498a00b8
+        content_hash: 3d315efccfadf43a
         kind: html
         path: about.html
-        size: 12129
+        size: 12768
       - applied_pipeline: []
         compression: gzip
-        content_hash: 60374d2539e2d9c0
+        content_hash: dfb26e3fce89a8c1
         kind: gz
         path: about.html.gz
-        size: 3910
+        size: 4021
         source_path: about.html
       - applied_pipeline: []
         content_hash: 5945811896b61c26
@@ -492,16 +492,16 @@ files:
         path: assets/logo.svg
         size: 133
       - applied_pipeline: []
-        content_hash: ea6f23d7a2600556
+        content_hash: 7948d4faa4174a0b
         kind: html
         path: index.html
-        size: 12387
+        size: 13026
       - applied_pipeline: []
         compression: gzip
-        content_hash: 234f4f44702b1f7c
+        content_hash: 12913373c19b1483
         kind: gz
         path: index.html.gz
-        size: 4011
+        size: 4116
         source_path: index.html
       - applied_pipeline: []
         content_hash: 16ceb5ee3e0dc13a
@@ -557,10 +557,10 @@ files:
         output_path: _kpress/assets/css/print.274ab8fa3a4d39e6.css
         path: css/print.css
         source: package
-      - content_hash: f48bec4d7274f9cf
+      - content_hash: eb4abb011fcdcb2d
         kind: package
         media_type: text/css
-        output_path: _kpress/assets/css/style-tokens.f48bec4d7274f9cf.css
+        output_path: _kpress/assets/css/style-tokens.eb4abb011fcdcb2d.css
         path: css/style-tokens.css
         source: package
       - content_hash: 807cf5be35b5a8dd
@@ -824,9 +824,9 @@ files:
          is the single scroll context (no nested window scrollbar). Inlined render-blocking in
          <head> by render_page only; the embeddable fragment never carries it, so an embedding
          host's own global styles stay untouched. The root canvas and native controls follow the
-         theme resolved before this sheet. Until style-tokens.css arrives, the system
-         Canvas color keeps the surface opaque in that scheme. See kpress-design.md
-         "Standalone scroll model". */
+         theme resolved before this sheet. The renderer inlines the canvas colors
+         from style-tokens.css inside this reset, so the palette stays the same when
+         the linked sheet arrives. See kpress-design.md "Standalone scroll model". */
       html,
       body {
         margin: 0;
@@ -834,6 +834,20 @@ files:
       }
 
       @media screen {
+        :root,
+        .kpress,
+        :root:where([data-kpress-resolved-theme="light"]),
+        :where([data-kpress-resolved-theme="light"]) :is(.kpress, .kpress-page-main, .kpress-tooltip),
+        :is(.kpress, .kpress-page-main, .kpress-tooltip)[data-kpress-resolved-theme="light"] {
+          --kpress-doc-bg: oklch(100.00% 0 0);
+        }
+
+        :root:where([data-kpress-resolved-theme="dark"]),
+        :where([data-kpress-resolved-theme="dark"]) :is(.kpress, .kpress-page-main, .kpress-tooltip),
+        :is(.kpress, .kpress-page-main, .kpress-tooltip)[data-kpress-resolved-theme="dark"] {
+          --kpress-doc-bg: oklch(18.98% 0.0094 255.6);
+        }
+
         html,
         body {
           height: 100%;
@@ -856,7 +870,7 @@ files:
         <meta name="twitter:title" content="About">
         <title>About</title>
         <script type="importmap">{"imports": {"/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js"}}</script>
-      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.eb4abb011fcdcb2d.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
       <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
       <link rel="stylesheet" href="/_kpress/assets/css/components.252615ad60b05a81.css">
@@ -957,8 +971,8 @@ files:
       </body>
       </html>
   about.html.gz:
-    bytes: 3910
-    sha256_16: 60374d2539e2d9c0
+    bytes: 4021
+    sha256_16: dfb26e3fce89a8c1
   assets/logo.svg:
     text: |
       <svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" role="img" aria-label="KPress"><text x="0" y="15">KPress</text></svg>
@@ -1034,9 +1048,9 @@ files:
          is the single scroll context (no nested window scrollbar). Inlined render-blocking in
          <head> by render_page only; the embeddable fragment never carries it, so an embedding
          host's own global styles stay untouched. The root canvas and native controls follow the
-         theme resolved before this sheet. Until style-tokens.css arrives, the system
-         Canvas color keeps the surface opaque in that scheme. See kpress-design.md
-         "Standalone scroll model". */
+         theme resolved before this sheet. The renderer inlines the canvas colors
+         from style-tokens.css inside this reset, so the palette stays the same when
+         the linked sheet arrives. See kpress-design.md "Standalone scroll model". */
       html,
       body {
         margin: 0;
@@ -1044,6 +1058,20 @@ files:
       }
 
       @media screen {
+        :root,
+        .kpress,
+        :root:where([data-kpress-resolved-theme="light"]),
+        :where([data-kpress-resolved-theme="light"]) :is(.kpress, .kpress-page-main, .kpress-tooltip),
+        :is(.kpress, .kpress-page-main, .kpress-tooltip)[data-kpress-resolved-theme="light"] {
+          --kpress-doc-bg: oklch(100.00% 0 0);
+        }
+
+        :root:where([data-kpress-resolved-theme="dark"]),
+        :where([data-kpress-resolved-theme="dark"]) :is(.kpress, .kpress-page-main, .kpress-tooltip),
+        :is(.kpress, .kpress-page-main, .kpress-tooltip)[data-kpress-resolved-theme="dark"] {
+          --kpress-doc-bg: oklch(18.98% 0.0094 255.6);
+        }
+
         html,
         body {
           height: 100%;
@@ -1066,7 +1094,7 @@ files:
         <meta name="twitter:title" content="Index">
         <title>Index</title>
         <script type="importmap">{"imports": {"/_kpress/assets/js/icons.js": "/_kpress/assets/js/icons.0240229bae537638.js", "/_kpress/assets/js/menu.js": "/_kpress/assets/js/menu.25be240a6ae709b9.js", "/_kpress/assets/js/runtime.js": "/_kpress/assets/js/runtime.17fe05340c4c6480.js", "/_kpress/assets/js/settings-widget.js": "/_kpress/assets/js/settings-widget.c90a7454d24aae69.js", "/_kpress/assets/js/theme-controls.js": "/_kpress/assets/js/theme-controls.9e4a1c0b3df97b9b.js", "/_kpress/assets/js/theme.js": "/_kpress/assets/js/theme.eef4b6281e1a2cdd.js"}}</script>
-      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.f48bec4d7274f9cf.css">
+      <link rel="stylesheet" href="/_kpress/assets/css/style-tokens.eb4abb011fcdcb2d.css">
       <link rel="stylesheet" href="/_kpress/assets/css/syntax.807cf5be35b5a8dd.css">
       <link rel="stylesheet" href="/_kpress/assets/css/document.2e21f183c50d3e96.css">
       <link rel="stylesheet" href="/_kpress/assets/css/components.252615ad60b05a81.css">
@@ -1170,8 +1198,8 @@ files:
       </body>
       </html>
   index.html.gz:
-    bytes: 4011
-    sha256_16: 234f4f44702b1f7c
+    bytes: 4116
+    sha256_16: 12913373c19b1483
   robots.txt:
     text: |
       User-agent: *

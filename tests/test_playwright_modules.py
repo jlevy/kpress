@@ -127,15 +127,19 @@ def test_explainer_first_paint_is_styled_before_toc_enhancement(explainer_previe
 
 
 @pytest.mark.parametrize("engine", ["chromium", "webkit"])
-def test_explainer_light_canvas_is_opaque_before_shared_styles(
-    explainer_preview: str, engine: str
+@pytest.mark.parametrize("saved_theme", ["light", "dark"])
+def test_explainer_canvas_matches_its_palette_before_shared_styles(
+    explainer_preview: str, engine: str, saved_theme: str
 ) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     with sync_api.sync_playwright() as playwright:
         browser = _browser(getattr(playwright, engine), sync_api)
         try:
-            page = browser.new_page(color_scheme="dark", viewport={"width": 1440, "height": 900})
-            page.add_init_script('localStorage.setItem("kpress.theme", "light")')
+            system_theme = "dark" if saved_theme == "light" else "light"
+            page = browser.new_page(
+                color_scheme=system_theme, viewport={"width": 1440, "height": 900}
+            )
+            page.add_init_script(f'localStorage.setItem("kpress.theme", "{saved_theme}")')
             page.goto(explainer_preview)
             tokens = re.compile(r"/css/style-tokens\.[0-9a-f]+\.css$")
             held: list[Any] = []
@@ -152,16 +156,18 @@ def test_explainer_light_canvas_is_opaque_before_shared_styles(
             page.wait_for_url("**/kpress/design.html", wait_until="commit")
             page.locator(".explainer-title h1").wait_for(state="attached")
             root = page.locator("html")
-            sync_api.expect(root).to_have_attribute("data-kpress-resolved-theme", "light")
-            sync_api.expect(root).to_have_css("color-scheme", "light")
-            sync_api.expect(root).to_have_css("background-color", "rgb(255, 255, 255)")
+            sync_api.expect(root).to_have_attribute("data-kpress-resolved-theme", saved_theme)
+            sync_api.expect(root).to_have_css("color-scheme", saved_theme)
+            early_color = root.evaluate("root => getComputedStyle(root).backgroundColor")
+            assert early_color != "rgba(0, 0, 0, 0)"
             (stylesheet,) = held
             stylesheet.continue_()
             page.wait_for_load_state()
             assert root.evaluate(
                 "root => getComputedStyle(root).getPropertyValue('--kpress-doc-bg').trim()"
             )
-            sync_api.expect(root).to_have_css("color-scheme", "light")
+            sync_api.expect(root).to_have_css("color-scheme", saved_theme)
+            sync_api.expect(root).to_have_css("background-color", early_color)
         finally:
             browser.close()
 
@@ -191,6 +197,54 @@ def test_explainer_warm_navigation_reuses_styles_and_shared_fonts(explainer_prev
                 }""",
                 warmed_fonts,
             )
+        finally:
+            browser.close()
+
+
+def test_explainer_tabs_keep_their_bounds_when_the_reader_font_warms(
+    explainer_preview: str,
+) -> None:
+    sync_api = pytest.importorskip("playwright.sync_api")
+    font_url = "**/source-sans-3-latin-wght-normal.woff2"
+    with sync_api.sync_playwright() as playwright:
+        browser = _browser(playwright.chromium, sync_api)
+        try:
+            page = browser.new_page(viewport={"width": 1080, "height": 680})
+            held: list[Any] = []
+
+            def hold_font(route: Any) -> None:
+                held.append(route)
+
+            page.route(font_url, hold_font)
+            with page.expect_request(font_url):
+                page.goto(explainer_preview, wait_until="domcontentloaded")
+            tabs = page.get_by_role("navigation", name="KPress documentation")
+            chooser = page.get_by_role("navigation", name="Source format")
+            sync_api.expect(tabs).to_have_css("font-family", "system-ui, sans-serif")
+            sync_api.expect(chooser).to_have_css("font-family", "system-ui, sans-serif")
+            cold_tabs = [link.bounding_box() for link in tabs.get_by_role("link").all()]
+            cold_chooser = chooser.bounding_box()
+            assert cold_tabs and all(cold_tabs) and cold_chooser
+
+            (font,) = held
+            font.continue_()
+            page.evaluate("document.fonts.ready.then(() => null)")
+            page.unroute(font_url, hold_font)
+            page.evaluate(
+                "url => fetch(url).then(response => response.arrayBuffer()).then(() => null)",
+                font.request.url,
+            )
+            tabs.get_by_role("link", name="Design", exact=True).click()
+            page.wait_for_url("**/kpress/design.html")
+            page.evaluate("document.fonts.ready.then(() => null)")
+            assert [link.bounding_box() for link in tabs.get_by_role("link").all()] == cold_tabs
+            assert chooser.bounding_box() == cold_chooser
+
+            chooser.get_by_role("link", name="Source", exact=True).click()
+            page.wait_for_url("**/kpress/design-source.html")
+            page.evaluate("document.fonts.ready.then(() => null)")
+            assert [link.bounding_box() for link in tabs.get_by_role("link").all()] == cold_tabs
+            assert chooser.bounding_box() == cold_chooser
         finally:
             browser.close()
 
@@ -448,7 +502,7 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
             toc.get_by_role("button", name="Collapse TOC").click()
             sync_api.expect(toc.locator(".kpress-toc-collapsed").first).to_be_hidden()
 
-            # Inspect all three sets while the optional navigation face is still held.
+            # Inspect all three controls while the reader font is still held.
             held: list[Any] = []
 
             def hold_font(route: Any) -> None:
@@ -476,8 +530,6 @@ def test_explainer_format_chooser_and_samples(tmp_path: Path) -> None:
                 probe.goto(f"{home}samples/plain.html", wait_until="domcontentloaded")
                 probe.wait_for_function("document.fonts.status === 'loading'")
                 (font_request,) = held
-                # Let the optional face choose its fallback before its response arrives.
-                probe.evaluate("new Promise((resolve) => setTimeout(resolve, 180))")
                 header = probe.locator(".explainer-header")
                 publication = probe.locator(".kpress-page-main")
                 before = header.bounding_box()

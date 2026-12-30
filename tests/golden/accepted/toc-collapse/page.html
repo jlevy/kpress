@@ -68,9 +68,9 @@
    is the single scroll context (no nested window scrollbar). Inlined render-blocking in
    <head> by render_page only; the embeddable fragment never carries it, so an embedding
    host's own global styles stay untouched. The root canvas and native controls follow the
-   theme resolved before this sheet. Until style-tokens.css arrives, the system
-   Canvas color keeps the surface opaque in that scheme. See kpress-design.md
-   "Standalone scroll model". */
+   theme resolved before this sheet. The renderer inlines the canvas colors
+   from style-tokens.css inside this reset, so the palette stays the same when
+   the linked sheet arrives. See kpress-design.md "Standalone scroll model". */
 html,
 body {
   margin: 0;
@@ -78,6 +78,20 @@ body {
 }
 
 @media screen {
+  :root,
+  .kpress,
+  :root:where([data-kpress-resolved-theme="light"]),
+  :where([data-kpress-resolved-theme="light"]) :is(.kpress, .kpress-page-main, .kpress-tooltip),
+  :is(.kpress, .kpress-page-main, .kpress-tooltip)[data-kpress-resolved-theme="light"] {
+    --kpress-doc-bg: oklch(100.00% 0 0);
+  }
+
+  :root:where([data-kpress-resolved-theme="dark"]),
+  :where([data-kpress-resolved-theme="dark"]) :is(.kpress, .kpress-page-main, .kpress-tooltip),
+  :is(.kpress, .kpress-page-main, .kpress-tooltip)[data-kpress-resolved-theme="dark"] {
+    --kpress-doc-bg: oklch(18.98% 0.0094 255.6);
+  }
+
   html,
   body {
     height: 100%;
