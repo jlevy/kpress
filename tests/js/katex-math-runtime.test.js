@@ -469,4 +469,57 @@ describe("the host math runtime", () => {
     expect(globalThis.katex.render).not.toHaveBeenCalled();
     expect(target.style.visibility).toBe("");
   });
+
+  it("reads host-swapped composite families and fonts dynamically without KPress defaults", async () => {
+    const target = node();
+    const api = boot();
+    const hostSerif = {
+      "Main-Regular": { 49: [0, 0.72, 0, 0, 0.56] },
+      family: "Host Math Text",
+      fonts: ["400 1em 'Host Math Text'", "700 1em 'Host Math Text'"],
+    };
+    const hostSans = {
+      "Main-Regular": { 49: [0, 0.65, 0, 0, 0.51] },
+      family: "Host Math Text Sans",
+      fonts: ["400 1em 'Host Math Text Sans'"],
+    };
+    globalThis.kpressKatexTextMetrics = { ...hostSerif, sans: hostSans, katex: original };
+
+    const fonts = {
+      forEach(callback) {
+        callback({ family: "Host Math Text" });
+        callback({ family: "Host Math Text Sans" });
+      },
+      check: () => true,
+      load: vi.fn(() => Promise.resolve([{ family: "Host Math Text" }])),
+    };
+    Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
+
+    await api.render("1", target);
+    expect(target.dataset.kpressMathFace).toBeUndefined();
+    expect(globalThis.katex.__setFontMetrics).toHaveBeenCalledWith(
+      "Main-Regular",
+      hostSerif["Main-Regular"],
+    );
+    expect(globalThis.katex.__setFontMetrics.mock.calls.some(([face]) => face === "family")).toBe(
+      false,
+    );
+
+    fonts.load.mockClear();
+    expect(await api.ready([target])).toEqual({ status: "ready" });
+    expect(fonts.load.mock.calls.map(([spec]) => spec)).toEqual(hostSerif.fonts);
+
+    // Swapping globalThis.kpressKatexTextMetrics a second time pushes the new tables immediately.
+    const nextSerif = {
+      "Main-Regular": { 49: [0, 0.69, 0, 0, 0.52] },
+      fonts: ["400 1em 'Host Math Text'"],
+    };
+    globalThis.kpressKatexTextMetrics = { ...nextSerif, sans: hostSans, katex: original };
+    globalThis.katex.__setFontMetrics.mockClear();
+    await api.render("1", target);
+    expect(globalThis.katex.__setFontMetrics).toHaveBeenCalledWith(
+      "Main-Regular",
+      nextSerif["Main-Regular"],
+    );
+  });
 });
