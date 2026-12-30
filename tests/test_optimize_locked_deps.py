@@ -1,6 +1,6 @@
 """Tests for the locked full-optimizer dependency layer.
 
-The full optimizer manages html-minifier-next in a package-owned cache
+The full optimizer manages html-minifier in a package-owned cache
 directory with a pinned lockfile and file-locked installs. These tests
 verify deterministic output, race safety, missing-tool errors, and
 lockfile/pin correctness.
@@ -173,7 +173,7 @@ class TestLockedCacheMissingTool:
     def test_optimize_raises_when_node_missing(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(shutil, "which", _stub_which)
         optimizer = FullOptimizer()
-        with pytest.raises(KPressMissingOptionalDependencyError, match=r"html-minifier-next|Node"):
+        with pytest.raises(KPressMissingOptionalDependencyError, match=r"html-minifier|Node"):
             optimizer.optimize("<p>  x  </p>", kind="html")
 
     def test_optimize_raises_when_npm_missing(
@@ -189,9 +189,7 @@ class TestLockedCacheMissingTool:
         monkeypatch.setattr(shutil, "which", which_no_npm)
         from kpress.publish.optimize import ensure_tool_cache
 
-        with pytest.raises(
-            KPressMissingOptionalDependencyError, match=r"html-minifier-next|Node|npm"
-        ):
+        with pytest.raises(KPressMissingOptionalDependencyError, match=r"html-minifier|Node|npm"):
             ensure_tool_cache(cache_root=tmp_path, allow_network=True)
 
 
@@ -269,8 +267,8 @@ class TestNpmPolicyIntegration:
         assert pkg["dependencies"][FULL_OPTIMIZER_PACKAGE] == FULL_OPTIMIZER_VERSION
 
     def test_pin_version_matches_optimizer_constant(self) -> None:
-        assert FULL_OPTIMIZER_PACKAGE == "html-minifier-next"
-        assert FULL_OPTIMIZER_VERSION == "9.1.2"
+        assert FULL_OPTIMIZER_PACKAGE == "html-minifier"
+        assert FULL_OPTIMIZER_VERSION == "5.6.4"
 
 
 class TestNoneOptimizerUnchanged:

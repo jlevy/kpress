@@ -75,6 +75,12 @@ This covers a missing composite stylesheet as well as an omitted family; another
 composite family can still render normally.
 Declared faces that fail to load still follow the required-face error handling above.
 
+A host that swaps `globalThis.kpressKatexTextMetrics` at runtime for its own font themes
+can set `family` and `fonts` on the prose and `sans` metric objects.
+The runtime resolves the active composite family and `ready()` load list from the
+current tables rather than freezing `"KPress Math Text"` at load time, and re-installs
+metric tables automatically whenever the table object reference changes.
+
 ## Hydrating Prepared Geometry
 
 A host can prepare KaTeX markup and reserve its exact geometry during publication, then

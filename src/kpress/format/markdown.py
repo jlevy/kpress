@@ -16,7 +16,6 @@ from markdown_it.rules_core import StateCore
 from markdown_it.token import Token
 from mdit_py_plugins.attrs import attrs_block_plugin, attrs_plugin
 from mdit_py_plugins.container import container_plugin
-from mdit_py_plugins.dollarmath import dollarmath_plugin
 from mdit_py_plugins.footnote import footnote_plugin
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
@@ -24,6 +23,7 @@ from pygments.lexers import get_lexer_by_name  # pyright: ignore[reportUnknownVa
 from pygments.util import ClassNotFound
 
 from kpress.format._github_slugger import GithubSlugger
+from kpress.format._math import install_math_rules
 from kpress.format.kblock import configure_kblocks
 from kpress.format.model import (
     Diagnostic,
@@ -238,11 +238,12 @@ def _render_math(
     display: Literal["inline", "display"],
     math: MathMode,
     env: dict[str, Any],
+    tag: Literal["span", "div"] | None = None,
 ) -> str:
     # `auto` is lazy: math markup, KaTeX, and math assets exist only once a
     # document actually contains math. Reaching this renderer is that signal.
     _mark_math_present(env)
-    tag = "div" if display == "display" else "span"
+    element = tag if tag is not None else ("div" if display == "display" else "span")
     class_name = f"kpress-math kpress-math-{display}"
     display_mode = "block" if display == "display" else "inline"
     open_delim, close_delim = (r"\[", r"\]") if display == "display" else (r"\(", r"\)")
@@ -251,20 +252,20 @@ def _render_math(
     except Exception as exc:
         _record_math_render_error(env, source, exc)
         return (
-            f'<{tag} class="{class_name}" data-kpress-math="{display}" '
+            f'<{element} class="{class_name}" data-kpress-math="{display}" '
             f'data-kpress-math-renderer="katex" data-kpress-math-error="true">'
-            f"{escape(source)}</{tag}>"
+            f"{escape(source)}</{element}>"
         )
     # KaTeX is the only active visual renderer: it enhances the TeX source
     # client-side. The server-rendered MathML is the semantic/accessibility
     # output and the no-JS fallback, not a public backend.
     return (
-        f'<{tag} class="{class_name}" data-kpress-math="{display}" '
+        f'<{element} class="{class_name}" data-kpress-math="{display}" '
         f'data-kpress-math-renderer="katex">'
-        f'<{tag} class="kpress-math-render" aria-hidden="true">'
-        f"{open_delim}{escape(source)}{close_delim}</{tag}>"
-        f'<{tag} class="kpress-math-semantic">{mathml}</{tag}>'
-        f"</{tag}>"
+        f'<{element} class="kpress-math-render" aria-hidden="true">'
+        f"{open_delim}{escape(source)}{close_delim}</{element}>"
+        f'<{element} class="kpress-math-semantic">{mathml}</{element}>'
+        f"</{element}>"
     )
 
 
@@ -277,6 +278,26 @@ def _render_math_inline(
     math: MathMode,
 ) -> str:
     return _render_math(tokens[idx].content.strip(), display="inline", math=math, env=env)
+
+
+def _render_math_inline_double(
+    tokens: list[Token],
+    idx: int,
+    _options: Any,
+    env: dict[str, Any],
+    *,
+    math: MathMode,
+) -> str:
+    # Inline `$$...$$` sits inside `<p>` / `<li>` / `<td>`, so keep phrasing markup
+    # (`<span>`) that `.kpress-math-display` renders as a centered display block without
+    # forcing HTML5 tree-builders or the sanitizer to split the enclosing paragraph.
+    return _render_math(
+        tokens[idx].content.strip(),
+        display="display",
+        math=math,
+        env=env,
+        tag="span",
+    )
 
 
 def _render_math_block(
@@ -498,7 +519,7 @@ def _markdown_it(*, trust_mode: TrustMode, diagrams: DiagramMode, math: MathMode
     md.core.ruler.after("inline", "kpress_task_lists", _task_lists)
     md.use(footnote_plugin)
     if math != "off":
-        md.use(dollarmath_plugin, allow_space=False, allow_digits=False)
+        install_math_rules(md)
     md.use(container_plugin, name="tabs", render=_render_tabs_container)
     md.use(container_plugin, name="tab", render=_render_tab_container)
     for class_name in _SEMANTIC_CONTAINER_CLASSES:
@@ -506,11 +527,22 @@ def _markdown_it(*, trust_mode: TrustMode, diagrams: DiagramMode, math: MathMode
     md.use(attrs_block_plugin)
     md.use(attrs_plugin, spans=True)
 
-    def render_fence_rule(tokens: list[Token], idx: int, _options: Any, _env: Any) -> str:
-        return _render_fence(tokens[idx], diagrams=diagrams)
+    def render_fence_rule(tokens: list[Token], idx: int, _options: Any, env: Any) -> str:
+        token = tokens[idx]
+        language = token.info.strip().split(maxsplit=1)[0].lower() if token.info.strip() else ""
+        if language == "math" and math != "off" and token.content.strip():
+            return f"{_render_math(token.content.strip(), display='display', math=math, env=cast(dict[str, Any], env))}\n"
+        return _render_fence(token, diagrams=diagrams)
 
     def render_math_inline_rule(tokens: list[Token], idx: int, options: Any, env: Any) -> str:
         return _render_math_inline(tokens, idx, options, cast(dict[str, Any], env), math=math)
+
+    def render_math_inline_double_rule(
+        tokens: list[Token], idx: int, options: Any, env: Any
+    ) -> str:
+        return _render_math_inline_double(
+            tokens, idx, options, cast(dict[str, Any], env), math=math
+        )
 
     def render_math_block_rule(tokens: list[Token], idx: int, options: Any, env: Any) -> str:
         return _render_math_block(tokens, idx, options, cast(dict[str, Any], env), math=math)
@@ -524,6 +556,7 @@ def _markdown_it(*, trust_mode: TrustMode, diagrams: DiagramMode, math: MathMode
     renderer_rules["footnote_close"] = _render_footnote_close
     renderer_rules["footnote_anchor"] = _render_footnote_anchor
     renderer_rules["math_inline"] = render_math_inline_rule
+    renderer_rules["math_inline_double"] = render_math_inline_double_rule
     renderer_rules["math_block"] = render_math_block_rule
     renderer_rules["image"] = _render_image
     renderer_rules["paragraph_open"] = _render_paragraph_open

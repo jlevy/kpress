@@ -1243,13 +1243,173 @@ def test_footnote_diagnostics_cover_missing_and_unused_definitions() -> None:
 
 def test_inline_math_does_not_parse_plain_currency_ranges() -> None:
     tree = parse_markdown(
-        "Revenue moved from $5 to $10 while formula $a^2$ stayed mathematical.",
+        "Revenue moved from $5 to $10 and $0.10–$0.20 while formula $a^2$ stayed mathematical.",
         title="Math",
     )
 
-    assert "from $5 to $10" in tree.html
+    assert "from $5 to $10 and $0.10–$0.20" in tree.html
     assert '<span class="kpress-math kpress-math-inline"' in tree.html
     assert "<msup><mi>a</mi><mn>2</mn></msup>" in tree.html
+
+
+def test_inline_dollar_math_at_start_of_block_ending_in_digit() -> None:
+    """Regression: mdit-py-plugins dollarmath indexed src[-1] when pos == 0."""
+
+    tree = parse_markdown(
+        dedent(
+            """
+            $n = 11$ is 3.877
+
+            - $k = 7$ matches certificate 2
+
+            | Note |
+            | --- |
+            | $g_0$ from Lemma 5.4 |
+            | $6.59 \\times 10^{-16}$ at 238 |
+            """
+        ).strip(),
+        title="Leading dollar",
+        trust_mode="sanitized",
+    )
+
+    assert tree.has_math is True
+    assert tree.html.count('class="kpress-math kpress-math-inline"') == 4
+    assert ">$" not in tree.html
+    assert not any(item.type.startswith("html_sanitized") for item in tree.diagnostics)
+
+
+def test_latex_paren_inline_math_renders_and_preserves_code_and_escapes() -> None:
+    tree = parse_markdown(
+        dedent(
+            r"""
+            # Review of \(s(11)\ge 3.81\)
+
+            Fix \(q=96/25\), \(\forall P\;\exists E\;[\text{holds}]\), literal \\(a+b\\),
+            empty \(\), and code `\(not_math\)`.
+
+            | Bound | Formula |
+            | --- | --- |
+            | Lower | \(\mu(C)\ge 800003/800000\) |
+            """
+        ).strip(),
+        title="Paren math",
+        trust_mode="sanitized",
+    )
+
+    assert tree.has_math is True
+    assert tree.html.count('class="kpress-math kpress-math-inline"') == 4
+    assert r"\(s(11)\ge 3.81\)" in tree.html
+    assert r"\(\forall P\;\exists E\;[\text{holds}]\)" in tree.html
+    assert r"\(a+b\)" in tree.html
+    assert "<code>\\(not_math\\)</code>" in tree.html
+    assert not any(item.type.startswith("html_sanitized") for item in tree.diagnostics)
+
+
+def test_latex_bracket_block_math_and_escaped_citation_safety() -> None:
+    tree = parse_markdown(
+        dedent(
+            r"""
+            Prior work (Nagamochi \[7\], Stromquist \[8\]) stays prose.
+
+            \[7\] proves that line-leading citations stay prose, as do \[7\] and \[8\].
+
+            We obtain
+            \[
+            s(11) \ge \frac{191}{50} \tag{1}
+            \]
+            without requiring a blank line.
+
+            \[s(977) \le 17 + 21/\sqrt{2}\]
+
+            > \[
+            > s(17) \ge 4.4811
+            > \]
+
+            - In a list item:
+              \[
+              w \le z \le \frac{2}{7}
+              \]
+              continued.
+
+            \[
+            unclosed does not swallow
+
+            Normal paragraph after blank line.
+            """
+        ).strip(),
+        title="Bracket math",
+        trust_mode="sanitized",
+    )
+
+    assert tree.has_math is True
+    assert tree.html.count('class="kpress-math kpress-math-display"') == 4
+    assert "(Nagamochi [7], Stromquist [8])" in tree.html
+    assert "[7] proves that line-leading citations stay prose, as do [7] and [8]." in tree.html
+    assert r"\[s(11) \ge \frac{191}{50} \tag{1}\]" in tree.html
+    assert r"\[s(977) \le 17 + 21/\sqrt{2}\]" in tree.html
+    assert r"\[s(17) \ge 4.4811\]" in tree.html
+    assert "&gt;" not in tree.html
+    assert "<p>Normal paragraph after blank line.</p>" in tree.html
+    assert not any(item.type.startswith("html_sanitized") for item in tree.diagnostics)
+
+
+def test_inline_double_dollar_list_block_dollar_and_fenced_math() -> None:
+    tree = parse_markdown(
+        dedent(
+            r"""
+            If $s(n) \ge k$, then $$s(n + 2k + 1) \le s(n) + 1.$$
+
+            - In a list without a blank line:
+              $$
+              a + b = c
+              $$
+
+            ```math
+            s(40) > \frac{335427}{50000} = 6.70854
+            ```
+
+            ```latex
+            \frac{1}{2}
+            ```
+            """
+        ).strip(),
+        title="Display math forms",
+        trust_mode="sanitized",
+    )
+
+    assert tree.has_math is True
+    # Inline $$ renders as phrasing <span class="kpress-math kpress-math-display"> inside <p>
+    # with zero sanitizer rewrites, while block $$ and ```math emit <div> display blocks.
+    assert '<span class="kpress-math kpress-math-display"' in tree.html
+    assert tree.html.count('<div class="kpress-math kpress-math-display"') == 2
+    assert "$<" not in tree.html
+    assert 'class="language-math"' not in tree.html
+    assert 'class="language-latex"' in tree.html
+    assert not any(item.type.startswith("html_sanitized") for item in tree.diagnostics)
+
+
+def test_math_off_leaves_all_delimiters_and_fenced_math_literal() -> None:
+    tree = parse_markdown(
+        dedent(
+            r"""
+            Inline $x$, \(y\), $$z$$.
+
+            \[
+            a = b
+            \]
+
+            ```math
+            c = d
+            ```
+            """
+        ).strip(),
+        title="Math off",
+        math="off",
+    )
+
+    assert tree.has_math is False
+    assert "kpress-math" not in tree.html
+    assert 'class="language-math"' in tree.html
 
 
 def test_math_mode_contract_accepts_only_off_and_auto() -> None:
@@ -1321,3 +1481,61 @@ def test_render_page_respects_math_and_diagram_off_modes() -> None:
     assert "data-kpress-math=" not in page.html
     assert "kpress-mermaid" not in page.html
     assert 'class="language-mermaid"' in page.html
+
+
+def test_math_block_interrupts_lists_at_column_zero() -> None:
+    """Column-0 display math closes a preceding list instead of turning literal (A2)."""
+
+    tree = parse_markdown(
+        "- item one\n\\[\na = b\n\\]\n\n1. step one\n$$\nc = d\n$$\n",
+        title="List interrupt",
+    )
+
+    assert tree.has_math is True
+    assert tree.html.count('data-kpress-math="display"') == 2
+    assert "<li>item one</li>" in tree.html
+    assert "<li>step one</li>" in tree.html
+    assert '<div class="kpress-math kpress-math-display"' in tree.html
+
+
+def test_inline_math_rules_respect_state_pos_max_and_ascii_digit_guards() -> None:
+    """Inline math respects StateInline.posMax (A3) and ASCII-only digit / $$ guards (A6)."""
+
+    from markdown_it.rules_inline import StateInline
+
+    md = _markdown_it(trust_mode="trusted", diagrams="off", math="auto")
+
+    for src in ("$a$ tail", "$$a$$ tail", r"\(a\) tail"):
+        state = StateInline(src, md, {}, [])
+        state.posMax = 2  # stops before any closing delimiter
+        md.inline.tokenize(state)
+        assert state.pos == 2
+        assert all(not token.type.startswith("math_") for token in state.tokens)
+
+    # Unicode superscript digits are not ASCII currency digits, while unclosed `$$x$`
+    # must not fall through to single-dollar math at the second `$`.
+    sup_tree = parse_markdown("Value $x$² and ²$y$.", title="Superscript")
+    assert sup_tree.html.count('data-kpress-math="inline"') == 2
+
+    unclosed = parse_markdown("Unclosed $$x$ stays literal.", title="Unclosed double")
+    assert unclosed.has_math is False
+    assert "$$x$" in unclosed.html
+
+
+def test_repeated_unclosed_math_delimiters_parse_in_linear_time() -> None:
+    """Repeated unclosed delimiters must not trigger quadratic backtracking (A1)."""
+
+    import time
+
+    md = _markdown_it(trust_mode="trusted", diagrams="off", math="auto")
+    cases = [
+        "\\[\n" * 5000,
+        "$$a\n" * 5000,
+        r"\(" * 10000,
+        "$ a" * 10000 + "$",
+    ]
+    start = time.monotonic()
+    for src in cases:
+        md.parse(src)
+    elapsed = time.monotonic() - start
+    assert elapsed < 2.0, f"unclosed delimiter parsing took {elapsed:.2f}s (expected linear)"

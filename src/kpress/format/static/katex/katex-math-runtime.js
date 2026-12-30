@@ -12,24 +12,26 @@ const KATEX_SET = "katex";
 const SANS_FACE_ATTR = "kpressMathFace";
 const SCALE_KEY = "scale";
 const FONTS_KEY = "fonts";
+const FAMILY_KEY = "family";
 const FACE_WAIT_MS = 3000;
 const FACE_SAMPLE = "a1αΩ";
 const KATEX_FAMILIES = ["KaTeX_Main", "KaTeX_Math"];
-const COMPOSITE_FAMILIES = {
+const DEFAULT_COMPOSITE_FAMILIES = {
   [SERIF_SET]: "KPress Math Text",
   [SANS_SET]: "KPress Math Text Sans",
 };
-const COMPOSITE_FONTS = {
+const DEFAULT_COMPOSITE_FONTS = {
   [SERIF_SET]: [
     "400 1em 'KPress Math Text'",
     "italic 400 1em 'KPress Math Text'",
     "700 1em 'KPress Math Text'",
     "italic 700 1em 'KPress Math Text'",
   ],
-  [SANS_SET]: globalThis.kpressKatexTextMetrics?.[SANS_SET]?.[FONTS_KEY] ?? [],
+  [SANS_SET]: [],
 };
 let metricsApplied = false;
 let installedSet = null;
+let installedTables = null;
 const faceLoads = new WeakMap();
 const descriptionLoads = new Map();
 const loadEntries = new WeakMap();
@@ -43,22 +45,80 @@ function tablesFor(set) {
   return tables && typeof tables === "object" ? tables : null;
 }
 
+function extractFontFamily(spec) {
+  // Strip optional CSS font style/variant/weight/stretch prefix and font-size[/line-height],
+  // then return the first family name from the remaining comma-separated fallback list.
+  const match = spec
+    .trim()
+    .match(
+      /^(?:(?:normal|italic|oblique(?:\s+-?[\d.]+deg)?|small-caps|bold|bolder|lighter|\d{1,3}|ultra-condensed|extra-condensed|condensed|semi-condensed|semi-expanded|expanded|extra-expanded|ultra-expanded)\s+)*(?:[\d.]+(?:em|rem|px|pt|%|ex|ch|vw|vh|vmin|vmax|cm|mm|in|pc|q)|xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger)(?:\s*\/\s*\S+)?\s+(.+)$/i,
+    );
+  const list = match ? match[1] : spec.trim();
+  const first = fontFamilies(list)[0] ?? "";
+  return first.replace(/^["']|["']$/g, "").trim();
+}
+
+function compositeFontsFor(set) {
+  const tables = tablesFor(set);
+  const declared = tables?.[FONTS_KEY];
+  if (Array.isArray(declared)) {
+    return declared;
+  }
+  const family = typeof tables?.[FAMILY_KEY] === "string" ? tables[FAMILY_KEY].trim() : "";
+  if (family) {
+    const quoted = JSON.stringify(family);
+    return [
+      `400 1em ${quoted}`,
+      `italic 400 1em ${quoted}`,
+      `700 1em ${quoted}`,
+      `italic 700 1em ${quoted}`,
+    ];
+  }
+  return DEFAULT_COMPOSITE_FONTS[set] ?? [];
+}
+
+function compositeFamilyFor(set) {
+  const tables = tablesFor(set);
+  if (typeof tables?.[FAMILY_KEY] === "string" && tables[FAMILY_KEY].trim()) {
+    return tables[FAMILY_KEY].trim();
+  }
+  const specs = tables?.[FONTS_KEY];
+  if (Array.isArray(specs)) {
+    for (const spec of specs) {
+      if (typeof spec === "string") {
+        const parsed = extractFontFamily(spec);
+        if (parsed) {
+          return parsed;
+        }
+      }
+    }
+  }
+  return DEFAULT_COMPOSITE_FAMILIES[set];
+}
+
 function installTables(set) {
-  if (installedSet === set) {
+  const tables = tablesFor(set);
+  if (installedSet === set && installedTables === tables) {
     return true;
   }
-  const tables = tablesFor(set);
   const katex = globalThis.katex;
   if (!tables || typeof katex?.__setFontMetrics !== "function") {
     return false;
   }
   for (const [face, table] of Object.entries(tables)) {
-    if (face === SANS_SET || face === KATEX_SET || face === SCALE_KEY || face === FONTS_KEY) {
+    if (
+      face === SANS_SET ||
+      face === KATEX_SET ||
+      face === SCALE_KEY ||
+      face === FONTS_KEY ||
+      face === FAMILY_KEY
+    ) {
       continue;
     }
     katex.__setFontMetrics(face, table);
   }
   installedSet = set;
+  installedTables = tables;
   return true;
 }
 
@@ -69,6 +129,7 @@ function applyTextMetrics(nodes) {
   metricsApplied = true;
   if (!tablesFor(SANS_SET) || !installTables(SERIF_SET)) {
     installedSet = null;
+    installedTables = null;
     document.documentElement.dataset.kpressMathText = "katex";
     console.warn(
       "kpress: the math text face metrics are unavailable; KaTeX's own faces are restored",
@@ -87,7 +148,7 @@ function compositeDeclared(set) {
   if (typeof document.fonts?.forEach !== "function") {
     return true;
   }
-  const family = COMPOSITE_FAMILIES[set].toLowerCase();
+  const family = compositeFamilyFor(set).toLowerCase();
   let declared = false;
   document.fonts.forEach((face) => {
     if (face.family.replace(/^["']|["']$/g, "").toLowerCase() === family) {
@@ -204,7 +265,7 @@ function mathFaceLoads(nodes = document.querySelectorAll(".kpress-math-render"),
     if (!wanted.has(set)) {
       continue;
     }
-    for (const spec of COMPOSITE_FONTS[set]) {
+    for (const spec of compositeFontsFor(set)) {
       loads.push(loadDescription(spec, FACE_SAMPLE));
     }
   }

@@ -148,7 +148,7 @@ class OptimizerOptions:
     """Optimizer settings.
 
     ``mode`` is ``none`` (publish content unchanged, no Node required) or
-    ``full`` (run the optional html-minifier-next toolchain). There is no
+    ``full`` (run the optional html-minifier toolchain). There is no
     fallback: selecting ``full`` without the toolchain is an error.
     """
 

@@ -126,7 +126,7 @@ def _probe_publish() -> ProbeResult:
 
 
 def _probe_optimizer_full(*, allow_network: bool = False) -> ProbeResult:
-    """Check whether Node and the locked html-minifier-next cache are ready.
+    """Check whether Node and the locked html-minifier cache are ready.
 
     A warm-cache check never accesses the network. A cold cache is reported as skipped
     unless *allow_network* is true, in which case this probe performs the same reviewed

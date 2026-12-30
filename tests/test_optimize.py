@@ -63,7 +63,7 @@ def test_full_optimizer_errors_when_node_unavailable_no_fallback(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(shutil, "which", _stub_which)
-    with pytest.raises(KPressMissingOptionalDependencyError, match=r"html-minifier-next|Node"):
+    with pytest.raises(KPressMissingOptionalDependencyError, match=r"html-minifier|Node"):
         get_optimizer("full").optimize("<p>  x  </p>", kind="html")
 
 

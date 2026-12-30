@@ -223,6 +223,10 @@ feature guarantees); the sections named in the table carry the architecture deta
 - **Math.** Public modes are `off` and lazy `auto`. `off` leaves delimiters literal and
   loads nothing. `auto` detects math before doing any math work: a document with no math
   loads no math code or assets.
+  Supported source forms are inline `$...$` (currency-safe: no adjacent outer space or
+  digits) and `\(...\)`, inline and block display `$$...$$`, block display `\[...\]`
+  (strictly block-level so inline escaped brackets such as `\[7\]` remain literal text),
+  and fenced ```` ```math ```` blocks.
   When math is present KaTeX is the active renderer; it is applied progressively, after
   the rest of the document has rendered, so prose is never blocked on math.
   Native MathML is the fallback when scripting is unavailable or enhancement fails; it
@@ -3372,10 +3376,10 @@ built-in regex pseudo-minifier and no silent fallback.
   This is a fully supported output; a static build with `none` is correct, readable, and
   deployable.
 - `full` (stage name `full`): opt in to Node-backed minification/optimization.
-  KPress ships a reviewed `package-lock.json` for `html-minifier-next@9.1.2`, copies it
-  into a file-locked user cache, and installs only with `npm ci --ignore-scripts`.
-  Callers keep no project `package.json`. This mode requires Node.js 22.13 or newer with
-  npm on `PATH`.
+  KPress ships a reviewed `package-lock.json` for `html-minifier@5.6.4`, copies it into
+  a file-locked user cache, and installs only with `npm ci --ignore-scripts`. Callers
+  keep no project `package.json`. This mode requires Node.js 22.13 or newer with npm on
+  `PATH`.
 
 Selection is explicit: `optimizer.mode` in `kpress.yml`, `--optimizer`, or
 `BuildOptions.optimizer`. If `full` is selected and Node, npm, or the locked package is

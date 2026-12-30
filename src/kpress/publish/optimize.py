@@ -56,10 +56,10 @@ class NoneOptimizer:
         return OptimizerResult(content=content, backend=self.name, changed=False)
 
 
-FULL_OPTIMIZER_PACKAGE = "html-minifier-next"
+FULL_OPTIMIZER_PACKAGE = "html-minifier"
 """The npm package used by the ``full`` optimizer backend."""
 
-FULL_OPTIMIZER_VERSION = "9.1.2"
+FULL_OPTIMIZER_VERSION = "5.6.4"
 """The pinned version of the ``full`` optimizer npm package."""
 
 _FULL_OPTIMIZER_SPEC = f"{FULL_OPTIMIZER_PACKAGE}@{FULL_OPTIMIZER_VERSION}"
@@ -273,7 +273,7 @@ def _run_full_optimizer(
     wrap: str | None,
     cache_dir: Path,
 ) -> str:
-    """Run html-minifier-next from the locked cache. Any failure is a hard error.
+    """Run html-minifier from the locked cache. Any failure is a hard error.
 
     The binary is resolved from the cache's ``node_modules/.bin/`` tree.
     The full optimizer never silently returns the input: if it is selected it
@@ -327,7 +327,7 @@ def strip_exact_wrapper(output: str, wrap: str | None) -> str:
 
 
 class FullOptimizer:
-    """Full optimizer: html-minifier-next (HTML) plus its clean-css and terser
+    """Full optimizer: html-minifier (HTML) plus its lightningcss and terser
     engines for CSS and JavaScript.
 
     The package is installed deterministically into a managed, file-locked
