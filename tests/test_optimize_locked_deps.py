@@ -268,7 +268,7 @@ class TestNpmPolicyIntegration:
 
     def test_pin_version_matches_optimizer_constant(self) -> None:
         assert FULL_OPTIMIZER_PACKAGE == "html-minifier"
-        assert FULL_OPTIMIZER_VERSION == "5.6.1"
+        assert FULL_OPTIMIZER_VERSION == "5.6.4"
 
 
 class TestNoneOptimizerUnchanged:

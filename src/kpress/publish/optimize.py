@@ -59,7 +59,7 @@ class NoneOptimizer:
 FULL_OPTIMIZER_PACKAGE = "html-minifier"
 """The npm package used by the ``full`` optimizer backend."""
 
-FULL_OPTIMIZER_VERSION = "5.6.1"
+FULL_OPTIMIZER_VERSION = "5.6.4"
 """The pinned version of the ``full`` optimizer npm package."""
 
 _FULL_OPTIMIZER_SPEC = f"{FULL_OPTIMIZER_PACKAGE}@{FULL_OPTIMIZER_VERSION}"

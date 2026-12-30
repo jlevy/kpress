@@ -46,17 +46,35 @@ function tablesFor(set) {
 }
 
 function extractFontFamily(spec) {
-  const quoted = spec.match(/["']([^"']+)["']\s*$/);
-  if (quoted) {
-    return quoted[1];
-  }
-  const parts = spec.trim().split(/\s+/);
-  return parts.length ? parts[parts.length - 1] : "";
+  // Strip optional CSS font style/variant/weight/stretch prefix and font-size[/line-height],
+  // then return the first family name from the remaining comma-separated fallback list.
+  const match = spec
+    .trim()
+    .match(
+      /^(?:(?:normal|italic|oblique(?:\s+-?[\d.]+deg)?|small-caps|bold|bolder|lighter|\d{1,3}|ultra-condensed|extra-condensed|condensed|semi-condensed|semi-expanded|expanded|extra-expanded|ultra-expanded)\s+)*(?:[\d.]+(?:em|rem|px|pt|%|ex|ch|vw|vh|vmin|vmax|cm|mm|in|pc|q)|xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger)(?:\s*\/\s*\S+)?\s+(.+)$/i,
+    );
+  const list = match ? match[1] : spec.trim();
+  const first = fontFamilies(list)[0] ?? "";
+  return first.replace(/^["']|["']$/g, "").trim();
 }
 
 function compositeFontsFor(set) {
-  const declared = tablesFor(set)?.[FONTS_KEY];
-  return Array.isArray(declared) ? declared : (DEFAULT_COMPOSITE_FONTS[set] ?? []);
+  const tables = tablesFor(set);
+  const declared = tables?.[FONTS_KEY];
+  if (Array.isArray(declared)) {
+    return declared;
+  }
+  const family = typeof tables?.[FAMILY_KEY] === "string" ? tables[FAMILY_KEY].trim() : "";
+  if (family) {
+    const quoted = JSON.stringify(family);
+    return [
+      `400 1em ${quoted}`,
+      `italic 400 1em ${quoted}`,
+      `700 1em ${quoted}`,
+      `italic 700 1em ${quoted}`,
+    ];
+  }
+  return DEFAULT_COMPOSITE_FONTS[set] ?? [];
 }
 
 function compositeFamilyFor(set) {

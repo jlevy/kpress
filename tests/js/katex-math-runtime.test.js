@@ -522,4 +522,44 @@ describe("the host math runtime", () => {
       nextSerif["Main-Regular"],
     );
   });
+
+  it("synthesizes composite load specs for family-only host tables and parses fallback lists", async () => {
+    const target = node();
+    const api = boot();
+    globalThis.kpressKatexTextMetrics = {
+      "Main-Regular": { 49: [0, 0.72, 0, 0, 0.56] },
+      family: "Host Serif Only",
+      sans: {
+        "Main-Regular": { 49: [0, 0.65, 0, 0, 0.51] },
+        fonts: ["italic 500 16px/1.2 Host Sans Name, sans-serif"],
+      },
+      katex: original,
+    };
+
+    const fonts = {
+      forEach(callback) {
+        callback({ family: "Host Serif Only" });
+        callback({ family: "Host Sans Name" });
+      },
+      check: () => true,
+      load: vi.fn(() => Promise.resolve([{ family: "Host Serif Only" }])),
+    };
+    Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
+
+    expect(await api.ready([target])).toEqual({ status: "ready" });
+    expect(fonts.load.mock.calls.map(([spec]) => spec)).toEqual([
+      '400 1em "Host Serif Only"',
+      'italic 400 1em "Host Serif Only"',
+      '700 1em "Host Serif Only"',
+      'italic 700 1em "Host Serif Only"',
+    ]);
+
+    await api.render("1", target, {}, { isSansContext: () => true });
+    expect(target.dataset.kpressMathFace).toBe("sans");
+    fonts.load.mockClear();
+    expect(await api.ready([target], { isSansContext: () => true })).toEqual({ status: "ready" });
+    expect(fonts.load.mock.calls.map(([spec]) => spec)).toEqual([
+      "italic 500 16px/1.2 Host Sans Name, sans-serif",
+    ]);
+  });
 });

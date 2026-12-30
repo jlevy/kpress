@@ -80,8 +80,8 @@ Per-file provenance and sha256 for every vendored face are recorded in
 
 ## Optional Publishing Tooling Cached Separately
 
-- **html-minifier-next** (MIT) is installed from the shipped lock into a managed npm
-  cache only when an operator runs the explicit optimizer bootstrap through
+- **html-minifier** (MIT) is installed from the shipped lock into a managed npm cache
+  only when an operator runs the explicit optimizer bootstrap through
   `kpress doctor --profile optimize --allow-network`. The optional `full` optimizer
   consumes that warm cache without fetching; the tool is never bundled in the wheel.
 

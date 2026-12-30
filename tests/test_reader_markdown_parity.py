@@ -1481,3 +1481,61 @@ def test_render_page_respects_math_and_diagram_off_modes() -> None:
     assert "data-kpress-math=" not in page.html
     assert "kpress-mermaid" not in page.html
     assert 'class="language-mermaid"' in page.html
+
+
+def test_math_block_interrupts_lists_at_column_zero() -> None:
+    """Column-0 display math closes a preceding list instead of turning literal (A2)."""
+
+    tree = parse_markdown(
+        "- item one\n\\[\na = b\n\\]\n\n1. step one\n$$\nc = d\n$$\n",
+        title="List interrupt",
+    )
+
+    assert tree.has_math is True
+    assert tree.html.count('data-kpress-math="display"') == 2
+    assert "<li>item one</li>" in tree.html
+    assert "<li>step one</li>" in tree.html
+    assert '<div class="kpress-math kpress-math-display"' in tree.html
+
+
+def test_inline_math_rules_respect_state_pos_max_and_ascii_digit_guards() -> None:
+    """Inline math respects StateInline.posMax (A3) and ASCII-only digit / $$ guards (A6)."""
+
+    from markdown_it.rules_inline import StateInline
+
+    md = _markdown_it(trust_mode="trusted", diagrams="off", math="auto")
+
+    for src in ("$a$ tail", "$$a$$ tail", r"\(a\) tail"):
+        state = StateInline(src, md, {}, [])
+        state.posMax = 2  # stops before any closing delimiter
+        md.inline.tokenize(state)
+        assert state.pos == 2
+        assert all(not token.type.startswith("math_") for token in state.tokens)
+
+    # Unicode superscript digits are not ASCII currency digits, while unclosed `$$x$`
+    # must not fall through to single-dollar math at the second `$`.
+    sup_tree = parse_markdown("Value $x$² and ²$y$.", title="Superscript")
+    assert sup_tree.html.count('data-kpress-math="inline"') == 2
+
+    unclosed = parse_markdown("Unclosed $$x$ stays literal.", title="Unclosed double")
+    assert unclosed.has_math is False
+    assert "$$x$" in unclosed.html
+
+
+def test_repeated_unclosed_math_delimiters_parse_in_linear_time() -> None:
+    """Repeated unclosed delimiters must not trigger quadratic backtracking (A1)."""
+
+    import time
+
+    md = _markdown_it(trust_mode="trusted", diagrams="off", math="auto")
+    cases = [
+        "\\[\n" * 5000,
+        "$$a\n" * 5000,
+        r"\(" * 10000,
+        "$ a" * 10000 + "$",
+    ]
+    start = time.monotonic()
+    for src in cases:
+        md.parse(src)
+    elapsed = time.monotonic() - start
+    assert elapsed < 2.0, f"unclosed delimiter parsing took {elapsed:.2f}s (expected linear)"

@@ -6,7 +6,7 @@ parenthetical) and then each co-definition. Bold anywhere else in the entry is
 reserved, so a reader can tell at a glance what a sentence defines.
 
 The sentence is parsed the way KPress parses document prose (CommonMark with raw
-HTML and dollar math), so escaped asterisks, code spans, and math never count as
+HTML and dollar and LaTeX math), so escaped asterisks, code spans, and math never count as
 bold. The checker reports what to fix; it never rewrites author prose.
 """
 

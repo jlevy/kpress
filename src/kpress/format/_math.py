@@ -17,6 +17,7 @@ Fenced ```` ```math ```` blocks are dispatched alongside other fences in
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import cast
 
 from markdown_it import MarkdownIt
 from markdown_it.common.utils import isWhiteSpace
@@ -26,6 +27,12 @@ from markdown_it.rules_inline import StateInline
 from mdit_py_plugins.utils import is_code_block
 
 _BLOCK_MATH_ALT: tuple[str, ...] = ("paragraph", "reference", "blockquote", "list")
+_INLINE_CACHE_KEY = "_kpress_math_inline_cache"
+_BLOCK_FAIL_CACHE_KEY = "_kpress_math_block_fail_cache"
+
+
+def _is_ascii_digit(ch: str) -> bool:
+    return "0" <= ch <= "9"
 
 
 def _is_escaped(src: str, pos: int) -> bool:
@@ -39,17 +46,45 @@ def _is_escaped(src: str, pos: int) -> bool:
     return backslashes % 2 == 1
 
 
-def _find_unescaped(src: str, needle: str, start: int) -> int:
-    """Locate the first occurrence of *needle* at or after *start* not escaped by ``\\``."""
+def _find_unescaped(src: str, needle: str, start: int, end: int | None = None) -> int:
+    """Locate the first unescaped *needle* in ``src[start:end]``, or ``-1``."""
 
+    limit = len(src) if end is None else end
     pos = start
-    while True:
-        found = src.find(needle, pos)
+    while pos < limit:
+        found = src.find(needle, pos, limit)
         if found == -1:
             return -1
         if not _is_escaped(src, found):
             return found
         pos = found + 1
+    return -1
+
+
+def _find_unescaped_cached(state: StateInline, needle: str, start: int, pos_max: int) -> int:
+    """Monotonic cached wrapper around :func:`_find_unescaped` keeping inline scans O(N).
+
+    Repeated unclosed delimiters (e.g. ``\\(`` repeated thousands of times) or openings
+    whose candidate closer fails validation would otherwise rescan the tail quadratically.
+    Keying by ``(needle, pos_max)`` and verifying string identity ensures every character
+    is scanned at most once per inline state.
+    """
+
+    src = state.src
+    cache = cast(
+        dict[tuple[str, int], tuple[str, int, int]],
+        state.env.setdefault(_INLINE_CACHE_KEY, {}),
+    )
+    key = (needle, pos_max)
+    entry = cache.get(key)
+    if entry is not None:
+        cached_src, scanned_from, found_pos = entry
+        if cached_src is src and start >= scanned_from and (found_pos == -1 or start <= found_pos):
+            return found_pos
+
+    found = _find_unescaped(src, needle, start, pos_max)
+    cache[key] = (src, start, found)
+    return found
 
 
 def _math_inline_dollar(state: StateInline, silent: bool) -> bool:
@@ -57,13 +92,13 @@ def _math_inline_dollar(state: StateInline, silent: bool) -> bool:
 
     src = state.src
     pos = state.pos
-    length = len(src)
-    if src[pos] != "$" or _is_escaped(src, pos):
+    pos_max = state.posMax
+    if pos >= pos_max or src[pos] != "$" or _is_escaped(src, pos):
         return False
 
-    is_double = pos + 1 < length and src[pos + 1] == "$"
+    is_double = pos + 1 < pos_max and src[pos + 1] == "$"
     if is_double:
-        end = _find_unescaped(src, "$$", pos + 2)
+        end = _find_unescaped_cached(state, "$$", pos + 2, pos_max)
         if end == -1:
             return False
         content = src[pos + 2 : end]
@@ -76,19 +111,22 @@ def _math_inline_dollar(state: StateInline, silent: bool) -> bool:
         state.pos = end + 2
         return True
 
-    # Single-dollar inline math: reject leading/trailing whitespace and adjacent digits
-    # so prose currency ranges like "$5 to $10" or "$0.10-$0.20" stay literal text.
-    if pos + 1 >= length or isWhiteSpace(ord(src[pos + 1])):
+    # Reject the second `$` of an unclosed `$$` opener so `$$x$` stays literal prose.
+    if pos > 0 and src[pos - 1] == "$":
         return False
-    if pos > 0 and src[pos - 1].isdigit():
+    # Single-dollar inline math: reject leading/trailing whitespace and adjacent ASCII
+    # digits so prose currency ranges like "$5 to $10" or "$0.10-$0.20" stay literal text.
+    if pos + 1 >= pos_max or isWhiteSpace(ord(src[pos + 1])):
+        return False
+    if pos > 0 and _is_ascii_digit(src[pos - 1]):
         return False
 
-    end = _find_unescaped(src, "$", pos + 1)
+    end = _find_unescaped_cached(state, "$", pos + 1, pos_max)
     if end == -1:
         return False
     if isWhiteSpace(ord(src[end - 1])):
         return False
-    if end + 1 < length and src[end + 1].isdigit():
+    if end + 1 < pos_max and (src[end + 1] == "$" or _is_ascii_digit(src[end + 1])):
         return False
 
     content = src[pos + 1 : end]
@@ -108,10 +146,11 @@ def _math_inline_paren(state: StateInline, silent: bool) -> bool:
 
     src = state.src
     pos = state.pos
-    if not src.startswith(r"\(", pos) or _is_escaped(src, pos):
+    pos_max = state.posMax
+    if not src.startswith(r"\(", pos, pos_max) or _is_escaped(src, pos):
         return False
 
-    end = _find_unescaped(src, r"\)", pos + 2)
+    end = _find_unescaped_cached(state, r"\)", pos + 2, pos_max)
     if end == -1:
         return False
 
@@ -158,6 +197,21 @@ def _make_math_block_rule(
                 return False
             next_line = start_line
         else:
+            # When block math interrupts a list at column 0 (`sCount[start_line] < blkIndent`),
+            # measure continuation indentation against the opener's own column rather than
+            # the list's `blkIndent`, while indented math inside a list keeps `blkIndent`.
+            min_indent = min(state.blkIndent, state.sCount[start_line])
+            fail_cache = cast(
+                dict[tuple[str, int, int], tuple[str, int, int]],
+                state.env.setdefault(_BLOCK_FAIL_CACHE_KEY, {}),
+            )
+            fail_key = (open_delim, min_indent, end_line)
+            cached_fail = fail_cache.get(fail_key)
+            if cached_fail is not None:
+                cached_src, fail_start, stop_line = cached_fail
+                if cached_src is state.src and fail_start <= start_line < stop_line:
+                    return False
+
             next_line = start_line
             found = False
             closing_prefix = ""
@@ -173,10 +227,10 @@ def _make_math_block_rule(
                 # swallow subsequent prose paragraphs.
                 if line_b + line_t >= line_e:
                     break
-                if state.sCount[next_line] < state.blkIndent:
+                if state.sCount[next_line] < min_indent:
                     break
 
-                strip_start = line_b + min(line_t, state.blkIndent)
+                strip_start = line_b + min(line_t, min_indent)
                 line_rstripped = state.src[strip_start:line_e].rstrip()
                 if line_rstripped.endswith(close_delim) and not _is_escaped(
                     line_rstripped, len(line_rstripped) - close_len
@@ -186,11 +240,12 @@ def _make_math_block_rule(
                     break
 
             if not found:
+                fail_cache[fail_key] = (state.src, start_line, next_line)
                 return False
 
             parts: list[str] = [after_open]
             for line_no in range(start_line + 1, next_line):
-                strip_start = state.bMarks[line_no] + min(state.tShift[line_no], state.blkIndent)
+                strip_start = state.bMarks[line_no] + min(state.tShift[line_no], min_indent)
                 parts.append(state.src[strip_start : state.eMarks[line_no]])
             parts.append(closing_prefix)
             body = "\n".join(parts).strip()

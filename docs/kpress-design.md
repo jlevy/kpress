@@ -3376,7 +3376,7 @@ built-in regex pseudo-minifier and no silent fallback.
   This is a fully supported output; a static build with `none` is correct, readable, and
   deployable.
 - `full` (stage name `full`): opt in to Node-backed minification/optimization.
-  KPress ships a reviewed `package-lock.json` for `html-minifier@5.6.1`, copies it into
+  KPress ships a reviewed `package-lock.json` for `html-minifier@5.6.4`, copies it into
   a file-locked user cache, and installs only with `npm ci --ignore-scripts`. Callers
   keep no project `package.json`. This mode requires Node.js 22.13 or newer with npm on
   `PATH`.

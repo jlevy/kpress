@@ -110,20 +110,20 @@ per-install sign-off.
 | `nanoid@3.3.18` | [GHSA-2v37-7h3g-55p8](https://github.com/advisories/GHSA-2v37-7h3g-55p8) | 2026-08-07 | 2026-08-15 (8 days old) | Joshua Levy <joshua@cal.berkeley.edu> |
 | `brotli==1.2.1` | [PYSEC-2026-4322](https://osv.dev/vulnerability/PYSEC-2026-4322) (CVE-2026-111497) | 2026-10-22 | 2026-10-23 (1 day old) | <samanthadrakova@gmail.com> |
 | `terser@5.51.4` | [GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) (CVE-2026-140012) | 2026-11-20 | 2026-12-01 (11 days old) | Joshua Levy <joshua@cal.berkeley.edu> |
-| `html-minifier@5.6.1` | [GHSA-82cr-xv6r-xmmx](https://github.com/advisories/GHSA-82cr-xv6r-xmmx), [GHSA-rhj3-8v7v-9x9v](https://github.com/advisories/GHSA-rhj3-8v7v-9x9v), [GHSA-8hjf-fpv2-qp3w](https://github.com/advisories/GHSA-8hjf-fpv2-qp3w), [GHSA-64vc-xmc6-68xc](https://github.com/advisories/GHSA-64vc-xmc6-68xc), [GHSA-w94h-pxwq-2r67](https://github.com/advisories/GHSA-w94h-pxwq-2r67), [GHSA-8qm5-hj8f-2jcg](https://github.com/advisories/GHSA-8qm5-hj8f-2jcg) | 2026-12-22 | 2026-12-30 (8 days old) | Joshua Levy <joshua@cal.berkeley.edu> |
+| `html-minifier@5.6.4` | [GHSA-82cr-xv6r-xmmx](https://github.com/advisories/GHSA-82cr-xv6r-xmmx), [GHSA-rhj3-8v7v-9x9v](https://github.com/advisories/GHSA-rhj3-8v7v-9x9v), [GHSA-8hjf-fpv2-qp3w](https://github.com/advisories/GHSA-8hjf-fpv2-qp3w), [GHSA-64vc-xmc6-68xc](https://github.com/advisories/GHSA-64vc-xmc6-68xc), [GHSA-w94h-pxwq-2r67](https://github.com/advisories/GHSA-w94h-pxwq-2r67), [GHSA-8qm5-hj8f-2jcg](https://github.com/advisories/GHSA-8qm5-hj8f-2jcg), [GHSA-fqqw-8w82-9whr](https://github.com/advisories/GHSA-fqqw-8w82-9whr), [GHSA-xj2w-hgmw-33h3](https://github.com/advisories/GHSA-xj2w-hgmw-33h3), [GHSA-xwg2-h89f-j6f4](https://github.com/advisories/GHSA-xwg2-h89f-j6f4) | 2026-12-28 | 2026-12-30 (2 days old) | Joshua Levy <joshua@cal.berkeley.edu> |
 
-`html-minifier@5.6.1` is the official continuation of the now-deprecated
+`html-minifier@5.6.4` is the official continuation of the now-deprecated
 `html-minifier-next` package by the same maintainer (`j9t`,
-`github.com/j9t/html-minifier`) and is the earliest release that fixes all six HTML
+`github.com/j9t/html-minifier`) and is the earliest release that fixes all nine HTML
 Minifier advisories disclosed on 2026-12-29/30 (which have no fix in
 `html-minifier-next <=9.1.4` and blocked `make audit` in CI). Checked before adoption:
-`npm view html-minifier@5.6.1` returns a live `dist.tarball` with no `deprecated` field,
+`npm view html-minifier@5.6.4` returns a live `dist.tarball` with no `deprecated` field,
 SLSA v1 npm provenance (`https://slsa.dev/provenance/v1`), and an integrity hash
 matching `package-lock.json`
-(`sha512-HtqTiOsCkw/4Lv8RbRhLi31xnzHai1mwAY3yQ6X4ZucL6CaLAMnphFeMGOVWvho9hkd7gWgNxRkGqJOA0+JmgQ==`).
+(`sha512-HhnY1O8Ln33RjLm6mZkMcTXBD2CKO5DSbaiCVnAfJyvtM6xLwCwuzyPFztWeORaGIp8fYVojhHl3vYQbPBCsgQ==`).
 Every transitive dependency (including the `css-select@7.0.0`, `css-what@8.1.0`, and
 `domutils@4.1.2` overrides that clear the `svgo` selector-parser advisories) is already
-older than 14 days; `html-minifier@5.6.1` clears the 14-day window on 2027-01-05.
+older than 14 days; `html-minifier@5.6.4` clears the 14-day window on 2027-01-11.
 
 `nanoid@3.3.18` is the only version that fixes GHSA-2v37-7h3g-55p8, which covers every
 release below it, so `npm audit` failed the `lint` job on every pull request until it
