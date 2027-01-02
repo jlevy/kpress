@@ -3,15 +3,20 @@ type: is
 id: is-01m85fqpp6rdgb2za26kabd90a
 title: "Raw HTML's sanitizer cost is n*m: html5ever rebuilds every formatting element left open at each later block"
 kind: bug
-status: open
+status: closed
 priority: 2
-version: 1
+version: 2
 spec_path: TODO.md
 labels: []
 dependencies: []
 parent_id: is-01kxcpnre3k47pw88htva8xt0d
+review: null
 created_at: 2026-11-24T00:36:47.428Z
-updated_at: 2026-11-24T00:36:47.428Z
+updated_at: 2027-01-02T07:57:06.318Z
+closed_at: 2027-01-02T07:57:06.318Z
+close_reason: Implemented and verified in commit 784a95c on feat/host-ergonomics-hygiene (plan-2027-01-01-host-ergonomics-and-hygiene.md)
+resolution: null
+duplicate_of: null
 ---
 `sanitize_raw_html` (through `nh3.clean`, ammonia on html5ever) costs the product of
 two counts in its input, not its size: HTML5's tree builder rebuilds every formatting

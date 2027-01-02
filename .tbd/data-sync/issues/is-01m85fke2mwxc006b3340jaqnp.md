@@ -3,15 +3,20 @@ type: is
 id: is-01m85fke2mwxc006b3340jaqnp
 title: "Text after a stray <td> or <th> is dropped: the postprocessor never flushes its buffered cell"
 kind: bug
-status: open
+status: closed
 priority: 2
-version: 1
+version: 2
 spec_path: TODO.md
 labels: []
 dependencies: []
 parent_id: is-01kxcpnre3k47pw88htva8xt0d
+review: null
 created_at: 2026-11-24T00:34:27.533Z
-updated_at: 2026-11-24T00:34:27.533Z
+updated_at: 2027-01-02T07:57:06.179Z
+closed_at: 2027-01-02T07:57:06.179Z
+close_reason: Implemented and verified in commit 784a95c on feat/host-ergonomics-hygiene (plan-2027-01-01-host-ergonomics-and-hygiene.md)
+resolution: null
+duplicate_of: null
 ---
 `_postprocess_html` drops everything after a `<td>` or `<th>` that no table holds and
 no end tag closes, so the Document view shows none of the text that follows.
